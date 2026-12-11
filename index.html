@@ -1320,7 +1320,27 @@ async function openSchoolProfile(id,openStorageManager=false){
      msg.textContent="Archive JSON téléchargée : "+total+" enregistrements. Les fichiers photos et documents du stockage ne sont pas inclus.";
     }catch(err){msg.textContent="Sauvegarde incomplète : "+(err.message||String(err));}finally{btn.disabled=false}return;
    }
-   if(action==="delete"){msg.textContent="Suppression définitive non activée : une procédure serveur sécurisée doit d’abord traiter les relations et les fichiers du stockage. Aucune donnée n’a été supprimée.";return;}
+   if(action==="delete"){
+    const typedCode=prompt("SUPPRESSION DÉFINITIVE\n\nÉtablissement : "+s.name+"\nCode à recopier exactement : "+(s.school_code||"CODE ABSENT")+"\n\nSaisis le code de l'établissement pour continuer.");
+    if(typedCode===null)return;
+    if(String(typedCode).trim().toUpperCase()!==String(s.school_code||"").toUpperCase()){msg.textContent="Code incorrect. Aucune suppression effectuée.";return}
+    const phrase=prompt("Dernière vérification. Tape exactement : SUPPRIMER DEFINITIVEMENT");
+    if(phrase===null)return;
+    if(phrase!=="SUPPRIMER DEFINITIVEMENT"){msg.textContent="Phrase de confirmation incorrecte. Aucune suppression effectuée.";return}
+    if(!confirm("ATTENTION : supprimer définitivement "+s.name+" et ses données du serveur ? Cette action est irréversible."))return;
+    btn.disabled=true;msg.textContent="Suppression sécurisée en cours sur le serveur…";
+    try{
+     const {data,error}=await client.functions.invoke("delete-school",{body:{school_id:id,confirm_school_code:String(typedCode).trim(),confirmation_phrase:phrase}});
+     if(error)throw new Error(data?.error||error.message||"Erreur serveur.");
+     if(!data?.success)throw new Error(data?.error||"Le serveur n'a pas confirmé la suppression.");
+     msg.textContent="Suppression terminée : "+data.school_name+" ("+data.school_code+"). "+(data.removed_files||0)+" fichier(s) supprimé(s).";
+     panel.classList.add("hidden");panel.classList.remove("is-open");openedSchoolProfileId=null;
+     await refreshSchools();await loadSchools();
+     alert("L'établissement "+data.school_name+" a été supprimé définitivement du serveur.");
+    }catch(err){msg.textContent="Suppression non terminée : "+(err.message||String(err))+". Vérifie le message puis réessaie si nécessaire."}
+    finally{btn.disabled=false}
+    return;
+   }
   }));
  }catch(err){panel.innerHTML='<div class="error">Impossible d’ouvrir cette fiche : '+escapeHtml(err.message||String(err))+'</div><button class="btn secondary" id="closeSchoolProfile" type="button">Fermer</button>';$("closeSchoolProfile").addEventListener("click",()=>panel.classList.add("hidden"))}
 }
@@ -1606,45 +1626,37 @@ body.dashboard-fixed #schoolProfilePanel.is-open>.dashhead{position:sticky!impor
 body.dashboard-fixed #notificationPage{max-height:100%;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
 body.dashboard-fixed #schoolBlogPanel{overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
 body.dashboard-fixed .app-drawer #drawerMenu{overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
-#ws-navbar-snow{position:fixed;z-index:72;top:var(--ws-top-height,62px);left:0;right:0;height:0;overflow:visible;pointer-events:none}
-#ws-navbar-snow .ridge{position:absolute;left:0;right:0;top:0;height:var(--snow-depth,0px);background:radial-gradient(ellipse at 8px 0,#fff 0 7px,transparent 8px),radial-gradient(ellipse at 25px 0,#f8fdff 0 9px,transparent 10px),linear-gradient(to bottom,#fff 0%,#eef8ff 75%,rgba(238,248,255,0) 100%);background-size:34px 13px,42px 15px,100% 100%;filter:drop-shadow(0 2px 3px #5c8aa455);transition:height .18s ease}
-#ws-navbar-snow.melting .ridge{transition:height 10s linear;height:0!important}
-#ws-navbar-snow .flake{position:absolute;top:0;color:#f7fcff;font-size:14px;text-shadow:0 1px 3px #6e9db8;animation:ws-navbar-flake 1.35s ease-in forwards}
-@keyframes ws-navbar-flake{to{transform:translate(var(--fall-x),28px) rotate(160deg);opacity:0}}
+#ws-universal-scroll-snow{position:fixed!important;z-index:72!important;top:var(--ws-top-height,62px)!important;left:0!important;right:0!important;height:0!important;pointer-events:none!important;overflow:visible!important}
+#ws-universal-scroll-snow .ridge{position:absolute;left:0;right:0;top:0;height:var(--universal-snow-depth,0px)!important;background:radial-gradient(ellipse at 9px 0,#fff 0 7px,transparent 8px),radial-gradient(ellipse at 27px 0,#f7fcff 0 9px,transparent 10px),linear-gradient(to bottom,#fff 0%,#f2f9ff 72%,rgba(242,249,255,0) 100%);background-size:34px 13px,42px 15px,100% 100%;filter:drop-shadow(0 2px 3px #5c8aa455);transition:height .22s ease}
+#ws-universal-scroll-snow.melting .ridge{transition:height 10s linear!important;height:0!important}
+#ws-universal-scroll-snow .flake{position:absolute;top:0;color:#f7fcff;font-size:14px;text-shadow:0 1px 3px #6e9db8;animation:ws-universal-flake 1.3s ease-in forwards}
+@keyframes ws-universal-flake{to{transform:translate(var(--fall-x),26px) rotate(150deg);opacity:0}}
 @media(max-width:640px){body.dashboard-fixed main{padding:10px 10px 24px!important}body.dashboard-fixed{--ws-top-height:56px}}
-@media(prefers-reduced-motion:reduce){#ws-navbar-snow .flake{display:none}#ws-navbar-snow .ridge{transition:none}}
+@media(prefers-reduced-motion:reduce){#ws-universal-scroll-snow .flake{display:none}#ws-universal-scroll-snow .ridge{transition:none!important}}
 </style>
 <script id="webschool-global-scroll-and-christmas-snow">
 (function(){
-  const top=document.querySelector(".top");if(!top)return;
-  const bar=document.createElement("div");bar.id="ws-navbar-snow";bar.setAttribute("aria-hidden","true");
-  const ridge=document.createElement("div");ridge.className="ridge";bar.appendChild(ridge);document.body.appendChild(bar);
-  const december=()=>{try{return new Intl.DateTimeFormat("en",{timeZone:"Africa/Libreville",month:"numeric"}).format(new Date())==="12"}catch(_){return new Date().getMonth()===11}};
-  let depth=0,meltTimer=null;
-  const update=()=>{bar.style.setProperty("--snow-depth",depth+"px");ridge.style.height=depth+"px"};
-  function meltWhenAtTop(){
-    if(!december()||depth<=0||bar.classList.contains("melting"))return;
-    clearTimeout(meltTimer);
-    bar.classList.add("melting");
-    ridge.style.height="0px";
-    meltTimer=setTimeout(()=>{depth=0;update();bar.classList.remove("melting")},10000);
-  }
-  function onScroll(e){
-    const el=e.target;if(!(el instanceof Element))return;
-    if(!december())return;
-    const now=Math.max(0,el.scrollTop||0);
-    if(now>1){
-      clearTimeout(meltTimer);
-      bar.classList.remove("melting");
-      /* Tant que le contenu est décalé sous la barre, la neige reste en place. */
-      depth=22;update();
-    }else{
-      /* La neige ne fond qu'une fois le conteneur revenu tout en haut. */
-      meltWhenAtTop();
-    }
-  }
-  document.addEventListener("scroll",onScroll,{capture:true,passive:true});
-  document.querySelectorAll("main,#schoolProfilePanel,#schoolBlogPanel,#notificationPage,#drawerMenu").forEach(el=>{if((el.scrollTop||0)>1){depth=22;update()}});
+ const top=document.querySelector(".top");if(!top)return;
+ const snow=document.createElement("div");snow.id="ws-universal-scroll-snow";snow.setAttribute("aria-hidden","true");
+ const ridge=document.createElement("div");ridge.className="ridge";snow.appendChild(ridge);document.body.appendChild(snow);
+ const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const december=()=>{try{return new Intl.DateTimeFormat("en",{timeZone:"Africa/Libreville",month:"numeric"}).format(new Date())==="12"}catch(_){return new Date().getMonth()===11}};
+ const active=()=>!document.querySelector("#parentPublicView:not(.hidden)")&&!document.body.classList.contains("parent-scroll-mode");
+ let depth=0,last=0,lastScroller=null,lastFlurry=0,meltTimer=null,melting=false;
+ const setDepth=v=>{depth=Math.max(0,Math.min(26,v));snow.style.setProperty("--universal-snow-depth",depth+"px");ridge.style.height=depth+"px"};
+ const melt=()=>{if(depth<=0||melting||reduced)return;melting=true;snow.classList.add("melting");ridge.style.height="0px";clearTimeout(meltTimer);meltTimer=setTimeout(()=>{setDepth(0);snow.classList.remove("melting");melting=false},10000)};
+ const flakes=()=>{if(reduced||Date.now()-lastFlurry<180)return;lastFlurry=Date.now();for(let i=0;i<3;i++){const f=document.createElement("span");f.className="flake";f.textContent=i%2?"❅":"❄";f.style.left=(8+Math.random()*84)+"%";f.style.setProperty("--fall-x",(Math.random()*34-17)+"px");snow.appendChild(f);setTimeout(()=>f.remove(),1400)}};
+ document.addEventListener("scroll",e=>{
+  if(!active()||!december())return;
+  const scroller=e.target instanceof Element?e.target:document.scrollingElement;
+  if(!scroller)return;
+  if(scroller!==lastScroller){lastScroller=scroller;last=scroller.scrollTop||0}
+  const now=Math.max(0,scroller.scrollTop||0);
+  if(now>last+.5){clearTimeout(meltTimer);melting=false;snow.classList.remove("melting");setDepth(Math.min(26,Math.max(depth,Math.min(26,now*.32+7))));flakes()}
+  else if(now<last-.5)melt();
+  last=now;
+ },{capture:true,passive:true});
+ document.addEventListener("click",()=>{lastScroller=null;last=0},true);
 })();
 </script>
 
