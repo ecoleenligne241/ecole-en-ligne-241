@@ -312,7 +312,7 @@ body.webmaster-dashboard .drawer-photo-action{display:block;padding:2px 4px 10px
   <div class="accounting-card"><small>Solde prévisionnel</small><strong id="accountingNet">—</strong><em>Recettes attendues moins dépenses</em></div>
   <div class="accounting-card"><small>Établissements facturés</small><strong id="accountingSchoolCount">—</strong></div>
  </div>
- <div class="accounting-box"><h3>Situation par établissement</h3><div class="accounting-table-wrap"><table class="accounting-table"><thead><tr><th>Établissement</th><th>Identifiant</th><th>Prévu</th><th>Reçu</th><th>Reste</th></tr></thead><tbody id="accountingSchools"><tr><td colspan="5">Chargement…</td></tr></tbody></table></div></div>
+ <div class="accounting-box"><h3>Situation par établissement</h3><div class="accounting-table-wrap"><table class="accounting-table"><thead><tr><th>Établissement</th><th>Identifiant</th><th>Prévu</th><th>Reçu ce mois</th><th>Reste dû</th></tr></thead><tbody id="accountingSchools"><tr><td colspan="5">Chargement…</td></tr></tbody></table></div></div>
  <div class="accounting-columns">
   <div class="accounting-box"><h3>Enregistrer un encaissement</h3><form id="accountingPaymentForm" class="accounting-form">
    <div class="field wide"><label for="accountingPaymentSchool">Établissement</label><select id="accountingPaymentSchool" required></select></div>
@@ -331,7 +331,7 @@ body.webmaster-dashboard .drawer-photo-action{display:block;padding:2px 4px 10px
    <div class="field"><label for="accountingExpensePaid">Montant déjà payé (FCFA)</label><input id="accountingExpensePaid" type="number" min="0" step="500" value="0" required></div>
    <div class="field"><label for="accountingExpenseDueDate">Date limite</label><input id="accountingExpenseDueDate" type="date"></div>
    <div class="field"><label for="accountingExpensePaidDate">Date de paiement</label><input id="accountingExpensePaidDate" type="date"></div>
-   <div class="field"><label for="accountingExpenseRecurring">Fréquence</label><select id="accountingExpenseRecurring"><option value="true">Récurrente chaque mois</option><option value="false">Dépense ponctuelle</option></select></div>
+   <div class="field"><label for="accountingExpenseRecurring">Fréquence</label><select id="accountingExpenseRecurring"><option value="true">Récurrente (à reconduire)</option><option value="false">Dépense ponctuelle</option></select></div>
    <div class="field wide"><label for="accountingExpenseNotes">Note</label><input id="accountingExpenseNotes" placeholder="Facture, période ou précision"></div>
    <div class="wide"><button class="btn primary" type="submit">Enregistrer la dépense</button><div id="accountingExpenseMessage" class="accounting-status" role="status"></div></div>
   </form></div>
@@ -340,7 +340,7 @@ body.webmaster-dashboard .drawer-photo-action{display:block;padding:2px 4px 10px
   <div class="accounting-box"><h3>Dépenses par catégorie</h3><div class="accounting-table-wrap"><table class="accounting-table"><thead><tr><th>Poste</th><th>À payer</th><th>Payé</th><th>Reste</th></tr></thead><tbody id="accountingExpenseSummary"></tbody></table></div></div>
   <div class="accounting-box"><h3>Historique des dépenses du mois</h3><div class="accounting-table-wrap"><table class="accounting-table"><thead><tr><th>Libellé</th><th>Montant</th><th>Payé</th><th>Fournisseur</th></tr></thead><tbody id="accountingExpenseRows"></tbody></table></div></div>
  </div>
- <p class="accounting-status">Les montants sont ceux que tu saisis et enregistres. Aucun coût Supabase, d’hébergement ou de domaine n’est inventé ni prélevé automatiquement.</p>
+ <p class="accounting-status">Les montants sont ceux que tu saisis et enregistres. Les montants sont ceux que tu saisis. Une dépense marquée récurrente reste à reconduire pour chaque nouveau mois; aucun coût fournisseur n’est inventé ni prélevé automatiquement.</p>
 </div>
 <div class="panel" data-nav-page="support" id="supportRequestsPanel" style="margin-top:18px"><div class="dashhead"><div><h2>Demandes de dépannage</h2><p>Demandes incluses dans l’abonnement mensuel de 25 000 FCFA. Pourboire facultatif jusqu’à 2 000 FCFA.</p></div><button class="btn secondary" id="refreshSupportRequests" type="button">Actualiser</button></div><div id="webmasterNotifications" class="sub" style="margin-bottom:12px">Chargement des notifications…</div><div id="supportRequestsList"><div class="empty">Chargement des demandes…</div></div></div>
 </section>
@@ -729,24 +729,24 @@ const accountingMoney=n=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:0}
 const accountingMonthValue=()=>{const v=$("accountingMonth")?.value;return v?v+"-01":new Date().toISOString().slice(0,7)+"-01"};
 const accountingCategoryName=v=>({database:"Base de données",hosting:"Hébergement",domain:"Nom de domaine",other:"Autre"})[v]||v;
 async function refreshAccounting(){
- const month=accountingMonthValue(),start=month,end=new Date(new Date(month+"T00:00:00").getFullYear(),new Date(month+"T00:00:00").getMonth()+1,1).toISOString().slice(0,10);
+ const month=accountingMonthValue(),start=month,parts=month.split("-").map(Number),end=new Date(Date.UTC(parts[0],parts[1],1)).toISOString().slice(0,10);
  const [settingsRes,schoolsRes,paymentsRes,expensesRes]=await Promise.all([
   client.from("platform_finance_settings").select("monthly_subscription_cfa").eq("id",true).maybeSingle(),
   client.from("schools").select("id,name,school_code,status").is("deleted_at",null).order("name"),
-  client.from("platform_payments").select("id,school_id,amount_cfa,paid_at,payment_method,reference,notes,schools(name)").eq("billing_month",month).order("paid_at",{ascending:false}),
+  client.from("platform_payments").select("id,school_id,billing_month,amount_cfa,paid_at,payment_method,reference,notes,schools(name)").or("billing_month.eq."+month+",and(paid_at.gte."+start+",paid_at.lt."+end+")").order("paid_at",{ascending:false}),
   client.from("platform_expenses").select("id,category,label,provider,amount_due_cfa,amount_paid_cfa,due_date,paid_at,is_recurring,notes").eq("billing_month",month).order("created_at",{ascending:false})
  ]);
  const err=[settingsRes,schoolsRes,paymentsRes,expensesRes].find(x=>x.error)?.error;
  if(err){$("accountingSchools").innerHTML='<tr><td colspan="5">Erreur : '+escapeHtml(err.message)+'</td></tr>';return}
  const rate=Number(settingsRes.data?.monthly_subscription_cfa??25000),schools=schoolsRes.data||[],payments=paymentsRes.data||[],expenses=expensesRes.data||[];
  $("accountingSubscription").value=rate;
- const paidBySchool={};payments.forEach(p=>paidBySchool[p.school_id]=(paidBySchool[p.school_id]||0)+Number(p.amount_cfa||0));
+ const paidBySchool={},cashBySchool={};payments.forEach(p=>{const amount=Number(p.amount_cfa||0);if(p.billing_month===month)paidBySchool[p.school_id]=(paidBySchool[p.school_id]||0)+amount;if(p.paid_at>=start&&p.paid_at<end)cashBySchool[p.school_id]=(cashBySchool[p.school_id]||0)+amount});
  let expected=0,received=0;
- const rows=schools.map(s=>{const due=rate,paid=paidBySchool[s.id]||0,remaining=Math.max(0,due-paid);expected+=due;received+=paid;return {s,due,paid,remaining}});
+ const rows=schools.map(s=>{const due=rate,paid=paidBySchool[s.id]||0,cash=cashBySchool[s.id]||0,remaining=Math.max(0,due-paid);expected+=due;received+=cash;return {s,due,paid,cash,remaining}});
  $("accountingExpected").textContent=accountingMoney(expected);$("accountingReceived").textContent=accountingMoney(received);$("accountingOutstanding").textContent=accountingMoney(Math.max(0,expected-received));
  const expenseDue=expenses.reduce((n,x)=>n+Number(x.amount_due_cfa||0),0),expensePaid=expenses.reduce((n,x)=>n+Number(x.amount_paid_cfa||0),0);
  $("accountingCosts").textContent=accountingMoney(expenseDue);$("accountingCostsPaid").textContent=accountingMoney(expensePaid);$("accountingCostsDue").textContent=accountingMoney(Math.max(0,expenseDue-expensePaid));$("accountingNet").textContent=accountingMoney(expected-expenseDue);$("accountingSchoolCount").textContent=String(schools.length);
- $("accountingSchools").innerHTML=rows.length?rows.map(({s,due,paid,remaining})=>'<tr><td>'+escapeHtml(s.name||"Établissement")+' <small>('+escapeHtml(({active:"Actif",paused:"En pause",suspended:"Suspendu",banned:"Banni"})[s.status]||s.status||"") +')</small></td><td>'+escapeHtml(s.school_code||"—")+'</td><td>'+accountingMoney(due)+'</td><td>'+accountingMoney(paid)+'</td><td>'+accountingMoney(remaining)+'</td></tr>').join(""):'<tr><td colspan="5">Aucun établissement enregistré.</td></tr>';
+ $("accountingSchools").innerHTML=rows.length?rows.map(({s,due,paid,cash,remaining})=>'<tr><td>'+escapeHtml(s.name||"Établissement")+' <small>('+escapeHtml(({active:"Actif",paused:"En pause",suspended:"Suspendu",banned:"Banni"})[s.status]||s.status||"") +')</small></td><td>'+escapeHtml(s.school_code||"—")+'</td><td>'+accountingMoney(due)+'</td><td>'+accountingMoney(cash)+'</td><td>'+accountingMoney(remaining)+'</td></tr>').join(""):'<tr><td colspan="5">Aucun établissement enregistré.</td></tr>';
  const select=$("accountingPaymentSchool"),old=select.value;select.innerHTML='<option value="">Choisir un établissement</option>'+schools.map(s=>'<option value="'+s.id+'">'+escapeHtml(s.name)+' · '+escapeHtml(s.school_code||"sans code")+'</option>').join("");if(schools.some(s=>s.id===old))select.value=old;
  const cats=["database","hosting","domain","other"];
  $("accountingExpenseSummary").innerHTML=cats.map(cat=>{const xs=expenses.filter(x=>x.category===cat),d=xs.reduce((n,x)=>n+Number(x.amount_due_cfa||0),0),p=xs.reduce((n,x)=>n+Number(x.amount_paid_cfa||0),0);return '<tr><td>'+accountingCategoryName(cat)+'</td><td>'+accountingMoney(d)+'</td><td>'+accountingMoney(p)+'</td><td>'+accountingMoney(Math.max(0,d-p))+'</td></tr>'}).join("");
