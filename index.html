@@ -1339,7 +1339,7 @@ async function openSchoolProfile(id,openStorageManager=false){
      const {data,error}=await client.functions.invoke("delete-school",{body:{school_id:id,confirm_school_code:String(typedCode).trim(),confirmation_phrase:phrase}});
      if(error)throw new Error(data?.error||error.message||"Erreur serveur.");
      if(!data?.success)throw new Error(data?.error||"Le serveur n'a pas confirmé la suppression.");
-     msg.textContent="Suppression terminée : "+data.school_name+" ("+data.school_code+"). "+(data.removed_files||0)+" fichier(s) supprimé(s).";
+     msg.textContent="Suppression terminée : "+data.school_name+" ("+data.school_code+"). "+(data.removed_files||0)+" fichier(s) supprimé(s)."+(data.storage_cleanup_incomplete?" Attention : certains fichiers de stockage restent à nettoyer.":"");
      panel.classList.add("hidden");panel.classList.remove("is-open");openedSchoolProfileId=null;
      await refreshSchools();await loadSchools();
      alert("L'établissement "+data.school_name+" a été supprimé définitivement du serveur.");
