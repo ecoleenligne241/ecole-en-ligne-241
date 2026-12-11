@@ -448,6 +448,7 @@ const $=id=>document.getElementById(id);
 // Le formulaire de connexion est branché immédiatement, avant les autres modules de l’interface.
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();clearError("loginError");const email=$("identifier").value.trim(),password=$("password").value;const button=$("loginButton");button.disabled=true;button.textContent="Connexion…";try{const {data,error:authError}=await client.auth.signInWithPassword({email,password});if(authError)throw authError;await renderSession(data.user)}catch(err){error("loginError",err.message==="Invalid login credentials"?"Identifiant ou mot de passe incorrect.":"Connexion impossible : "+(err.message||"réessayez dans quelques instants."))}finally{button.disabled=false;button.textContent="Se connecter"}});
 let currentUser=null,currentProfile=null,currentSchoolData=null,openedSchoolProfileId=null,capturedSchoolGps=null,webmasterSupportChannel=null,memberNotificationChannel=null,schoolBrandingChannel=null,platformOpeningImageUrl=null;
+let parentViewMode=false;
 function show(view){["loginView","activationView","webmasterView","memberView","notificationPage","parentPublicView"].forEach(id=>$(id)?.classList.toggle("hidden",id!==view));$("studentWorkspace").classList.toggle("hidden",view!=="memberView"||(currentProfile&&currentProfile.role==="parent"));$("parentJspPanel")?.classList.add("hidden");$("notificationPanel")?.classList.add("hidden");document.body.classList.toggle("webmaster-dashboard",!!(currentProfile&&currentProfile.role==="webmaster_admin"&&["webmasterView","notificationPage","parentPublicView"].includes(view)));document.body.classList.toggle("member-dashboard",!!(currentProfile&&currentProfile.role!=="webmaster_admin"&&["memberView","notificationPage","parentPublicView"].includes(view)));if(["webmasterView","memberView","notificationPage","parentPublicView"].includes(view)){document.body.classList.add("dashboard-fixed");$("menuToggle")?.classList.toggle("hidden",view==="parentPublicView")}else{document.body.classList.remove("dashboard-fixed","webmaster-dashboard","member-dashboard");$("menuToggle")?.classList.add("hidden")}}
 let dashboardReturnView="memberView";
 function setupQuickNav(view){
@@ -474,6 +475,8 @@ function setupQuickNav(view){
   closeDrawer();
   if(role==="parent"&&page!=="parent-school"){document.documentElement.style.setProperty("--g","#14764b");document.documentElement.style.setProperty("--gd","#0d5637");document.documentElement.style.setProperty("--y","#f3c623")}
   if(wm&&page==="accounting")refreshAccounting();
+  if(wm)parentViewMode=(page==="jsp");
+  setupDrawerProfile();
   if((role==="parent"||wm)&&page==="jsp"){loadParentJSP();requestAnimationFrame(()=>{jspPanel?.scrollIntoView({block:"start",behavior:"smooth"});$("parentChildSearch")?.focus({preventScroll:true})});}
   if(role==="parent"&&page==="establishments")loadParentEstablishments();
  };
@@ -482,7 +485,7 @@ function setupQuickNav(view){
 }
 function openNotifications(){dashboardReturnView=currentProfile?.role==="webmaster_admin"?"webmasterView":"memberView";show("notificationPage");refreshNotificationBell()}
 function closeDrawer(){$("appDrawer").classList.remove("open");$("drawerBackdrop").classList.add("hidden")}
-function setupDrawerProfile(){if(!currentProfile)return;const accountName=currentProfile.display_name||currentUser?.email||"Mon espace";$("drawerName").textContent=accountName;$("drawerRole").textContent=roleName(currentProfile.role);$("drawerSchool").textContent=currentProfile.role==="webmaster_admin"?"Administrateur de la plateforme":(currentSchoolData?.name||"");const topLabel=$("topAccountLabel");if(topLabel)topLabel.textContent=currentProfile.role==="webmaster_admin"?accountName.toLocaleUpperCase("fr-FR"):"WEB SCHOOL 241";const url=currentProfile.avatar_url;if(url){$("drawerAvatar").src=url;$("drawerAvatar").classList.remove("hidden");$("drawerAvatarFallback").classList.add("hidden")}else{$("drawerAvatar").classList.add("hidden");$("drawerAvatarFallback").classList.remove("hidden")}}
+function setupDrawerProfile(){if(!currentProfile)return;const accountName=parentViewMode?"ANGUILET ONINWIN BRUNO CHARLES":(currentProfile.display_name||currentUser?.email||"Mon espace");$("drawerName").textContent=accountName;$("drawerRole").textContent=parentViewMode?"Parent — consultation de l’espace famille":roleName(currentProfile.role);$("drawerSchool").textContent=parentViewMode?"LES BÉBÉS DE JANICE":(currentProfile.role==="webmaster_admin"?"Administrateur de la plateforme":(currentSchoolData?.name||""));const topLabel=$("topAccountLabel");if(topLabel)topLabel.textContent=parentViewMode?"ESPACE PARENT":(currentProfile.role==="webmaster_admin"?accountName.toLocaleUpperCase("fr-FR"):"WEB SCHOOL 241");const url=currentProfile.avatar_url;if(url){$("drawerAvatar").src=url;$("drawerAvatar").classList.remove("hidden");$("drawerAvatarFallback").classList.add("hidden")}else{$("drawerAvatar").classList.add("hidden");$("drawerAvatarFallback").classList.remove("hidden")}}
 $("menuToggle").addEventListener("click",()=>{$("appDrawer").classList.add("open");$("drawerBackdrop").classList.remove("hidden")});
 $("drawerBackdrop").addEventListener("click",closeDrawer);
 $("drawerLogout").addEventListener("click",()=>logout());
@@ -638,13 +641,13 @@ async function openParentPublicSpace(school,selectedLink){
  const selected=selectedLink?.students||related[0]?.students;
  $("parentPublicTitle").textContent=school.name||"Espace parent";
  $("parentPublicSubtitle").textContent=selected?"Dossier de "+fullStudentName(selected):"Espace famille de votre établissement";
- $("parentPublicContent").innerHTML='<div class="parent-theme-banner" style="background:'+escapeHtml(primary)+'"><img src="'+escapeHtml(school.logo_url||"")+'" alt=""><h2>'+escapeHtml(school.name)+'</h2><div>'+escapeHtml(school.motto||"Bienvenue dans votre établissement")+'</div></div><h3>Mes enfants dans cet établissement</h3><div id="parentPublicChildren"></div>';
+ $("parentPublicContent").innerHTML='<div class="parent-theme-banner" style="background:'+escapeHtml(primary)+'"><img src="'+escapeHtml(school.logo_url||"")+'" alt=""><h2>'+escapeHtml(school.name)+'</h2><div>'+escapeHtml(school.motto||"Bienvenue dans votre établissement")+'</div></div><p class="sub" style="text-align:center">Espace parent de ANGUILET ONINWIN BRUNO CHARLES</p><h3>Mes enfants dans cet établissement</h3><div id="parentPublicChildren"></div>';
  const list=$("parentPublicChildren");
  related.forEach(x=>{const row=document.createElement("div");row.className="parent-school-card";const student=x.students;const img=document.createElement("img");img.className="parent-school-logo";img.src=student.photo_url||school.logo_url||"";img.alt="";const wrap=document.createElement("div");const name=document.createElement("strong");name.textContent=fullStudentName(student);const number=document.createElement("small");number.textContent=(student.student_number||"Élève")+(x===selectedLink?" · Enfant sélectionné":"");wrap.append(name,number);row.append(img,wrap);list.append(row)});
  if(!related.length)list.innerHTML='<div class="empty">Aucun enfant rattaché à cet établissement.</div>';
  show("parentPublicView");
 }
-function closeParentPublicSpace(){const isWebmaster=currentProfile?.role==="webmaster_admin";show(isWebmaster?"webmasterView":"memberView");const nav=$(isWebmaster?"webmasterNav":"memberNav");nav?.querySelector('[data-page="jsp"]')?.click()}
+function closeParentPublicSpace(){const isWebmaster=currentProfile?.role==="webmaster_admin";parentViewMode=false;show(isWebmaster?"webmasterView":"memberView");if(isWebmaster)setupQuickNav("webmasterView");else setupQuickNav("memberView")}
 $("closeParentPublicView").addEventListener("click",closeParentPublicSpace);
 async function openParentSchool(school){
  if(school.status!=="active"){alert("Cet établissement n’est pas actuellement accessible.");return}
