@@ -185,10 +185,34 @@ body.dashboard-fixed .app-drawer #drawerMenu{overflow-y:auto!important;overscrol
 body.dashboard-fixed .app-drawer .quicknav{overflow:visible!important}
 @media(max-width:640px){body.dashboard-fixed{--ws-top-height:56px}#schoolsList .schoolrow{flex-basis:86vw;width:86vw}#schoolProfilePanel.is-open{padding:12px}#schoolProfilePanel.is-open .profile-metrics{gap:7px}}
 </style>
+<style id="webschool-clean-webmaster-header">
+body.webmaster-dashboard .top{height:58px!important;min-height:58px!important;padding:0 16px!important;justify-content:flex-start!important;gap:12px}
+body.webmaster-dashboard .top .brand{gap:9px;font-size:15px;line-height:1.15}
+body.webmaster-dashboard .top .brand .mark{width:36px;height:36px;border-radius:10px;font-size:15px}
+body.webmaster-dashboard .top .brand small{font-size:9px;letter-spacing:.14em}
+body.webmaster-dashboard #topAccountLabel{color:var(--g);font-weight:850}
+body.webmaster-dashboard #menuToggle{order:-1;margin:0!important;padding:7px 10px!important}
+body.webmaster-dashboard #notificationBell{margin-left:auto!important}
+body.webmaster-dashboard #compactModeToggle{display:none!important}
+body.webmaster-dashboard #webmasterView>.dashhead{display:none!important}
+body.webmaster-dashboard #webmasterNav{display:none!important}
+body.webmaster-dashboard main{padding:8px 12px!important}
+body.webmaster-dashboard #webmasterView>.panel[data-nav-page]{margin-top:0!important;border-radius:14px;padding:16px}
+body.webmaster-dashboard #appDrawer{padding:16px;gap:10px}
+body.webmaster-dashboard #drawerProfile{padding:8px 2px 14px;cursor:default}
+body.webmaster-dashboard #drawerAvatar,body.webmaster-dashboard #drawerAvatarFallback{width:64px;height:64px}
+body.webmaster-dashboard #drawerRole{font-weight:800;color:var(--g)}
+body.webmaster-dashboard #drawerLogout{margin-top:auto;min-height:46px}
+body.webmaster-dashboard #drawerMenu{overflow-y:auto!important;overscroll-behavior:contain;padding-bottom:8px}
+body.webmaster-dashboard #drawerMenu .quicknav{gap:6px}
+body.webmaster-dashboard #drawerMenu .quicknav button{padding:12px 13px;font-size:13px}
+body.webmaster-dashboard .drawer-photo-action{display:block;padding:2px 4px 10px}
+@media(max-width:640px){body.webmaster-dashboard .top{height:54px!important;min-height:54px!important;padding:0 9px!important;gap:8px}body.webmaster-dashboard .top .brand{font-size:13px}body.webmaster-dashboard .top .brand .mark{width:32px;height:32px}body.webmaster-dashboard main{padding:6px 8px!important}body.webmaster-dashboard #webmasterView>.panel[data-nav-page]{padding:12px}}
+</style>
 </head>
 <body>
 <div class="shell">
-<header class="top"><button id="menuToggle" class="btn secondary hidden" type="button" aria-label="Ouvrir le menu">☰</button><div class="brand"><div class="mark" aria-hidden="true">241</div><div>École en ligne <span style="color:var(--b)">241</span><small>WEB SCHOOL 241</small></div></div><div class="topnote">Suivi, rigueur et discipline</div><button id="compactModeToggle" class="btn secondary hidden" type="button" aria-label="Activer ou désactiver la vue compacte" title="Vue compacte" style="padding:7px 10px;margin-left:auto">▱</button><button id="notificationBell" class="btn secondary hidden" type="button" aria-label="Notifications" style="position:relative;padding:7px 11px;margin-left:auto">♧ <span id="notificationCount" style="font-size:11px;font-weight:800">0</span></button><div id="notificationPanel" class="hidden"></div></header><div id="drawerBackdrop" class="drawer-backdrop hidden"></div><aside id="appDrawer" class="app-drawer" aria-label="Menu principal"><div class="drawer-profile" id="drawerProfile"><img id="drawerAvatar" alt="Photo de profil" class="drawer-avatar hidden"><div id="drawerAvatarFallback" class="drawer-avatar-fallback">241</div><div class="drawer-identity"><b id="drawerName">Mon espace</b><small id="drawerRole">Utilisateur</small><small id="drawerSchool"></small></div></div><label class="drawer-photo-action" for="profileAvatarInput">Changer ma photo de profil</label><input id="profileAvatarInput" type="file" accept="image/*,.heic,.heif" hidden><div id="drawerMenu"></div><button id="drawerLogout" class="btn logout" type="button">Se déconnecter</button></aside>
+<header class="top"><button id="menuToggle" class="btn secondary hidden" type="button" aria-label="Ouvrir le menu">☰</button><div class="brand"><div class="mark" aria-hidden="true">241</div><div>WEB SCHOOL 241<small id="topAccountLabel">PLATEFORME ÉDUCATIVE</small></div></div><button id="compactModeToggle" class="btn secondary hidden" type="button" aria-label="Activer ou désactiver la vue compacte" title="Vue compacte" style="padding:7px 10px;margin-left:auto">▱</button><button id="notificationBell" class="btn secondary hidden" type="button" aria-label="Notifications" style="position:relative;padding:7px 11px;margin-left:auto">♧ <span id="notificationCount" style="font-size:11px;font-weight:800">0</span></button><div id="notificationPanel" class="hidden"></div></header><div id="drawerBackdrop" class="drawer-backdrop hidden"></div><aside id="appDrawer" class="app-drawer" aria-label="Menu principal"><div class="drawer-profile" id="drawerProfile"><img id="drawerAvatar" alt="Photo de profil" class="drawer-avatar hidden"><div id="drawerAvatarFallback" class="drawer-avatar-fallback">241</div><div class="drawer-identity"><b id="drawerName">Mon espace</b><small id="drawerRole">Utilisateur</small><small id="drawerSchool"></small></div></div><label class="drawer-photo-action" for="profileAvatarInput">Changer ma photo de profil</label><input id="profileAvatarInput" type="file" accept="image/*,.heic,.heif" hidden><div id="drawerMenu"></div><button id="drawerLogout" class="btn logout" type="button">Se déconnecter</button></aside>
 <main><section id="notificationPage" class="hidden"><div class="notification-page-head"><div><div class="eyebrow">Votre espace</div><h2 style="margin:0">Notifications</h2><p class="sub">Appuyez sur une notification pour consulter son contenu.</p></div><button id="closeNotificationPanel" class="btn secondary" type="button">Retour</button></div><div id="notificationItems" class="panel"></div><button id="enableBrowserAlerts" class="btn secondary" type="button" style="margin-top:10px">Activer les alertes de ce navigateur</button><p id="browserAlertStatus" class="sub"></p></section>
 <section id="loginView">
 <div class="hero"><div class="eyebrow">Bienvenue sur Web School 241</div><h1>Votre école, connectée.</h1><p>Un seul accès pour les équipes éducatives, les directions et les familles.</p></div>
@@ -286,7 +310,7 @@ let dashboardReturnView="memberView";
 function setupQuickNav(view){const nav=$(view==="webmasterView"?"webmasterNav":"memberNav");if(!nav)return;const wm=view==="webmasterView";if(!wm&&["school_founder","school_director","school_staff","teacher"].includes(currentProfile?.role)&&!nav.querySelector('[data-page="students"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="students">Élèves & classes</button>');if(!wm&&(currentProfile?.role==="school_founder"||currentProfile?.role==="school_director")&&!nav.querySelector('[data-page="branding"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="branding">Photo de l’établissement</button>');if(!wm&&currentProfile?.role==="teacher"&&!nav.querySelector('[data-page="parent-password"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="parent-password">Mot de passe d’un parent</button>');const items=wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace")];const set=page=>{nav.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));items.forEach(n=>{if(!n)return;const p=n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");n.classList.toggle("hidden",p!==page)});closeDrawer()};nav.querySelectorAll("button").forEach(b=>b.onclick=()=>set(b.dataset.page));$("drawerMenu").appendChild(nav);set(wm?"schools":"home");setupDrawerProfile()}
 function openNotifications(){dashboardReturnView=currentProfile?.role==="webmaster_admin"?"webmasterView":"memberView";show("notificationPage");refreshNotificationBell()}
 function closeDrawer(){$("appDrawer").classList.remove("open");$("drawerBackdrop").classList.add("hidden")}
-function setupDrawerProfile(){if(!currentProfile)return;$("drawerName").textContent=currentProfile.display_name||currentUser?.email||"Mon espace";$("drawerRole").textContent=roleName(currentProfile.role);$("drawerSchool").textContent=currentSchoolData?.name||"Webmaster global";const url=currentProfile.avatar_url;if(url){$("drawerAvatar").src=url;$("drawerAvatar").classList.remove("hidden");$("drawerAvatarFallback").classList.add("hidden")}else{$("drawerAvatar").classList.add("hidden");$("drawerAvatarFallback").classList.remove("hidden")}}
+function setupDrawerProfile(){if(!currentProfile)return;const accountName=currentProfile.display_name||currentUser?.email||"Mon espace";$("drawerName").textContent=accountName;$("drawerRole").textContent=roleName(currentProfile.role);$("drawerSchool").textContent=currentProfile.role==="webmaster_admin"?"Administrateur de la plateforme":(currentSchoolData?.name||"");const topLabel=$("topAccountLabel");if(topLabel)topLabel.textContent=currentProfile.role==="webmaster_admin"?"WEBMASTER · "+accountName.toLocaleUpperCase("fr-FR"):"WEB SCHOOL 241";const url=currentProfile.avatar_url;if(url){$("drawerAvatar").src=url;$("drawerAvatar").classList.remove("hidden");$("drawerAvatarFallback").classList.add("hidden")}else{$("drawerAvatar").classList.add("hidden");$("drawerAvatarFallback").classList.remove("hidden")}}
 $("menuToggle").addEventListener("click",()=>{$("appDrawer").classList.add("open");$("drawerBackdrop").classList.remove("hidden")});
 $("drawerBackdrop").addEventListener("click",closeDrawer);
 $("drawerLogout").addEventListener("click",()=>logout());
@@ -682,7 +706,7 @@ $("logoutButton").addEventListener("click",logout);$("memberLogout").addEventLis
     }
   }, true);
   // Réduire / développer l'identité du compte dans le menu.
-  $('drawerProfile')?.addEventListener('click', () => $('drawerProfile').classList.toggle('identity-collapsed'));
+  // L'identité et la photo restent visibles dans le menu latéral.
   // Mode compact global : réduit espacements et tailles des blocs.
   const compact = $('compactModeToggle');
   compact?.addEventListener('click', () => {
