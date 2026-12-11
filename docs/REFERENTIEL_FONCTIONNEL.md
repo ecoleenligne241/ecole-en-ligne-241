@@ -16,6 +16,10 @@
 - Le compte Webmaster est global, sans établissement, et peut se connecter sans sélectionner d'école.
 - Après authentification, le rôle et l'établissement déterminent l'espace et les permissions.
 - Les mots de passe ne sont jamais stockés dans les tables applicatives.
+- À la création ou au renouvellement d'un compte, exiger un mot de passe personnel et unique, jamais réutilisé sur un autre site, d'au moins 12 caractères; conseiller une phrase secrète longue et difficile à deviner.
+- La consigne d'unicité est obligatoire. L'application ne prétend pas pouvoir vérifier gratuitement qu'un mot de passe n'a jamais été utilisé ailleurs.
+- Ne jamais exposer de création de compte publique; la création et la réinitialisation passent par des parcours réservés aux personnes habilitées et Supabase Auth.
+- La protection automatique contre les mots de passe compromis n'est pas activée sur l'offre gratuite; elle pourra être réévaluée lors d'un passage à l'offre Pro.
 
 ## Webmaster administrateur principal
 - Le premier compte autorisé est le Webmaster administrateur principal.
@@ -45,4 +49,7 @@
 - Première fondation Supabase : profils, registre des établissements et journal des changements de statut.
 - Le compte Webmaster initial est associé au rôle global `webmaster_admin`.
 - Les autres modules et leurs politiques RLS doivent être construits et testés avant utilisation réelle.
-- Le prototype HTML existant est une démonstration et ne constitue pas une version fonctionnelle conforme au cahier des charges.
+- Une première interface de connexion commune est reliée à Supabase Auth; elle ne propose aucune inscription publique.
+- Le rôle Webmaster global peut ouvrir une première page de gestion et créer un établissement; les autres espaces sont encore en construction.
+- Les autres modules, le contrôle complet des permissions, les délégations parentales et leurs politiques RLS doivent être construits et testés avant utilisation réelle.
+- Les modules non encore développés ne doivent pas être présentés comme fonctionnels.
