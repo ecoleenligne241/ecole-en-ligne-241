@@ -690,7 +690,7 @@ $("logoutButton").addEventListener("click",logout);$("memberLogout").addEventLis
   const $ = id => document.getElementById(id);
   const editable = el => !!(el && el.closest && el.closest('input,textarea,select,[contenteditable="true"],[contenteditable=""],[role="textbox"]'));
   // Bloquer les gestes de défilement de la page, sans gêner les champs de saisie.
-  const allowedScroll = target => !!(target && target.closest && target.closest("#notificationPage, #schoolBlogPanel, #schoolProfilePanel.is-open, #appDrawer #drawerMenu"));
+  const allowedScroll = target => !!(target && target.closest && target.closest("main, #notificationPage, #schoolBlogPanel, #schoolProfilePanel.is-open, #appDrawer #drawerMenu"));
   document.addEventListener('wheel', e => {
     if (document.body.classList.contains('dashboard-fixed') && !editable(e.target) && !allowedScroll(e.target)) e.preventDefault();
   }, {capture:true, passive:false});
@@ -800,6 +800,50 @@ $("logoutButton").addEventListener("click",logout);$("memberLogout").addEventLis
   if(!reduced)setInterval(()=>{if(mode==="christmas"||mode==="newyear")snow(4);else if(mode==="valentine")hearts(2)},650);
   setInterval(refreshSeason,1000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshSeason()});
+})();
+</script>
+
+
+<style id="webschool-global-fixed-navbar-scroll">
+body.dashboard-fixed{height:100dvh!important;min-height:0!important;overflow:hidden!important}
+body.dashboard-fixed .shell{height:100dvh!important;min-height:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+body.dashboard-fixed .top{position:sticky!important;top:0!important;z-index:70!important;flex:0 0 var(--ws-top-height,62px)!important;height:var(--ws-top-height,62px)!important}
+body.dashboard-fixed main{position:relative!important;display:block!important;flex:1 1 auto!important;width:100%!important;max-width:none!important;min-height:0!important;height:auto!important;margin:0!important;padding:14px 18px 30px!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important}
+body.dashboard-fixed main>section:not(.hidden){display:block!important;height:auto!important;min-height:100%!important;overflow:visible!important}
+body.dashboard-fixed main>section>.dashhead{position:relative!important}
+body.dashboard-fixed main>section>.panel[data-nav-page],body.dashboard-fixed main>section>#studentWorkspace{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;flex:none!important}
+body.dashboard-fixed #schoolProfilePanel.is-open{position:fixed!important;top:var(--ws-top-height,62px)!important;height:calc(100dvh - var(--ws-top-height,62px))!important;max-height:calc(100dvh - var(--ws-top-height,62px))!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;z-index:65!important}
+body.dashboard-fixed #schoolProfilePanel.is-open>.dashhead{position:sticky!important;top:-1px!important;z-index:6!important}
+body.dashboard-fixed #notificationPage{max-height:100%;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
+body.dashboard-fixed #schoolBlogPanel{overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
+body.dashboard-fixed .app-drawer #drawerMenu{overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
+#ws-navbar-snow{position:fixed;z-index:72;top:calc(var(--ws-top-height,62px) - 3px);left:0;right:0;height:0;overflow:visible;pointer-events:none}
+#ws-navbar-snow .ridge{position:absolute;left:0;right:0;top:0;height:var(--snow-depth,0px);background:radial-gradient(ellipse at 8px 0,#fff 0 7px,transparent 8px),radial-gradient(ellipse at 25px 0,#f8fdff 0 9px,transparent 10px),linear-gradient(to bottom,#fff 0%,#eef8ff 75%,rgba(238,248,255,0) 100%);background-size:34px 13px,42px 15px,100% 100%;filter:drop-shadow(0 2px 3px #5c8aa455);transition:height .18s ease}
+#ws-navbar-snow.melting .ridge{transition:height 10s linear;height:0!important}
+#ws-navbar-snow .flake{position:absolute;top:0;color:#f7fcff;font-size:14px;text-shadow:0 1px 3px #6e9db8;animation:ws-navbar-flake 1.35s ease-in forwards}
+@keyframes ws-navbar-flake{to{transform:translate(var(--fall-x),28px) rotate(160deg);opacity:0}}
+@media(max-width:640px){body.dashboard-fixed main{padding:10px 10px 24px!important}body.dashboard-fixed{--ws-top-height:56px}}
+@media(prefers-reduced-motion:reduce){#ws-navbar-snow .flake{display:none}#ws-navbar-snow .ridge{transition:none}}
+</style>
+<script id="webschool-global-scroll-and-christmas-snow">
+(function(){
+  const top=document.querySelector(".top");if(!top)return;
+  const bar=document.createElement("div");bar.id="ws-navbar-snow";bar.setAttribute("aria-hidden","true");
+  const ridge=document.createElement("div");ridge.className="ridge";bar.appendChild(ridge);document.body.appendChild(bar);
+  const december=()=>{try{return new Intl.DateTimeFormat("en",{timeZone:"Africa/Libreville",month:"numeric"}).format(new Date())==="12"}catch(_){return new Date().getMonth()===11}};
+  let depth=0,last=new WeakMap(),meltTimer=null,pauseTimer=null;
+  const update=()=>{bar.style.setProperty("--snow-depth",depth+"px");ridge.style.height=depth+"px"};
+  function flakes(count){for(let i=0;i<count;i++){const f=document.createElement("span");f.className="flake";f.textContent=i%2?"❅":"❄";f.style.left=(Math.random()*100)+"%";f.style.setProperty("--fall-x",(Math.random()*70-35)+"px");bar.appendChild(f);setTimeout(()=>f.remove(),1500)}}
+  function melt(){if(!december()||depth<=0)return;bar.classList.add("melting");ridge.style.height="0px";meltTimer=setTimeout(()=>{depth=0;update();bar.classList.remove("melting")},10000)}
+  function onScroll(e){
+    const el=e.target;if(!(el instanceof Element))return;
+    const now=el.scrollTop||0,prev=last.has(el)?last.get(el):now,delta=now-prev;last.set(el,now);
+    if(!december()||Math.abs(delta)<1)return;
+    if(delta<0){clearTimeout(meltTimer);clearTimeout(pauseTimer);bar.classList.remove("melting");depth=Math.min(22,depth+Math.min(4,Math.abs(delta)*.12));update();pauseTimer=setTimeout(melt,180)}
+    else{clearTimeout(meltTimer);clearTimeout(pauseTimer);bar.classList.remove("melting");const removed=Math.min(depth,Math.max(2,delta*.14));depth=Math.max(0,depth-removed);update();if(removed>0)flakes(Math.min(9,Math.max(2,Math.round(removed/2))))}
+  }
+  document.addEventListener("scroll",onScroll,{capture:true,passive:true});
+  document.querySelectorAll("main,#schoolProfilePanel,#schoolBlogPanel,#notificationPage,#drawerMenu").forEach(el=>last.set(el,el.scrollTop||0));
 })();
 </script>
 
