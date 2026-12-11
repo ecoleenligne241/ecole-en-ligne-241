@@ -833,7 +833,7 @@ body.dashboard-fixed .app-drawer #drawerMenu{overflow-y:auto!important;overscrol
   let depth=0,meltTimer=null;
   const update=()=>{bar.style.setProperty("--snow-depth",depth+"px");ridge.style.height=depth+"px"};
   function meltWhenAtTop(){
-    if(!december()||depth<=0)return;
+    if(!december()||depth<=0||bar.classList.contains("melting"))return;
     clearTimeout(meltTimer);
     bar.classList.add("melting");
     ridge.style.height="0px";
