@@ -421,6 +421,17 @@ body.parent-scroll-mode .detailgrid {
 <section id="webmasterView" class="hidden">
 <div class="dashhead"><div><div class="eyebrow">Administration globale</div><h2>Espace Webmaster</h2><p id="webmasterName">Connecté en tant que Webmaster administrateur.</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button class="btn secondary" id="platformOpeningShortcut" type="button">Modifier l’image de démarrage</button><button class="btn logout" id="logoutButton">Se déconnecter</button></div></div>
 <nav class="quicknav" id="webmasterNav"><button type="button" data-page="schools" class="active">Établissements</button><button type="button" data-page="create">＋ Ajouter</button><button type="button" data-page="support">Dépannage</button><button type="button" data-page="students">Élèves & classes</button><button type="button" data-page="platform-opening">Écran d’ouverture</button><button type="button" data-page="accounting">Comptabilité</button></nav>
+<div class="panel hidden" data-nav-page="password" id="webmasterPasswordPanel">
+ <h2>Changer mon mot de passe</h2>
+ <p class="sub">Saisissez votre mot de passe actuel (ou le mot de passe provisoire reçu lors de la création du compte), puis choisissez votre nouveau mot de passe personnel.</p>
+ <form id="webmasterPasswordForm" autocomplete="on" style="max-width:520px">
+  <div class="field"><label for="webmasterCurrentPassword">Mot de passe actuel / provisoire</label><input id="webmasterCurrentPassword" type="password" autocomplete="current-password" required></div>
+  <div class="field"><label for="webmasterNewPassword">Nouveau mot de passe (12 caractères minimum)</label><input id="webmasterNewPassword" type="password" autocomplete="new-password" minlength="12" required></div>
+  <div class="field"><label for="webmasterConfirmPassword">Confirmer le nouveau mot de passe</label><input id="webmasterConfirmPassword" type="password" autocomplete="new-password" minlength="12" required></div>
+  <p id="webmasterPasswordMessage" class="sub" role="status" aria-live="polite"></p>
+  <button class="btn primary" id="webmasterPasswordSubmit" type="submit">Enregistrer mon nouveau mot de passe</button>
+ </form>
+</div>
 <div class="panel hidden" data-nav-page="platform-opening" id="platformOpeningPanel"><h2>Image d’ouverture de Web School 241</h2><p class="sub">Ce visuel est affiché à toute personne qui ouvre le lien de la plateforme, avant la connexion. Il est indépendant des logos des établissements.</p><form id="platformOpeningForm"><div class="field"><label for="platformOpeningFile">Nouvelle image ou logo (JPEG, PNG, WebP, HEIC/HEIF — 15 Mo maximum)</label><input id="platformOpeningFile" type="file" accept="image/*,.heic,.heif" required><small class="sub">L’image sera automatiquement redimensionnée et compressée en WebP. Les transparences PNG sont conservées.</small></div><div style="display:flex;align-items:center;gap:10px;margin:8px 0"><strong style="font-size:13px">Mini-aperçu</strong><div id="platformOpeningPreviewWrap" style="width:76px;height:64px;flex:0 0 76px;display:grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;overflow:hidden"><img id="platformOpeningPreview" class="hidden" alt="Mini-aperçu du visuel d’ouverture" style="width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain"><span id="platformOpeningFallback" class="sub" style="font-size:9px;text-align:center;line-height:1.1">Aucune image</span></div><span class="sub" style="font-size:11px">Image sélectionnée</span></div><div id="platformOpeningMessage" class="sub" role="status" style="margin-top:12px"></div><button class="btn primary" id="savePlatformOpening" type="submit">Enregistrer l’image d’ouverture</button></form></div>
 <div class="panel" data-nav-page="create">
 <h2>Créer un établissement</h2><p class="sub">Chaque établissement reçoit automatiquement un identifiant permanent à sa création.</p>
@@ -495,6 +506,17 @@ body.parent-scroll-mode .detailgrid {
 <section id="memberView" class="hidden">
 <div class="dashhead"><div><div class="eyebrow">Espace personnel</div><h2 id="memberTitle">Bienvenue</h2><p id="memberDescription">Votre compte est authentifié.</p></div><button class="btn logout" id="memberLogout">Se déconnecter</button></div>
 <nav class="quicknav" id="memberNav"><button type="button" data-page="home" class="active">Accueil</button><button type="button" data-page="blog">Publications</button></nav>
+<div class="panel hidden" data-nav-page="password" id="memberPasswordPanel">
+ <h2>Changer mon mot de passe</h2>
+ <p class="sub">Saisissez votre mot de passe actuel (ou le mot de passe provisoire reçu lors de la création du compte), puis choisissez votre nouveau mot de passe personnel.</p>
+ <form id="memberPasswordForm" autocomplete="on" style="max-width:520px">
+  <div class="field"><label for="memberCurrentPassword">Mot de passe actuel / provisoire</label><input id="memberCurrentPassword" type="password" autocomplete="current-password" required></div>
+  <div class="field"><label for="memberNewPassword">Nouveau mot de passe (12 caractères minimum)</label><input id="memberNewPassword" type="password" autocomplete="new-password" minlength="12" required></div>
+  <div class="field"><label for="memberConfirmPassword">Confirmer le nouveau mot de passe</label><input id="memberConfirmPassword" type="password" autocomplete="new-password" minlength="12" required></div>
+  <p id="memberPasswordMessage" class="sub" role="status" aria-live="polite"></p>
+  <button class="btn primary" id="memberPasswordSubmit" type="submit">Enregistrer mon nouveau mot de passe</button>
+ </form>
+</div>
 <div class="panel hidden" data-nav-page="establishments" id="parentEstablishmentsPanel">
  <h2>Mes établissements</h2><p class="sub">Les établissements associés à vos enfants apparaissent ici. Sélectionnez-en un pour ouvrir l’espace famille avec son identité visuelle.</p>
  <div id="parentEstablishmentsList"><div class="empty">Chargement des établissements…</div></div>
@@ -561,6 +583,7 @@ function show(view){["loginView","activationView","webmasterView","memberView","
 let dashboardReturnView="memberView";
 function setupQuickNav(view){
  const nav=$(view==="webmasterView"?"webmasterNav":"memberNav");if(!nav)return;const wm=view==="webmasterView",role=currentProfile?.role;
+ if(!nav.querySelector('[data-page="password"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="password">Changer mon mot de passe</button>');
  if(wm&&!nav.querySelector('[data-page="jsp"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="jsp">JSP — Je suis parent</button>');
   if(!wm&&["school_founder","school_director","school_staff"].includes(role)&&!nav.querySelector('[data-page="canteen"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="canteen">Cantine</button>');
  if(!wm&&role==="parent"){
@@ -1371,6 +1394,35 @@ $("schoolForm").addEventListener("submit",async e=>{
  finally{button.disabled=false;button.textContent="Créer l’établissement et le compte"}
 });
 $("activationForm").addEventListener("submit",async e=>{e.preventDefault();clearError("activationError");const p=$("activationPassword").value,c=$("activationPasswordConfirm").value;if(p.length<8){error("activationError","Le mot de passe doit contenir au moins 8 caractères.");return}if(p!==c){error("activationError","Les deux mots de passe ne correspondent pas.");return}const button=$("activateAccountButton");button.disabled=true;button.textContent="Activation…";try{const {error:upError}=await client.auth.updateUser({password:p});if(upError)throw upError;window.history.replaceState({},document.title,window.location.pathname);$("activationPassword").value="";$("activationPasswordConfirm").value="";await renderSession(currentUser)}catch(err){error("activationError","Activation impossible : "+err.message)}finally{button.disabled=false;button.textContent="Activer mon compte"}});
+
+async function submitOwnPasswordChange(prefix){
+ const form=$(prefix+"PasswordForm");if(!form)return;
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const current=$(prefix+"CurrentPassword").value;
+  const next=$(prefix+"NewPassword").value;
+  const confirm=$(prefix+"ConfirmPassword").value;
+  const message=$(prefix+"PasswordMessage");
+  const button=$(prefix+"PasswordSubmit");
+  message.className="sub";message.textContent="";
+  if(!current){message.textContent="Saisissez votre mot de passe actuel ou provisoire.";return}
+  if(next.length<12){message.textContent="Le nouveau mot de passe doit contenir au moins 12 caractères.";return}
+  if(next!==confirm){message.textContent="Les deux nouveaux mots de passe ne correspondent pas.";return}
+  if(next===current){message.textContent="Choisissez un mot de passe différent de l’ancien.";return}
+  button.disabled=true;button.textContent="Enregistrement…";
+  try{
+   const {error:passwordError}=await client.auth.updateUser({password:next,current_password:current});
+   if(passwordError)throw passwordError;
+   form.reset();message.className="success";message.textContent="Votre mot de passe a été modifié avec succès. Utilisez désormais votre nouveau mot de passe lors de votre prochaine connexion.";
+  }catch(err){
+   message.className="error show";
+   message.textContent="Modification impossible : "+(err.message||"Vérifiez votre mot de passe actuel et réessayez.");
+  }finally{button.disabled=false;button.textContent="Enregistrer mon nouveau mot de passe"}
+ });
+}
+submitOwnPasswordChange("webmaster");
+submitOwnPasswordChange("member");
+
 
 $("refreshSchools").addEventListener("click",refreshSchools);
 $("platformOpeningShortcut").addEventListener("click",()=>{$('webmasterNav').querySelector('[data-page="platform-opening"]')?.click()});
