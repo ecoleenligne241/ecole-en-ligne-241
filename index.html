@@ -412,7 +412,7 @@ body.webmaster-dashboard .drawer-photo-action{display:block;padding:2px 4px 10px
 <div id="studentListPanel" class="hidden"><div class="sectionhead"><h3 id="studentListTitle">Liste des élèves</h3><button class="btn secondary" id="closeStudentList" type="button">Fermer</button></div><div id="studentList"><div class="empty">Sélectionnez le total des élèves ou effectuez une recherche.</div></div><button class="btn secondary hidden" id="loadMoreStudents" type="button">Afficher plus</button></div>
 <div id="classesListPanel" class="hidden"><div class="sectionhead"><h3>Classes accessibles</h3><button class="btn secondary" id="closeClassesList" type="button">Fermer</button></div><div id="classesList"><div class="empty">Chargement…</div></div></div>
 <div id="studentDetailPanel" class="hidden"><div class="sectionhead"><h3>Dossier de l'élève</h3><button class="btn secondary" id="closeStudentDetail" type="button">Retour à la liste</button></div><div id="studentDetail"></div></div>
-</div><section id="canteenWorkspace" class="panel hidden" data-nav-page="canteen" style="margin-top:14px"><div class="dashhead"><div><div class="eyebrow">Restauration scolaire</div><h2>Gestion de la cantine</h2><p class="sub">Menus du jour, réservations des familles et préparation des repas.</p></div><button class="btn secondary" id="refreshCanteen" type="button">Actualiser</button></div><div class="field" id="canteenSchoolPicker"><label for="canteenSchoolSelect">Établissement</label><select id="canteenSchoolSelect"><option value="">Chargement…</option></select></div><div class="field"><label for="canteenServiceDate">Date de service</label><input id="canteenServiceDate" type="date"></div><div id="canteenMenuAdmin" class="rolebox"><h3>Publier un menu</h3><form id="canteenMenuForm"><div class="field"><label for="canteenMenuTitle">Nom du menu</label><input id="canteenMenuTitle" maxlength="120" required placeholder="Ex. Poulet braisé, riz et légumes"></div><div class="field"><label for="canteenMenuDescription">Description / accompagnement</label><textarea id="canteenMenuDescription" rows="2" placeholder="Composition, boisson, dessert…"></textarea></div><div class="field"><label for="canteenMenuPrice">Tarif (FCFA)</label><input id="canteenMenuPrice" type="number" min="0" step="50" value="0" required></div><button class="btn primary" type="submit" id="saveCanteenMenu">Publier ce menu</button><p id="canteenMenuMessage" class="sub" role="status"></p></form></div><h3 style="margin-top:18px">Menus et commandes du jour</h3><div id="canteenOperationsList"><div class="empty">Choisis une date pour charger les menus et les élèves concernés.</div></div></section>
+</div><section id="canteenWorkspace" class="panel hidden" data-nav-page="canteen" style="margin-top:14px"><div class="dashhead"><div><div class="eyebrow">Restauration scolaire</div><h2>Gestion de la cantine</h2><p class="sub">Menus du jour, réservations des familles et préparation des repas.</p></div><button class="btn secondary" id="refreshCanteen" type="button">Actualiser</button></div><div class="field" id="canteenSchoolPicker"><label for="canteenSchoolSelect">Établissement</label><select id="canteenSchoolSelect"><option value="">Chargement…</option></select></div><div class="field"><label for="canteenServiceDate">Date de service</label><input id="canteenServiceDate" type="date"></div><div id="canteenParentBooking" class="rolebox hidden"><h3>Réserver pour mon enfant</h3><div class="field"><label for="canteenParentStudent">Enfant concerné</label><select id="canteenParentStudent"><option value="">Choisir un enfant</option></select></div><p class="sub">Choisis ensuite un menu disponible. Une seule réservation est possible par enfant et par jour.</p><p id="canteenParentMessage" class="sub" role="status"></p></div><div id="canteenMenuAdmin" class="rolebox"><h3>Publier un menu</h3><form id="canteenMenuForm"><div class="field"><label for="canteenMenuTitle">Nom du menu</label><input id="canteenMenuTitle" maxlength="120" required placeholder="Ex. Poulet braisé, riz et légumes"></div><div class="field"><label for="canteenMenuDescription">Description / accompagnement</label><textarea id="canteenMenuDescription" rows="2" placeholder="Composition, boisson, dessert…"></textarea></div><div class="field"><label for="canteenMenuPrice">Tarif (FCFA)</label><input id="canteenMenuPrice" type="number" min="0" step="50" value="0" required></div><button class="btn primary" type="submit" id="saveCanteenMenu">Publier ce menu</button><p id="canteenMenuMessage" class="sub" role="status"></p></form></div><h3 style="margin-top:18px">Menus et commandes du jour</h3><div id="canteenOperationsList"><div class="empty">Choisis une date pour charger les menus et les élèves concernés.</div></div></section>
 </main>
 <section id="platformOpeningSplash" class="platform-opening hidden" aria-label="Ouverture de Web School 241"><div style="display:flex;flex-direction:column;align-items:center"><img id="platformOpeningSplashImage" alt="Web School 241"><div class="opening-caption">SUIVI, RIGUEUR ET DISCIPLINE</div></div></section>
 <section id="welcomeScreen" class="welcome-screen hidden" aria-live="polite">
@@ -457,6 +457,7 @@ function setupQuickNav(view){
   if((wm||["school_founder","school_director","school_staff"].includes(role))&&!nav.querySelector('[data-page="canteen"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="canteen">Cantine</button>');
  if(!wm&&role==="parent"){
   if(!nav.querySelector('[data-page="jsp"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="jsp">JSP — Je suis parent</button>');
+  if(!nav.querySelector('[data-page="canteen"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="canteen">Cantine</button>');
   if(!nav.querySelector('[data-page="establishments"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="establishments">Établissements</button>');
   if(!nav.querySelector('[data-page="parent-school"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="parent-school" style="display:none">Établissement ouvert</button>');
  }
@@ -620,22 +621,28 @@ let canteenSchoolCache=[];
 function canteenSchoolId(){return currentProfile?.role==="webmaster_admin"?$("canteenSchoolSelect")?.value:currentProfile?.school_id}
 async function loadCanteenOperations(){
  const box=$("canteenOperationsList");if(!box||!currentProfile)return;
- const role=currentProfile.role,canManage=role==="webmaster_admin"||["school_founder","school_director","school_staff"].includes(role);
+ const role=currentProfile.role,canManage=role==="webmaster_admin"||["school_founder","school_director","school_staff"].includes(role),canParentOrder=role==="parent";
  $("canteenSchoolPicker").classList.toggle("hidden",role!=="webmaster_admin");
- if(!$("canteenServiceDate").value)$("canteenServiceDate").value=localDateISO();
  $("canteenMenuAdmin").classList.toggle("hidden",!canManage);
+ $("canteenParentBooking")?.classList.toggle("hidden",!canParentOrder);
+ if(!$("canteenServiceDate").value)$("canteenServiceDate").value=localDateISO();
  if(role==="webmaster_admin"){
   const sel=$("canteenSchoolSelect");if(sel&&!canteenSchoolCache.length){const {data}=await client.from("schools").select("id,name").is("deleted_at",null).order("name");canteenSchoolCache=data||[];sel.innerHTML='<option value="">Choisir un établissement</option>'+canteenSchoolCache.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join("")}
  }
  const schoolId=canteenSchoolId(),date=$("canteenServiceDate").value||localDateISO();if(!schoolId){box.innerHTML='<div class="empty">Choisis un établissement pour consulter les menus.</div>';return}
- box.innerHTML='<div class="empty">Chargement des commandes…</div>';
- const [menusRes,ordersRes]=await Promise.all([
+ box.innerHTML='<div class="empty">Chargement des menus et réservations…</div>';
+ const [menusRes,ordersRes,childrenRes]=await Promise.all([
   client.from("canteen_menus").select("id,title,description,price_cfa,is_available,service_date").eq("school_id",schoolId).eq("service_date",date).order("created_at"),
-  client.from("canteen_orders").select("id,status,student_id,menu_id,students(first_name,last_name,student_number),canteen_menus(title,price_cfa)").eq("school_id",schoolId).eq("service_date",date).order("created_at")
+  client.from("canteen_orders").select("id,status,student_id,menu_id,students(first_name,last_name,student_number),canteen_menus(title,price_cfa)").eq("school_id",schoolId).eq("service_date",date).order("created_at"),
+  canParentOrder?client.from("student_guardians").select("student_id,students(id,first_name,last_name,student_number)").eq("school_id",schoolId).eq("parent_user_id",currentUser.id).eq("is_active",true):Promise.resolve({data:[],error:null})
  ]);
- if(menusRes.error||ordersRes.error){box.innerHTML='<div class="empty">Chargement impossible : '+escapeHtml(menusRes.error?.message||ordersRes.error?.message)+'</div>';return}
- const orders=ordersRes.data||[],menus=menusRes.data||[];
- box.innerHTML=menus.length?menus.map(m=>'<div class="rolebox"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>'+escapeHtml(m.title)+'</strong><b>'+Number(m.price_cfa||0).toLocaleString("fr-FR")+' FCFA</b></div><p class="sub">'+escapeHtml(m.description||"")+'</p><div class="sub">'+orders.filter(o=>o.menu_id===m.id&&o.status!=="cancelled").length+' réservation(s) · '+(m.is_available?"Disponible":"Indisponible")+'</div></div>').join(""):'<div class="empty">Aucun menu publié pour cette date.</div>';
+ if(menusRes.error||ordersRes.error||childrenRes.error){box.innerHTML='<div class="empty">Chargement impossible : '+escapeHtml(menusRes.error?.message||ordersRes.error?.message||childrenRes.error?.message)+'</div>';return}
+ const orders=ordersRes.data||[],menus=menusRes.data||[],parentChildren=childrenRes.data||[];
+ if(canParentOrder){
+  const select=$("canteenParentStudent");
+  if(select){const previous=select.value;select.innerHTML='<option value="">Choisir un enfant</option>'+parentChildren.map(x=>{const st=x.students||{};return '<option value="'+escapeHtml(x.student_id)+'">'+escapeHtml([st.last_name,st.first_name].filter(Boolean).join(" ")||"Élève")+' · '+escapeHtml(st.student_number||"")+'</option>'}).join("");if(parentChildren.some(x=>x.student_id===previous))select.value=previous}
+ }
+ box.innerHTML=menus.length?menus.map(m=>'<div class="rolebox"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>'+escapeHtml(m.title)+'</strong><b>'+Number(m.price_cfa||0).toLocaleString("fr-FR")+' FCFA</b></div><p class="sub">'+escapeHtml(m.description||"")+'</p><div class="sub">'+orders.filter(o=>o.menu_id===m.id&&o.status!=="cancelled").length+' réservation(s) · '+(m.is_available?"Disponible":"Indisponible")+'</div>'+(canParentOrder&&m.is_available?'<button type="button" class="btn primary" data-order-menu="'+m.id+'">Réserver ce menu</button>':"")+'</div>').join(""):'<div class="empty">Aucun menu publié pour cette date.</div>';
  const activeOrders=orders.filter(o=>o.status!=="cancelled");
  const list=document.createElement("div");list.className="rolebox";list.innerHTML='<h3>Liste nominative pour la restauration · '+activeOrders.length+' repas</h3>';
  if(!activeOrders.length){list.insertAdjacentHTML("beforeend",'<p class="sub">Aucune réservation enregistrée pour cette date.</p>')}
@@ -643,6 +650,17 @@ async function loadCanteenOperations(){
  if(canManage){const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px";[["Marquer préparé","prepared"],["Marquer servi","served"]].forEach(([label,status])=>{const btn=document.createElement("button");btn.type="button";btn.className="btn secondary";btn.textContent=label;btn.addEventListener("click",async()=>{btn.disabled=true;const {error}=await client.from("canteen_orders").update({status,updated_at:new Date().toISOString()}).eq("id",o.id);if(error)alert("Mise à jour impossible : "+error.message);await loadCanteenOperations()});actions.append(btn)});row.append(actions)}
  list.append(row)});
  box.append(list);
+ if(canParentOrder){
+  box.querySelectorAll("[data-order-menu]").forEach(btn=>btn.addEventListener("click",async()=>{
+   const studentId=$("canteenParentStudent")?.value,msg=$("canteenParentMessage");
+   if(!studentId){msg.textContent="Choisis d’abord l’enfant concerné.";return}
+   btn.disabled=true;msg.textContent="Enregistrement de la réservation…";
+   const {error}=await client.from("canteen_orders").insert({school_id:schoolId,student_id:studentId,menu_id:btn.dataset.orderMenu,parent_user_id:currentUser.id,service_date:date,status:"reserved"});
+   if(error){msg.textContent=error.code==="23505"?"Une réservation existe déjà pour cet enfant à cette date.":error.message;btn.disabled=false;return}
+   msg.textContent="Réservation enregistrée. La cantine pourra la préparer.";
+   await loadCanteenOperations();
+  }));
+ }
 }
 $("canteenServiceDate")?.addEventListener("change",loadCanteenOperations);
 $("canteenSchoolSelect")?.addEventListener("change",loadCanteenOperations);
