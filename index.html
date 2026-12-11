@@ -607,8 +607,9 @@ async function fetchParentLinks(){
 }
 function renderParentJSP(term=""){
  const box=$("parentChildResults");if(!box)return;
- const normalized=term.trim().toLocaleLowerCase("fr-FR");
- const matches=parentLinkedRecords.filter(x=>!normalized||[x.students?.first_name,x.students?.last_name,x.students?.student_number,fullStudentName(x.students)].filter(Boolean).join(" ").toLocaleLowerCase("fr-FR").includes(normalized));
+ const normalized=term.trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("fr-FR");
+ const fuzzyNameMatch=(value)=>{const candidate=String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("fr-FR");if(candidate.includes(normalized))return true;if(normalized.length<3||normalized.includes(" "))return false;let i=0;for(const ch of candidate){if(ch===normalized[i])i++;if(i===normalized.length)return true}return false};
+ const matches=parentLinkedRecords.filter(x=>!normalized||[x.students?.first_name,x.students?.last_name,x.students?.student_number,fullStudentName(x.students)].some(fuzzyNameMatch));
  if(!matches.length){box.innerHTML=parentLinkedRecords.length?'<div class="empty">Aucun enfant ne correspond à cette recherche.</div>':'<div class="empty">Aucun enfant n’est encore associé à votre compte. Demandez à l’établissement de rattacher votre compte parent au dossier de votre enfant.</div>';return}
  box.innerHTML="";
  matches.forEach(link=>{const b=document.createElement("button");b.type="button";b.className="parent-result";const img=document.createElement("img");img.src=link.students.photo_url||link.schools.logo_url||"";img.alt="";const wrap=document.createElement("span");wrap.style.flex="1";const strong=document.createElement("strong");strong.textContent=fullStudentName(link.students);const small=document.createElement("small");small.textContent=(link.students.student_number||"Élève")+" · "+link.schools.name;wrap.append(strong,small);b.append(img,wrap);b.addEventListener("click",()=>openParentPublicSpace(link.schools,link));box.append(b)});
