@@ -596,11 +596,11 @@ async function refreshWebmasterGlobalStats(){
   const people=profileRows.filter(p=>p.school_id===x.school.id),assignments=assignmentRows.filter(a=>a.school_id===x.school.id);
   const founders=people.filter(p=>p.role==="school_founder").length,directors=people.filter(p=>p.role==="school_director").length;
   const positions={};assignments.forEach(a=>{const label=(a.position_title||a.position_code||"Fonction non précisée").trim();positions[label]=(positions[label]||0)+1});
-  const summary=['Fondateurs : '+founders,'Directeurs : '+directors,...Object.entries(positions).sort((a,b)=>a[0].localeCompare(b[0],"fr")).map(([label,n])=>label+' : '+n)];
+  const summary=['Fondateurs : '+founders,'Directeurs : '+directors,'Personnel administratif : '+people.filter(p=>p.role==="school_staff").length,'Enseignants : '+people.filter(p=>p.role==="teacher").length,'Parents : '+people.filter(p=>p.role==="parent").length,...Object.entries(positions).sort((a,b)=>a[0].localeCompare(b[0],"fr")).map(([label,n])=>label+' : '+n)];
   return '<div class="detailitem" style="margin:8px 0"><strong>'+escapeHtml(x.school.name)+'</strong><div class="sub">'+summary.map(escapeHtml).join(' · ')+'</div></div>';
  }).join("");
 
- $("globalSchoolCount").textContent=String(schools.length);$("globalClassCount").textContent=String(totalClasses);$("globalStudentCount").textContent=String(totalStudents);
+ $("globalSchoolCount").textContent=String(schools.length);$("globalClassCount").textContent=String(totalClasses);$("globalStudentCount").textContent=String(totalStudents);$("studentsTotal").textContent=String(totalStudents);$("classesTotal").textContent=String(totalClasses);
  const usage=storage?.usage||{},storageMeasured=!!storage?.usage,totalBytes=Object.values(usage).reduce((n,x)=>n+(Number(x?.bytes)||0),0),bytesPerStudent=totalStudents&&storageMeasured?totalBytes/totalStudents:0;
  const previous={};(historyRes.data||[]).forEach(h=>{if(!previous[h.school_id])previous[h.school_id]=h});
  const snapshots=rows.map(x=>({school_id:x.school.id,snapshot_date:today,class_count:x.classes,student_count:x.students.size,storage_bytes:storageMeasured?Number(usage[x.school.id]?.bytes||0):0,storage_measured:storageMeasured}));
