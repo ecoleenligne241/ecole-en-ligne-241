@@ -1771,5 +1771,66 @@ body.dashboard-fixed main>section#parentPublicView:not(.hidden){
  document.addEventListener("click",()=>{if(!active()){lastTop=0;lastScroller=null;setDepth(0);melting=false;snow.classList.remove("melting");clearTimeout(meltTimer)}else{lastScroller=parentView()||document.scrollingElement;lastTop=lastScroller&&lastScroller.scrollTop||0}},true);
 })();
 </script>
+
+<style id="webschool-parent-fixed-double-header">
+/* Espace parent : navbar générale et en-tête Espace famille restent fixes.
+   Seul le panneau inférieur (école, enfant et dossier) défile. */
+body.dashboard-fixed main>section#parentPublicView:not(.hidden){
+  display:flex!important;flex-direction:column!important;
+  overflow:hidden!important;overscroll-behavior:none!important;
+}
+body.dashboard-fixed #parentPublicView:not(.hidden)>.dashhead{
+  position:sticky!important;top:0!important;z-index:90!important;
+  flex:0 0 auto!important;width:100%!important;
+  max-width:920px!important;margin:0 auto 10px!important;
+  background:#fff!important;
+}
+body.dashboard-fixed #parentPublicView:not(.hidden) #parentPublicContent{
+  flex:1 1 0!important;min-height:0!important;height:auto!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+}
+body.dashboard-fixed #parentJspPanel:not(.hidden){
+  display:flex!important;flex-direction:column!important;
+  min-height:0!important;overflow:hidden!important;
+}
+body.dashboard-fixed #parentJspPanel:not(.hidden)>h2,
+body.dashboard-fixed #parentJspPanel:not(.hidden)>.sub,
+body.dashboard-fixed #parentJspPanel:not(.hidden)>.searchbar{flex:0 0 auto!important}
+body.dashboard-fixed #parentJspPanel:not(.hidden) #parentChildResults,
+body.dashboard-fixed #parentJspPanel:not(.hidden) #parentChildDetail{
+  flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;
+}
+@media(max-width:640px){
+ body.dashboard-fixed #parentPublicView:not(.hidden)>.dashhead{margin-bottom:8px!important}
+}
+</style>
+<script id="webschool-parent-scroll-target-and-snow-fix">
+(function(){
+ const content=document.getElementById("parentPublicContent");
+ const view=document.getElementById("parentPublicView");
+ if(!content||!view)return;
+ /* Redirige le défilement du dossier vers le panneau inférieur uniquement. */
+ const snow=document.getElementById("ws-parent-family-snow");
+ if(!snow)return;
+ let previous=0,activeScroller=null,melting=false,meltTimer=null,depth=0;
+ const ridge=snow.querySelector(".ridge");
+ const setDepth=v=>{depth=Math.max(0,Math.min(26,v));snow.style.setProperty("--parent-snow-depth",depth+"px");if(ridge)ridge.style.height=depth+"px"};
+ const melt=()=>{if(!depth||melting)return;melting=true;snow.classList.add("melting");if(ridge)ridge.style.height="0px";clearTimeout(meltTimer);meltTimer=setTimeout(()=>{setDepth(0);snow.classList.remove("melting");melting=false},10000)};
+ const flurry=()=>{if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;for(let i=0;i<2;i++){const f=document.createElement("span");f.className="flake";f.textContent="❄";f.style.left=(10+Math.random()*80)+"%";f.style.setProperty("--fall-x",(Math.random()*28-14)+"px");snow.appendChild(f);setTimeout(()=>f.remove(),1400)}};
+ content.addEventListener("scroll",()=>{
+   if(!view.classList.contains("hidden")){
+    const now=content.scrollTop;
+    if(now>previous+.5){clearTimeout(meltTimer);melting=false;snow.classList.remove("melting");setDepth(Math.min(26,Math.max(depth,Math.min(26,now*.32+7))));flurry()}
+    else if(now<previous-.5)melt();
+    previous=now;
+   }
+ },{passive:true});
+ document.getElementById("closeParentPublicView")?.addEventListener("click",()=>{previous=0;setDepth(0);melting=false;snow.classList.remove("melting");clearTimeout(meltTimer)});
+})();
+</script>
 </body>
 </html>
