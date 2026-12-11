@@ -687,16 +687,23 @@ $("logoutButton").addEventListener("click",logout);$("memberLogout").addEventLis
   "use strict";
   const TZ="Africa/Libreville";
   const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let enabled=true,mode="none",snowTimer=null;
-  try{enabled=localStorage.getItem("webschool-seasonal-effects")!=="off"}catch(_){}
+  let mode="none";
   const style=document.createElement("style");
   style.textContent=`
+    /* Fond légèrement adouci pendant les périodes festives pour mieux détacher la neige. */
+    body.ws-season-active{background-color:#eaf1ed!important}
+    body.ws-season-active .top{background:#f7faf8}
+    body.ws-season-active .panel,
+    body.ws-season-active .app-drawer,
+    body.ws-season-active .blog-card{background-color:#f9fcfa}
+    body.ws-season-active .field input,
+    body.ws-season-active .field select{background-color:#fff}
     #ws-season-layer{position:fixed;inset:0;z-index:35;pointer-events:none;overflow:hidden}
-    .ws-snow{position:absolute;top:-24px;color:#d9f2ff;text-shadow:0 1px 5px #8ebbdc99;animation:ws-fall linear forwards;will-change:transform}
-    @keyframes ws-fall{to{transform:translate3d(var(--drift),110vh,0) rotate(360deg);opacity:.15}}
+    .ws-snow{position:absolute;top:-24px;color:#fff;text-shadow:0 0 2px #39759a,0 0 7px #438bb8,0 1px 12px #fff;animation:ws-fall linear forwards;will-change:transform}
+    @keyframes ws-fall{to{transform:translate3d(var(--drift),110vh,0) rotate(360deg);opacity:.25}}
+    #ws-snow-ground{position:fixed;z-index:34;left:0;right:0;bottom:0;height:18px;pointer-events:none;background:linear-gradient(to top,rgba(255,255,255,.82),rgba(255,255,255,0));filter:drop-shadow(0 -2px 5px rgba(100,155,190,.18))}
     #ws-festive-garland{position:fixed;z-index:39;top:0;left:0;right:0;height:17px;pointer-events:none;background:radial-gradient(ellipse at 8px 8px,#ffdc72 0 3px,transparent 4px),radial-gradient(ellipse at 28px 8px,#ff6b6b 0 3px,transparent 4px),radial-gradient(ellipse at 48px 8px,#75d6a2 0 3px,transparent 4px);background-size:60px 17px;filter:drop-shadow(0 1px 3px #80602a66)}
-    #ws-festive-tree{position:fixed;z-index:34;right:12px;bottom:12px;font-size:58px;line-height:1;filter:drop-shadow(0 4px 8px #173d2833);pointer-events:none;opacity:.92}
-    #ws-festive-toggle{position:fixed;z-index:90;right:12px;bottom:82px;border:1px solid #dce8df;border-radius:999px;background:#fff;color:#28543d;padding:8px 11px;font:700 11px system-ui;box-shadow:0 4px 16px #18332a18;cursor:pointer}
+    #ws-festive-tree{position:fixed;z-index:34;right:12px;bottom:18px;font-size:58px;line-height:1;filter:drop-shadow(0 4px 8px #173d2833);pointer-events:none;opacity:.92}
     .ws-heart{position:absolute;top:-28px;animation:ws-heart-fall 5s linear forwards;color:#f06b91}
     @keyframes ws-heart-fall{to{transform:translateY(110vh) rotate(35deg);opacity:0}}
     .ws-burst{position:fixed;z-index:89;pointer-events:none;font-size:19px;animation:ws-burst 1.15s ease-out forwards}
@@ -708,23 +715,30 @@ $("logoutButton").addEventListener("click",logout);$("memberLogout").addEventLis
   `;
   document.head.appendChild(style);
   const layer=document.createElement("div");layer.id="ws-season-layer";layer.setAttribute("aria-hidden","true");document.body.appendChild(layer);
+  const ground=document.createElement("div");ground.id="ws-snow-ground";ground.setAttribute("aria-hidden","true");document.body.appendChild(ground);
   const garland=document.createElement("div");garland.id="ws-festive-garland";garland.setAttribute("aria-hidden","true");document.body.appendChild(garland);
   const tree=document.createElement("div");tree.id="ws-festive-tree";tree.textContent="🎄";tree.setAttribute("aria-hidden","true");document.body.appendChild(tree);
-  const toggle=document.createElement("button");toggle.id="ws-festive-toggle";toggle.type="button";toggle.setAttribute("aria-pressed",String(enabled));toggle.textContent=enabled?"Effets : activés":"Effets : désactivés";toggle.title="Activer ou désactiver les animations festives";document.body.appendChild(toggle);
-  toggle.addEventListener("click",()=>{enabled=!enabled;toggle.setAttribute("aria-pressed",String(enabled));toggle.textContent=enabled?"Effets : activés":"Effets : désactivés";try{localStorage.setItem("webschool-seasonal-effects",enabled?"on":"off")}catch(_){}if(!enabled){layer.replaceChildren();garland.style.display="none";tree.style.display="none"}else{refreshSeason();}});
   function localParts(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(new Date());const o={};p.forEach(x=>{if(x.type!=="literal")o[x.type]=x.value});return {year:+o.year,month:+o.month,day:+o.day,hour:+o.hour,minute:+o.minute,second:+o.second}}
-  function season(){const d=localParts();if(d.month===12&&d.day<=27)return "christmas";if((d.month===12&&d.day>=28)||(d.month===1&&d.day<=7))return "newyear";if(d.month===2)return "valentine";return "none"}
-  function snow(count=1){if(!enabled||reduced)return;for(let i=0;i<count;i++){const f=document.createElement("span");f.className="ws-snow";f.textContent=Math.random()>.75?"❄":"•";f.style.left=(Math.random()*100)+"%";f.style.fontSize=(8+Math.random()*14)+"px";f.style.opacity=(.35+Math.random()*.6).toFixed(2);f.style.animationDuration=(5+Math.random()*7)+"s";f.style.setProperty("--drift",(Math.random()*130-65)+"px");layer.appendChild(f);setTimeout(()=>f.remove(),13000)}}
-  function snowAt(x,y,count=7){if(!enabled||reduced)return;for(let i=0;i<count;i++){const f=document.createElement("span");f.className="ws-snow";f.textContent=i%3===0?"❄":"•";f.style.left=(x-12+Math.random()*24)+"px";f.style.top=(y+8+Math.random()*12)+"px";f.style.fontSize=(9+Math.random()*12)+"px";f.style.opacity=".9";f.style.animationDuration=(2.2+Math.random()*2.2)+"s";f.style.setProperty("--drift",(Math.random()*70-35)+"px");layer.appendChild(f);setTimeout(()=>f.remove(),5000)}}
-  function hearts(count=1){if(!enabled||reduced)return;for(let i=0;i<count;i++){const h=document.createElement("span");h.className="ws-heart";h.textContent=["♥","♡","💗"][Math.floor(Math.random()*3)];h.style.left=(Math.random()*100)+"%";h.style.fontSize=(13+Math.random()*17)+"px";h.style.animationDuration=(4+Math.random()*3)+"s";layer.appendChild(h);setTimeout(()=>h.remove(),8000)}}
-  function burst(x,y){if(!enabled||reduced)return;for(let i=0;i<13;i++){const b=document.createElement("span");b.className="ws-burst";b.textContent=["✨","🎆","✦","❇"][i%4];b.style.left=x+"px";b.style.top=y+"px";b.style.setProperty("--x",(Math.random()*150-75)+"px");b.style.setProperty("--y",(Math.random()*-130-15)+"px");document.body.appendChild(b);setTimeout(()=>b.remove(),1250)}}
-  function showNewYear(){if(!enabled||reduced)return;if(document.querySelector(".ws-newyear-banner"))return;const b=document.createElement("div");b.className="ws-newyear-banner";b.textContent="🎉 Bonne année ! 🎆";document.body.appendChild(b);setTimeout(()=>b.remove(),6500);for(let i=0;i<5;i++)setTimeout(()=>burst(innerWidth*(.15+Math.random()*.7),innerHeight*(.2+Math.random()*.35)),i*450)}
-  let lastSeason="",lastDate="";
-  function refreshSeason(){const d=localParts(),s=season(),date=d.year+"-"+d.month+"-"+d.day;mode=s;document.body.classList.toggle("ws-valentine",s==="valentine");garland.style.display=enabled&&s!=="none"?"block":"none";tree.style.display=enabled&&(s==="christmas"||s==="newyear")?"block":"none";if(s==="newyear"&&d.month===1&&d.day===1&&d.hour===0&&d.minute===0){let seen=false;try{seen=localStorage.getItem("webschool-newyear-"+d.year)==="shown"}catch(_){}if(!seen){showNewYear();try{localStorage.setItem("webschool-newyear-"+d.year,"shown")}catch(_){}}}if(s!==lastSeason){layer.replaceChildren();lastSeason=s}lastDate=date}
-  document.addEventListener("click",e=>{if(!enabled||reduced)return;const target=e.target;if(target&&target.closest&&target.closest("input,textarea,select,[contenteditable=true],#ws-festive-toggle"))return;const clickable=target&&target.closest&&target.closest("button,[role=button],a,label,[data-page]");if(!clickable)return;const s=season();if(s==="newyear"){burst(e.clientX,e.clientY);snowAt(e.clientX,e.clientY,9)}else if(s==="christmas"){snowAt(e.clientX,e.clientY,9)}else if(s==="valentine"){hearts(5)}},true);
+  function season(){
+    const d=localParts();
+    const stamp=d.month*1000000+d.day*10000+d.hour*100+d.minute;
+    if(stamp>=12010000&&stamp<12280000)return "christmas";
+    if(stamp>=12280000||stamp<2010000)return "newyear";
+    if((d.month===2&&d.day===13)||(d.month===2&&d.day===14)||(d.month===2&&d.day===15&&d.hour<12))return "valentine";
+    return "none";
+  }
+  function snow(count=1){if(reduced)return;for(let i=0;i<count;i++){const f=document.createElement("span");f.className="ws-snow";f.textContent=Math.random()>.58?"❄":"❅";f.style.left=(Math.random()*100)+"%";f.style.fontSize=(11+Math.random()*17)+"px";f.style.opacity=(.55+Math.random()*.45).toFixed(2);f.style.animationDuration=(5+Math.random()*7)+"s";f.style.setProperty("--drift",(Math.random()*130-65)+"px");layer.appendChild(f);setTimeout(()=>f.remove(),13000)}}
+  function snowAt(x,y,count=7){if(reduced)return;for(let i=0;i<count;i++){const f=document.createElement("span");f.className="ws-snow";f.textContent=i%2===0?"❄":"❅";f.style.left=(x-12+Math.random()*24)+"px";f.style.top=(y+8+Math.random()*12)+"px";f.style.fontSize=(10+Math.random()*14)+"px";f.style.opacity=".95";f.style.animationDuration=(2.2+Math.random()*2.2)+"s";f.style.setProperty("--drift",(Math.random()*70-35)+"px");layer.appendChild(f);setTimeout(()=>f.remove(),5000)}}
+  function hearts(count=1){if(reduced)return;for(let i=0;i<count;i++){const h=document.createElement("span");h.className="ws-heart";h.textContent=["♥","♡","💗"][Math.floor(Math.random()*3)];h.style.left=(Math.random()*100)+"%";h.style.fontSize=(13+Math.random()*17)+"px";h.style.animationDuration=(4+Math.random()*3)+"s";layer.appendChild(h);setTimeout(()=>h.remove(),8000)}}
+  function burst(x,y){if(reduced)return;for(let i=0;i<13;i++){const b=document.createElement("span");b.className="ws-burst";b.textContent=["✨","🎆","✦","❇"][i%4];b.style.left=x+"px";b.style.top=y+"px";b.style.setProperty("--x",(Math.random()*150-75)+"px");b.style.setProperty("--y",(Math.random()*-130-15)+"px");document.body.appendChild(b);setTimeout(()=>b.remove(),1250)}}
+  function showNewYear(){if(reduced||document.querySelector(".ws-newyear-banner"))return;const b=document.createElement("div");b.className="ws-newyear-banner";b.textContent="🎉 Bonne année ! 🎆";document.body.appendChild(b);setTimeout(()=>b.remove(),6500);for(let i=0;i<5;i++)setTimeout(()=>burst(innerWidth*(.15+Math.random()*.7),innerHeight*(.2+Math.random()*.35)),i*450)}
+  let lastSeason="";
+  function refreshSeason(){const d=localParts(),s=season();mode=s;document.body.classList.toggle("ws-season-active",s!=="none");document.body.classList.toggle("ws-valentine",s==="valentine");garland.style.display=s!=="none"?"block":"none";tree.style.display=(s==="christmas"||s==="newyear")?"block":"none";if(s==="newyear"&&d.month===12&&d.day===28&&d.hour===0&&d.minute===0){let seen=false;try{seen=localStorage.getItem("webschool-newyear-"+d.year)==="shown"}catch(_){}if(!seen){showNewYear();try{localStorage.setItem("webschool-newyear-"+d.year,"shown")}catch(_){}}}if(s!==lastSeason){layer.replaceChildren();lastSeason=s}}
+  document.addEventListener("click",e=>{const target=e.target;if(target&&target.closest&&target.closest("input,textarea,select,[contenteditable=true]"))return;const clickable=target&&target.closest&&target.closest("button,[role=button],a,label,[data-page]");if(!clickable)return;if(mode==="newyear"){burst(e.clientX,e.clientY);snowAt(e.clientX,e.clientY,9)}else if(mode==="christmas"){snowAt(e.clientX,e.clientY,9)}else if(mode==="valentine"){hearts(5)}},true);
   refreshSeason();
-  if(enabled&&!reduced){snowTimer=setInterval(()=>{if(mode==="christmas"||mode==="newyear")snow(3);else if(mode==="valentine")hearts(2)},850)}
-  setInterval(refreshSeason,1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshSeason()});
+  if(!reduced)setInterval(()=>{if(mode==="christmas"||mode==="newyear")snow(4);else if(mode==="valentine")hearts(2)},650);
+  setInterval(refreshSeason,1000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshSeason()});
 })();
 </script>
 
