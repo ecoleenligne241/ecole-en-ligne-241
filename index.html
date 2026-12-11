@@ -1905,5 +1905,63 @@ body.dashboard-fixed #parentJspPanel:not(.hidden) #parentChildDetail{
 .ws-route-attribution{font-size:10px;color:#718076;margin:0}.ws-school-map-note{padding:12px;border:1px solid #dce8df;border-radius:10px;background:#f5faf6;font-size:12px;color:#52675b}
 @media(max-width:600px){.ws-route-modal{padding:0}.ws-route-card{height:100dvh;width:100%;border-radius:0;padding:12px}.ws-route-head h2{font-size:17px}.ws-route-toolbar{gap:5px}.ws-route-toolbar .btn{padding:7px 9px;font-size:11px}#wsRouteMap{min-height:180px}}
 </style>
+
+<style id="webschool-all-menu-scroll-fix">
+body.dashboard-fixed main>section:not(.hidden) .panel[data-nav-page]:not(.hidden),
+body.dashboard-fixed main>section:not(.hidden) #platformOpeningPanel,
+body.dashboard-fixed #accountingSchoolsModal,
+body.dashboard-fixed #notificationPanel,
+body.dashboard-fixed #schoolProfilePanel.is-open,
+body.dashboard-fixed #schoolBlogPanel,
+body.dashboard-fixed #drawerMenu{
+ min-height:0!important;max-height:calc(100dvh - var(--ws-top-height,62px) - 18px)!important;
+ overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;
+ -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;scrollbar-width:thin
+}
+body.dashboard-fixed main>section:not(.hidden) .panel[data-nav-page="create"]:not(.hidden){
+ max-height:calc(100dvh - var(--ws-top-height,62px) - 18px)!important;
+ padding-bottom:calc(24px + env(safe-area-inset-bottom))!important
+}
+body.dashboard-fixed .app-drawer #drawerMenu{flex:1 1 auto!important;min-height:0!important}
+body.dashboard-fixed .app-drawer .quicknav{overflow:visible!important}
+body.dashboard-fixed main>section:not(.hidden) .panel[data-nav-page]:not(.hidden) form{min-width:0!important;padding-bottom:12px!important}
+body.dashboard-fixed main>section:not(.hidden) .panel[data-nav-page]:not(.hidden) input,
+body.dashboard-fixed main>section:not(.hidden) .panel[data-nav-page]:not(.hidden) select,
+body.dashboard-fixed main>section:not(.hidden) .panel[data-nav-page]:not(.hidden) textarea{max-width:100%!important}
+</style>
+<style id="webschool-universal-scroll-snow-style">
+#ws-universal-scroll-snow{position:fixed!important;z-index:100006!important;top:var(--ws-top-height,62px)!important;left:0!important;right:0!important;height:0!important;pointer-events:none!important;overflow:visible!important}
+#ws-universal-scroll-snow .ridge{position:absolute;left:0;right:0;top:0;height:var(--universal-snow-depth,0px)!important;background:radial-gradient(ellipse at 9px 0,#fff 0 7px,transparent 8px),radial-gradient(ellipse at 27px 0,#f7fcff 0 9px,transparent 10px),linear-gradient(to bottom,#fff 0%,#f2f9ff 72%,rgba(242,249,255,0) 100%);background-size:34px 13px,42px 15px,100% 100%;filter:drop-shadow(0 2px 3px #5c8aa455);transition:height .22s ease}
+#ws-universal-scroll-snow.melting .ridge{transition:height 10s linear!important;height:0!important}
+#ws-universal-scroll-snow .flake{position:absolute;top:0;color:#f7fcff;font-size:14px;text-shadow:0 1px 3px #6e9db8;animation:ws-universal-flake 1.3s ease-in forwards}
+@keyframes ws-universal-flake{to{transform:translate(var(--fall-x),26px) rotate(150deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){#ws-universal-scroll-snow .flake{display:none}#ws-universal-scroll-snow .ridge{transition:none!important}}
+</style>
+<script id="webschool-universal-scroll-snow-script">
+(function(){
+ const top=document.querySelector(".top");if(!top)return;
+ const snow=document.createElement("div");snow.id="ws-universal-scroll-snow";snow.setAttribute("aria-hidden","true");
+ const ridge=document.createElement("div");ridge.className="ridge";snow.appendChild(ridge);document.body.appendChild(snow);
+ const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const december=()=>{try{return new Intl.DateTimeFormat("en",{timeZone:"Africa/Libreville",month:"numeric"}).format(new Date())==="12"}catch(_){return new Date().getMonth()===11}};
+ let depth=0,last=0,lastScroller=null,lastFlurry=0,meltTimer=null,melting=false;
+ const active=()=>!document.querySelector("#parentPublicView:not(.hidden)")&&!document.body.classList.contains("parent-scroll-mode");
+ const setDepth=v=>{depth=Math.max(0,Math.min(26,v));snow.style.setProperty("--universal-snow-depth",depth+"px");ridge.style.height=depth+"px"};
+ const melt=()=>{if(depth<=0||melting||reduced)return;melting=true;snow.classList.add("melting");ridge.style.height="0px";clearTimeout(meltTimer);meltTimer=setTimeout(()=>{setDepth(0);snow.classList.remove("melting");melting=false},10000)};
+ const flakes=()=>{if(reduced||Date.now()-lastFlurry<180)return;lastFlurry=Date.now();for(let i=0;i<3;i++){const f=document.createElement("span");f.className="flake";f.textContent=i%2?"❅":"❄";f.style.left=(8+Math.random()*84)+"%";f.style.setProperty("--fall-x",(Math.random()*34-17)+"px");snow.appendChild(f);setTimeout(()=>f.remove(),1400)}};
+ document.addEventListener("scroll",e=>{
+  if(!active()||!december())return;
+  const el=e.target;const scroller=el instanceof Element?el:document.scrollingElement;
+  if(!scroller)return;
+  if(scroller!==lastScroller){lastScroller=scroller;last=scroller.scrollTop||0}
+  const now=Math.max(0,scroller.scrollTop||0);
+  if(now>last+.5){clearTimeout(meltTimer);melting=false;snow.classList.remove("melting");setDepth(Math.min(26,Math.max(depth,Math.min(26,now*.32+7))));flakes()}
+  else if(now<last-.5)melt();
+  last=now;
+ },{capture:true,passive:true});
+ document.addEventListener("click",()=>{lastScroller=null;last=0},true);
+})();
+</script>
+
 </body>
 </html>
