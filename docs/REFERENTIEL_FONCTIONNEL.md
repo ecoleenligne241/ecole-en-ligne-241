@@ -53,3 +53,13 @@
 - Le rôle Webmaster global peut ouvrir une première page de gestion et créer un établissement; les autres espaces sont encore en construction.
 - Les autres modules, le contrôle complet des permissions, les délégations parentales et leurs politiques RLS doivent être construits et testés avant utilisation réelle.
 - Les modules non encore développés ne doivent pas être présentés comme fonctionnels.
+
+## Identifiant unique et dossier élève
+- Chaque élève reçoit automatiquement un identifiant permanent au format `EEL-AAAA-AAAA-0001`, par exemple `EEL-2026-2027-0001`.
+- Le millésime correspond à l'année scolaire de première création du dossier; le compteur numérique est global à la plateforme, séquentiel et n'est jamais réutilisé.
+- L'identifiant reste attaché à l'élève lors d'un changement de classe ou d'établissement. Les inscriptions scolaires sont enregistrées séparément du dossier permanent de l'élève.
+- Une barre de recherche par identifiant, nom ou prénom est disponible dans les espaces du Webmaster, du fondateur, du directeur, du personnel administratif habilité et des enseignants.
+- Les tableaux de bord affichent des indicateurs issus de Supabase. Le total des élèves et les classes accessibles sont cliquables et ouvrent les listes correspondantes.
+- Cliquer sur un élève ouvre sa fiche avec les informations d'identité et les inscriptions visibles pour le rôle connecté.
+- Le Webmaster peut consulter les dossiers de tous les établissements; l'administration d'un établissement est limitée à cet établissement; l'enseignant est limité aux classes qui lui sont affectées.
+- Les notes, absences, devoirs, parents, paiements et autres rubriques de la fiche seront affichés uniquement après la construction de leurs modules et règles d'accès respectifs.
