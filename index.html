@@ -830,19 +830,31 @@ body.dashboard-fixed .app-drawer #drawerMenu{overflow-y:auto!important;overscrol
   const bar=document.createElement("div");bar.id="ws-navbar-snow";bar.setAttribute("aria-hidden","true");
   const ridge=document.createElement("div");ridge.className="ridge";bar.appendChild(ridge);document.body.appendChild(bar);
   const december=()=>{try{return new Intl.DateTimeFormat("en",{timeZone:"Africa/Libreville",month:"numeric"}).format(new Date())==="12"}catch(_){return new Date().getMonth()===11}};
-  let depth=0,last=new WeakMap(),meltTimer=null,pauseTimer=null;
+  let depth=0,meltTimer=null;
   const update=()=>{bar.style.setProperty("--snow-depth",depth+"px");ridge.style.height=depth+"px"};
-  function flakes(count){for(let i=0;i<count;i++){const f=document.createElement("span");f.className="flake";f.textContent=i%2?"❅":"❄";f.style.left=(Math.random()*100)+"%";f.style.setProperty("--fall-x",(Math.random()*70-35)+"px");bar.appendChild(f);setTimeout(()=>f.remove(),1500)}}
-  function melt(){if(!december()||depth<=0)return;bar.classList.add("melting");ridge.style.height="0px";meltTimer=setTimeout(()=>{depth=0;update();bar.classList.remove("melting")},10000)}
+  function meltWhenAtTop(){
+    if(!december()||depth<=0)return;
+    clearTimeout(meltTimer);
+    bar.classList.add("melting");
+    ridge.style.height="0px";
+    meltTimer=setTimeout(()=>{depth=0;update();bar.classList.remove("melting")},10000);
+  }
   function onScroll(e){
     const el=e.target;if(!(el instanceof Element))return;
-    const now=el.scrollTop||0,prev=last.has(el)?last.get(el):now,delta=now-prev;last.set(el,now);
-    if(!december()||Math.abs(delta)<1)return;
-    if(delta>0){clearTimeout(meltTimer);clearTimeout(pauseTimer);bar.classList.remove("melting");depth=Math.min(22,depth+Math.min(4,Math.abs(delta)*.12));update();pauseTimer=setTimeout(melt,180)}
-    else{clearTimeout(meltTimer);clearTimeout(pauseTimer);bar.classList.remove("melting");const removed=Math.min(depth,Math.max(2,Math.abs(delta)*.14));depth=Math.max(0,depth-removed);update();if(removed>0)flakes(Math.min(9,Math.max(2,Math.round(removed/2))))}
+    if(!december())return;
+    const now=Math.max(0,el.scrollTop||0);
+    if(now>1){
+      clearTimeout(meltTimer);
+      bar.classList.remove("melting");
+      /* Tant que le contenu est décalé sous la barre, la neige reste en place. */
+      depth=22;update();
+    }else{
+      /* La neige ne fond qu'une fois le conteneur revenu tout en haut. */
+      meltWhenAtTop();
+    }
   }
   document.addEventListener("scroll",onScroll,{capture:true,passive:true});
-  document.querySelectorAll("main,#schoolProfilePanel,#schoolBlogPanel,#notificationPage,#drawerMenu").forEach(el=>last.set(el,el.scrollTop||0));
+  document.querySelectorAll("main,#schoolProfilePanel,#schoolBlogPanel,#notificationPage,#drawerMenu").forEach(el=>{if((el.scrollTop||0)>1){depth=22;update()}});
 })();
 </script>
 
