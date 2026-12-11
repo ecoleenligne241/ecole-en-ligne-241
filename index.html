@@ -966,11 +966,82 @@ async function setSupportStatus(requestId,status,messageNode){
  if(fnError||data?.error){messageNode.textContent="Échec : "+(data?.error||fnError.message);return false}
  messageNode.textContent=data.message;await loadSupportRequests();return true;
 }
-function openSchoolRoute(latitude,longitude){
- const destination=latitude+","+longitude;const tab=window.open("about:blank","_blank");
- const open=origin=>{const url="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(destination)+(origin?"&origin="+encodeURIComponent(origin):"")+"&travelmode=driving";if(tab)tab.location.href=url;else window.location.href=url};
- if(!tab){open(null);return}if(!navigator.geolocation){open(null);return}
- navigator.geolocation.getCurrentPosition(pos=>open(pos.coords.latitude+","+pos.coords.longitude),()=>open(null),{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+let wsRouteMap=null,wsRouteWatchId=null,wsRouteCurrentMarker=null,wsRouteDestinationMarker=null,wsRouteLine=null,wsRouteLayers={},wsRouteLastRequest=0,wsRouteDestination=null;
+function wsLoadMapLibrary(){
+ if(window.L)return Promise.resolve();
+ if(window.wsLeafletPromise)return window.wsLeafletPromise;
+ window.wsLeafletPromise=new Promise((resolve,reject)=>{
+  if(!document.querySelector('link[data-ws-leaflet]')){const css=document.createElement("link");css.rel="stylesheet";css.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";css.dataset.wsLeaflet="1";document.head.append(css)}
+  const script=document.createElement("script");script.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";script.onload=resolve;script.onerror=()=>reject(new Error("La bibliothèque cartographique n’a pas pu être chargée."));document.head.append(script);
+ });return window.wsLeafletPromise;
+}
+function wsEnsureRoutePanel(){
+ let panel=document.getElementById("wsRouteModal");if(panel)return panel;
+ panel=document.createElement("section");panel.id="wsRouteModal";panel.className="ws-route-modal hidden";panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-labelledby","wsRouteTitle");
+ panel.innerHTML='<div class="ws-route-card"><div class="ws-route-head"><div><div class="eyebrow">Carte intégrée · Web School 241</div><h2 id="wsRouteTitle">Suivi de l’itinéraire</h2><p id="wsRouteStatus" role="status">Préparation de la carte…</p></div><button type="button" class="btn secondary" id="wsRouteClose">Fermer</button></div><div class="ws-route-toolbar"><button type="button" class="btn secondary active" data-ws-layer="standard">Plan</button><button type="button" class="btn secondary" data-ws-layer="satellite">Satellite</button><button type="button" class="btn secondary" data-ws-layer="terrain">Relief</button><button type="button" class="btn secondary" id="wsRouteRecenter">Recentrer</button></div><div id="wsRouteMap" aria-label="Carte interactive avec votre position et la destination"></div><div class="ws-route-legend"><span><i class="ws-route-dot current"></i>Votre position</span><span><i class="ws-route-dot destination"></i>Destination</span><span id="wsRouteDistance">Calcul du trajet…</span></div><p class="ws-route-attribution">Carte et itinéraire chargés dans Web School 241. Une connexion Internet est nécessaire pour les fonds de carte.</p></div>';
+ document.body.append(panel);
+ panel.querySelector("#wsRouteClose").addEventListener("click",wsCloseRoute);
+ panel.addEventListener("click",e=>{if(e.target===panel)wsCloseRoute()});
+ panel.querySelector("#wsRouteRecenter").addEventListener("click",()=>{if(wsRouteCurrentMarker&&wsRouteMap)wsRouteMap.setView(wsRouteCurrentMarker.getLatLng(),15)});
+ panel.querySelectorAll("[data-ws-layer]").forEach(b=>b.addEventListener("click",()=>wsSetRouteLayer(b.dataset.wsLayer)));
+ return panel;
+}
+function wsSetRouteLayer(name){
+ if(!wsRouteMap||!wsRouteLayers[name])return;
+ Object.values(wsRouteLayers).forEach(layer=>{if(wsRouteMap.hasLayer(layer))wsRouteMap.removeLayer(layer)});
+ wsRouteLayers[name].addTo(wsRouteMap);
+ document.querySelectorAll("[data-ws-layer]").forEach(b=>b.classList.toggle("active",b.dataset.wsLayer===name));
+}
+async function wsUpdateRoute(origin){
+ if(!wsRouteDestination||!origin)return;
+ const now=Date.now();if(now-wsRouteLastRequest<8000)return;wsRouteLastRequest=now;
+ const status=document.getElementById("wsRouteStatus"),distance=document.getElementById("wsRouteDistance");
+ try{
+  const url="https://router.project-osrm.org/route/v1/driving/"+origin.longitude+","+origin.latitude+";"+wsRouteDestination.longitude+","+wsRouteDestination.latitude+"?overview=full&geometries=geojson&steps=false";
+  const response=await fetch(url);if(!response.ok)throw new Error("Calcul d’itinéraire indisponible.");
+  const data=await response.json();if(data.code!=="Ok"||!data.routes?.length)throw new Error("Aucun itinéraire routier trouvé.");
+  const route=data.routes[0],latlngs=route.geometry.coordinates.map(p=>[p[1],p[0]]);
+  if(wsRouteLine)wsRouteLine.setLatLngs(latlngs);else wsRouteLine=window.L.polyline(latlngs,{color:"#14764b",weight:6,opacity:.88,lineJoin:"round"}).addTo(wsRouteMap);
+  const km=(route.distance/1000).toFixed(1),mins=Math.max(1,Math.round(route.duration/60));
+  distance.textContent=km+" km · environ "+mins+" min";
+  status.textContent="Position actualisée · itinéraire recalculé";
+ }catch(err){status.textContent=err.message||"Itinéraire temporairement indisponible.";distance.textContent="Votre position reste affichée sur la carte."}
+}
+function wsCloseRoute(){
+ const panel=document.getElementById("wsRouteModal");if(panel)panel.classList.add("hidden");
+ if(wsRouteWatchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(wsRouteWatchId);wsRouteWatchId=null}
+}
+async function openSchoolRoute(latitude,longitude){
+ const lat=Number(latitude),lon=Number(longitude);if(!Number.isFinite(lat)||!Number.isFinite(lon)){alert("La destination ne possède pas de coordonnées GPS valides.");return}
+ wsRouteDestination={latitude:lat,longitude:lon};wsRouteLastRequest=0;wsRouteLine=null;
+ const panel=wsEnsureRoutePanel();panel.classList.remove("hidden");
+ const status=panel.querySelector("#wsRouteStatus"),distance=panel.querySelector("#wsRouteDistance");
+ status.textContent="Chargement de la carte intégrée…";distance.textContent="En attente de votre position…";
+ try{
+  await wsLoadMapLibrary();
+  if(!wsRouteMap){
+   wsRouteMap=window.L.map("wsRouteMap",{zoomControl:true}).setView([lat,lon],14);
+   wsRouteLayers.standard=window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"});
+   wsRouteLayers.satellite=window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"});
+   wsRouteLayers.terrain=window.L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:17,attribution:"© OpenTopoMap · © OpenStreetMap"});
+   wsSetRouteLayer("standard");
+   wsRouteDestinationMarker=window.L.marker([lat,lon]).addTo(wsRouteMap).bindPopup("Destination");
+  }
+  wsRouteDestinationMarker.setLatLng([lat,lon]);wsRouteMap.invalidateSize();wsRouteMap.setView([lat,lon],14);
+  if(wsRouteWatchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(wsRouteWatchId);
+  if(!navigator.geolocation){status.textContent="La géolocalisation n’est pas disponible sur cet appareil.";return}
+  status.textContent="Autorisez la localisation pour afficher votre position en direct.";
+  wsRouteWatchId=navigator.geolocation.watchPosition(pos=>{
+   const origin={latitude:pos.coords.latitude,longitude:pos.coords.longitude};
+   if(!wsRouteCurrentMarker)wsRouteCurrentMarker=window.L.circleMarker([origin.latitude,origin.longitude],{radius:9,color:"#fff",weight:3,fillColor:"#1769a6",fillOpacity:1}).addTo(wsRouteMap).bindPopup("Votre position actuelle");
+   else wsRouteCurrentMarker.setLatLng([origin.latitude,origin.longitude]);
+   if(!wsRouteLine)wsRouteMap.fitBounds([[origin.latitude,origin.longitude],[lat,lon]],{padding:[35,35]});
+   status.textContent="Votre position GPS est visible sur la carte.";
+   wsUpdateRoute(origin);
+  },err=>{
+   status.textContent=err.code===1?"Autorisation refusée. Autorisez la localisation dans les réglages du navigateur pour afficher votre position.":"Position GPS indisponible. Vérifiez le GPS et réessayez.";
+  },{enableHighAccuracy:true,timeout:20000,maximumAge:5000});
+ }catch(err){status.textContent=err.message||"Impossible d’afficher la carte. Vérifiez votre connexion Internet."}
 }
 
 const attendanceDay=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -1196,7 +1267,7 @@ async function openSchoolProfile(id,openStorageManager=false){
   $("closeSchoolProfile").addEventListener("click",()=>{panel.classList.add("hidden");panel.classList.remove("is-open");openedSchoolProfileId=null});if(openStorageManager&&storageState(storagePercent)!=="normal")$("schoolStoragePanel")?.classList.add("storage-attention");
   if(s.latitude!=null&&s.longitude!=null){
    const gps=document.createElement("div");gps.className="rolebox";
-   gps.innerHTML='<h3>Position GPS de l’établissement</h3><p>Coordonnées enregistrées : '+escapeHtml(s.latitude)+', '+escapeHtml(s.longitude)+'</p><iframe title="Carte de l’établissement" loading="lazy" referrerpolicy="no-referrer-when-downgrade" style="width:100%;height:240px;border:0;border-radius:12px;margin-top:10px" src="https://www.google.com/maps?q='+encodeURIComponent(s.latitude+","+s.longitude)+'&z=16&output=embed"></iframe><button class="btn primary" id="schoolRouteButton" type="button">Suivre l’itinéraire</button>';
+   gps.innerHTML='<h3>Position GPS de l’établissement</h3><p>Coordonnées enregistrées : '+escapeHtml(s.latitude)+', '+escapeHtml(s.longitude)+'</p><div class="ws-school-map-note">La carte et le suivi du trajet s’ouvriront directement dans Web School 241.</div><button class="btn primary" id="schoolRouteButton" type="button">Suivre l’itinéraire</button>';
    panel.insertBefore(gps,panel.querySelector(".profile-actions"));
    $("schoolRouteButton").addEventListener("click",()=>openSchoolRoute(s.latitude,s.longitude));
   }else{
@@ -1824,5 +1895,15 @@ body.dashboard-fixed #parentJspPanel:not(.hidden) #parentChildDetail{
 }
 </style>
 
+<style id="webschool-integrated-route-map">
+.ws-route-modal{position:fixed;inset:0;z-index:100500;background:rgba(9,28,20,.72);display:grid;place-items:center;padding:12px}
+.ws-route-modal.hidden{display:none!important}.ws-route-card{width:min(100%,980px);height:min(94dvh,820px);display:flex;flex-direction:column;gap:10px;padding:16px;background:#fff;border-radius:20px;box-shadow:0 24px 80px #0005;min-height:0}
+.ws-route-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.ws-route-head h2{margin:2px 0;font-size:20px}.ws-route-head p{margin:2px 0;color:var(--muted);font-size:12px}
+.ws-route-toolbar{display:flex;gap:7px;flex-wrap:wrap}.ws-route-toolbar .btn{padding:8px 11px;font-size:12px}.ws-route-toolbar .btn.active{background:#14764b;color:#fff}
+#wsRouteMap{width:100%;flex:1 1 auto;min-height:220px;border:1px solid #dce8df;border-radius:14px;overflow:hidden;background:#eaf0eb;z-index:0}
+.ws-route-legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12px;color:#42584b}.ws-route-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:#1769a6}.ws-route-dot.destination{background:#c23d3d}
+.ws-route-attribution{font-size:10px;color:#718076;margin:0}.ws-school-map-note{padding:12px;border:1px solid #dce8df;border-radius:10px;background:#f5faf6;font-size:12px;color:#52675b}
+@media(max-width:600px){.ws-route-modal{padding:0}.ws-route-card{height:100dvh;width:100%;border-radius:0;padding:12px}.ws-route-head h2{font-size:17px}.ws-route-toolbar{gap:5px}.ws-route-toolbar .btn{padding:7px 9px;font-size:11px}#wsRouteMap{min-height:180px}}
+</style>
 </body>
 </html>
