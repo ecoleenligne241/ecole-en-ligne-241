@@ -564,15 +564,16 @@ $("studentSearch").value="";studentSearchTerm="";studentOffset=0;$("studentListP
 let webmasterGlobalStatsCache=null;
 async function refreshWebmasterGlobalStats(){
  const box=$("globalSchoolStatsRows");if(!box||currentProfile?.role!=="webmaster_admin")return;$("webmasterGlobalStats").classList.remove("hidden");
- box.innerHTML='<div class="empty">Calcul des effectifs de tous les établissements…</div>';
- const year=currentAcademicYear();
- const [schoolsRes,classesRes,enrollmentsRes,storage]=await Promise.all([
+ box.innerHTML='<div class="empty">Calcul des effectifs et de leur évolution…</div>';
+ const year=currentAcademicYear(),today=localDateISO();
+ const [schoolsRes,classesRes,enrollmentsRes,storage,historyRes]=await Promise.all([
   client.from("schools").select("id,name,status").is("deleted_at",null).order("name"),
   client.from("classrooms").select("id,school_id,name,grade_level"),
   client.from("student_enrollments").select("school_id,student_id,classroom_id").eq("status","active").eq("academic_year",year),
-  loadStorageUsage()
+  loadStorageUsage(),
+  client.from("platform_capacity_snapshots").select("school_id,snapshot_date,class_count,student_count,storage_bytes,storage_measured").lt("snapshot_date",today).order("snapshot_date",{ascending:false}).limit(1000)
  ]);
- const err=schoolsRes.error||classesRes.error||enrollmentsRes.error;
+ const err=schoolsRes.error||classesRes.error||enrollmentsRes.error||historyRes.error;
  if(err){box.innerHTML='<div class="empty">Statistiques indisponibles : '+escapeHtml(err.message)+'</div>';return}
  const schools=schoolsRes.data||[],classes=classesRes.data||[],enrollments=enrollmentsRes.data||[];
  const bySchool={};schools.forEach(x=>bySchool[x.id]={school:x,classes:0,students:new Set(),classCounts:{}});
@@ -580,12 +581,18 @@ async function refreshWebmasterGlobalStats(){
  enrollments.forEach(e=>{const x=bySchool[e.school_id];if(x){x.students.add(e.student_id);if(e.classroom_id)x.classCounts[e.classroom_id]=(x.classCounts[e.classroom_id]||0)+1}});
  const rows=Object.values(bySchool),totalClasses=rows.reduce((n,x)=>n+x.classes,0),totalStudents=rows.reduce((n,x)=>n+x.students.size,0);
  $("globalSchoolCount").textContent=String(schools.length);$("globalClassCount").textContent=String(totalClasses);$("globalStudentCount").textContent=String(totalStudents);
- const usage=storage?.usage||{},totalBytes=Object.values(usage).reduce((n,x)=>n+(Number(x?.bytes)||0),0),bytesPerStudent=totalStudents?totalBytes/totalStudents:0;
+ const usage=storage?.usage||{},storageMeasured=!!storage?.usage,totalBytes=Object.values(usage).reduce((n,x)=>n+(Number(x?.bytes)||0),0),bytesPerStudent=totalStudents&&storageMeasured?totalBytes/totalStudents:0;
+ const previous={};(historyRes.data||[]).forEach(h=>{if(!previous[h.school_id])previous[h.school_id]=h});
+ const snapshots=rows.map(x=>({school_id:x.school.id,snapshot_date:today,class_count:x.classes,student_count:x.students.size,storage_bytes:storageMeasured?Number(usage[x.school.id]?.bytes||0):0,storage_measured:storageMeasured}));
+ const {error:snapshotError}=await client.from("platform_capacity_snapshots").upsert(snapshots,{onConflict:"school_id,snapshot_date"});
+ if(snapshotError)console.warn("Historique des capacités non enregistré :",snapshotError.message);
  webmasterGlobalStatsCache={schools,rows,totalClasses,totalStudents,totalBytes,bytesPerStudent,storage};
- const project=()=>{const target=Math.max(0,Number($("globalStudentTarget")?.value)||0),needed=bytesPerStudent*target;const mb=n=>n>=1073741824?(n/1073741824).toFixed(2)+" Go":(n/1048576).toFixed(1)+" Mo";$("globalStorageProjection").textContent="Stockage observé : "+mb(totalBytes)+". Moyenne observée : "+mb(bytesPerStudent)+" par élève. Pour "+target.toLocaleString("fr-FR")+" élèves, prévoir environ "+mb(needed)+" de stockage de fichiers (projection indicative)."};
+ const mb=n=>n>=1073741824?(n/1073741824).toFixed(2)+" Go":(n/1048576).toFixed(1)+" Mo";
+ const project=()=>{const target=Math.max(0,Number($("globalStudentTarget")?.value)||0),needed=bytesPerStudent*target;$("globalStorageProjection").textContent=(storageMeasured?"Stockage observé : "+mb(totalBytes)+". Moyenne observée : "+mb(bytesPerStudent)+" par élève. Pour ":"Mesure du stockage indisponible actuellement. Pour ")+target.toLocaleString("fr-FR")+" élèves, prévoir environ "+(storageMeasured?mb(needed):"une mesure de stockage avant projection")+" (projection indicative)."};
  project();
- box.innerHTML=rows.length?rows.map(x=>'<div class="detailitem" style="margin:8px 0"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong>'+escapeHtml(x.school.name)+'</strong><span class="tag">'+escapeHtml(x.school.status)+'</span></div><div class="sub">'+x.classes+' classe(s) · '+x.students.size+' élève(s) actif(s) en '+escapeHtml(year)+' · '+(x.classes?(x.students.size/x.classes).toFixed(1):"0")+' élève(s)/classe · Stockage : '+(Number(usage[x.school.id]?.bytes||0)/1048576).toFixed(1)+' Mo</div></div>').join(""):'<div class="empty">Aucun établissement.</div>';
+ box.innerHTML=rows.length?rows.map(x=>{const old=previous[x.school.id],delta=old?x.students.size-Number(old.student_count):null,storageDelta=old&&old.storage_measured&&storageMeasured?Number(usage[x.school.id]?.bytes||0)-Number(old.storage_bytes||0):null;return '<div class="detailitem" style="margin:8px 0"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong>'+escapeHtml(x.school.name)+'</strong><span class="tag">'+escapeHtml(x.school.status)+'</span></div><div class="sub">'+x.classes+' classe(s) · '+x.students.size+' élève(s) actif(s) en '+escapeHtml(year)+' · '+(x.classes?(x.students.size/x.classes).toFixed(1):"0")+' élève(s)/classe · '+(delta===null?"Première mesure":(delta>0?"+":"")+delta+" élève(s) depuis "+old.snapshot_date)+' · Stockage : '+(storageMeasured?mb(Number(usage[x.school.id]?.bytes||0))+(storageDelta===null?"":" · évolution "+(storageDelta>0?"+":"")+mb(Math.abs(storageDelta))):"non mesuré")+'</div></div>'}).join(""):'<div class="empty">Aucun établissement.</div>';
 }
+
 $("refreshGlobalStats")?.addEventListener("click",refreshWebmasterGlobalStats);
 $("globalStudentTarget")?.addEventListener("input",()=>{if(webmasterGlobalStatsCache){const c=webmasterGlobalStatsCache,target=Math.max(0,Number($("globalStudentTarget").value)||0),mb=n=>n>=1073741824?(n/1073741824).toFixed(2)+" Go":(n/1048576).toFixed(1)+" Mo";$("globalStorageProjection").textContent="Stockage observé : "+mb(c.totalBytes)+". Moyenne : "+mb(c.bytesPerStudent)+" par élève. Pour "+target.toLocaleString("fr-FR")+" élèves, prévoir environ "+mb(c.bytesPerStudent*target)+" de stockage (projection indicative)."}});
 function localDateISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
