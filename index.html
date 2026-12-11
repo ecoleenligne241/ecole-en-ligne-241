@@ -454,6 +454,7 @@ let dashboardReturnView="memberView";
 function setupQuickNav(view){
  const nav=$(view==="webmasterView"?"webmasterNav":"memberNav");if(!nav)return;const wm=view==="webmasterView",role=currentProfile?.role;
  if(wm&&!nav.querySelector('[data-page="jsp"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="jsp">JSP — Je suis parent</button>');
+  if(!nav.querySelector('[data-page="canteen"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="canteen">Cantine</button>');
  if(!wm&&role==="parent"){
   if(!nav.querySelector('[data-page="jsp"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="jsp">JSP — Je suis parent</button>');
   if(!nav.querySelector('[data-page="establishments"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="establishments">Établissements</button>');
@@ -466,7 +467,7 @@ function setupQuickNav(view){
  /* Sécuriser la position du panneau : il doit être enfant direct de main, jamais enfermé dans une vue masquée. */
  const mainRoot=document.querySelector("main");
  if(jspPanel&&mainRoot&&jspPanel.parentElement!==mainRoot)mainRoot.insertBefore(jspPanel,$("studentWorkspace")||null);
- const items=wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel];
+ const items=wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace")];
  const set=page=>{
   nav.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
   items.forEach(n=>{if(!n)return;let p=n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");n.classList.toggle("hidden",p!==page)});
@@ -475,6 +476,8 @@ function setupQuickNav(view){
   closeDrawer();
   if(role==="parent"&&page!=="parent-school"){document.documentElement.style.setProperty("--g","#14764b");document.documentElement.style.setProperty("--gd","#0d5637");document.documentElement.style.setProperty("--y","#f3c623")}
   if(wm&&page==="accounting")refreshAccounting();
+   if(wm&&page==="students")refreshWebmasterGlobalStats();
+   if(page==="canteen")loadCanteenOperations();
   if(wm)parentViewMode=(page==="jsp");
   setupDrawerProfile();
   if((role==="parent"||wm)&&page==="jsp"){loadParentJSP();requestAnimationFrame(()=>{jspPanel?.scrollIntoView({block:"start",behavior:"smooth"});$("parentChildSearch")?.focus({preventScroll:true})});}
