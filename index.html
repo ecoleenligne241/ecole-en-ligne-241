@@ -454,7 +454,7 @@ let dashboardReturnView="memberView";
 function setupQuickNav(view){
  const nav=$(view==="webmasterView"?"webmasterNav":"memberNav");if(!nav)return;const wm=view==="webmasterView",role=currentProfile?.role;
  if(wm&&!nav.querySelector('[data-page="jsp"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="jsp">JSP — Je suis parent</button>');
-  if(!nav.querySelector('[data-page="canteen"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="canteen">Cantine</button>');
+  if((wm||["school_founder","school_director","school_staff"].includes(role))&&!nav.querySelector('[data-page="canteen"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="canteen">Cantine</button>');
  if(!wm&&role==="parent"){
   if(!nav.querySelector('[data-page="jsp"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="jsp">JSP — Je suis parent</button>');
   if(!nav.querySelector('[data-page="establishments"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="establishments">Établissements</button>');
@@ -594,6 +594,8 @@ function canteenSchoolId(){return currentProfile?.role==="webmaster_admin"?$("ca
 async function loadCanteenOperations(){
  const box=$("canteenOperationsList");if(!box||!currentProfile)return;
  const role=currentProfile.role,canManage=role==="webmaster_admin"||["school_founder","school_director","school_staff"].includes(role);
+ $("canteenSchoolPicker").classList.toggle("hidden",role!=="webmaster_admin");
+ if(!$("canteenServiceDate").value)$("canteenServiceDate").value=localDateISO();
  $("canteenMenuAdmin").classList.toggle("hidden",!canManage);
  if(role==="webmaster_admin"){
   const sel=$("canteenSchoolSelect");if(sel&&!canteenSchoolCache.length){const {data}=await client.from("schools").select("id,name").is("deleted_at",null).order("name");canteenSchoolCache=data||[];sel.innerHTML='<option value="">Choisir un établissement</option>'+canteenSchoolCache.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join("")}
