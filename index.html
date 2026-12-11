@@ -400,7 +400,7 @@ body.webmaster-dashboard .drawer-photo-action{display:block;padding:2px 4px 10px
  <div id="parentChildDetail" class="hidden"></div>
 </div>
 
-<section id="studentWorkspace" class="hidden"><div id="webmasterGlobalStats" class="panel hidden" style="margin-bottom:14px"><div class="dashhead"><div><div class="eyebrow">Pilotage global</div><h2>Statistiques des classes et des élèves</h2><p class="sub">Effectifs réels de tous les établissements, pour suivre leur évolution et anticiper le stockage.</p></div><button id="refreshGlobalStats" class="btn secondary" type="button">Actualiser</button></div><div class="metrics"><div class="metric"><span>Établissements gérés</span><strong id="globalSchoolCount">—</strong></div><div class="metric"><span>Total des classes</span><strong id="globalClassCount">—</strong></div><div class="metric"><span>Élèves inscrits cette année</span><strong id="globalStudentCount">—</strong></div></div><div class="rolebox"><h3>Projection de capacité de stockage</h3><p class="sub">Estimation fondée sur le stockage réellement utilisé et le nombre d’élèves comptés.</p><div class="field"><label for="globalStudentTarget">Nombre total d’élèves à prévoir</label><input id="globalStudentTarget" type="number" min="0" step="10" value="1000"></div><p id="globalStorageProjection" class="sub">Calcul en attente des statistiques.</p></div><h3 style="margin-top:18px">Détail par établissement</h3><div id="globalSchoolStatsRows"><div class="empty">Chargement des statistiques…</div></div></div>
+<section id="studentWorkspace" class="hidden"><div id="webmasterGlobalStats" class="panel hidden" style="margin-bottom:14px"><div class="dashhead"><div><div class="eyebrow">Pilotage global</div><h2>Statistiques des classes et des élèves</h2><p class="sub">Effectifs réels de tous les établissements, pour suivre leur évolution et anticiper le stockage.</p></div><button id="refreshGlobalStats" class="btn secondary" type="button">Actualiser</button></div><div class="metrics"><div class="metric"><span>Établissements gérés</span><strong id="globalSchoolCount">—</strong></div><div class="metric"><span>Total des classes</span><strong id="globalClassCount">—</strong></div><div class="metric"><span>Élèves inscrits cette année</span><strong id="globalStudentCount">—</strong></div></div><div class="rolebox" id="webmasterAdminStructureSummary"><h3>Structure administrative de tous les établissements</h3><p class="sub">Les fonctions sont comptées selon les postes réellement attribués par chaque établissement. Les écoles peuvent avoir des organisations différentes.</p><div id="webmasterRoleTotals" class="metrics"><div class="empty">Chargement des fonctions…</div></div><div id="webmasterRoleBySchool"></div></div><div class="rolebox"><h3>Projection de capacité de stockage</h3><p class="sub">Estimation fondée sur le stockage réellement utilisé et le nombre d’élèves comptés.</p><div class="field"><label for="globalStudentTarget">Nombre total d’élèves à prévoir</label><input id="globalStudentTarget" type="number" min="0" step="10" value="1000"></div><p id="globalStorageProjection" class="sub">Calcul en attente des statistiques.</p></div><h3 style="margin-top:18px">Détail par établissement</h3><div id="globalSchoolStatsRows"><div class="empty">Chargement des statistiques…</div></div></div>
 <div class="panel"><div class="eyebrow">Vue d'ensemble</div><h2>Tableau de bord</h2><p class="sub">Les chiffres et les dossiers affichés sont chargés depuis la base de données, selon vos autorisations.</p>
 <div class="metrics">
 <button class="metric" id="studentsMetric" type="button"><span>Total des élèves</span><strong id="studentsTotal">—</strong><small>Cliquer pour afficher la liste des élèves</small></button>
@@ -567,20 +567,39 @@ async function refreshWebmasterGlobalStats(){
  const box=$("globalSchoolStatsRows");if(!box||currentProfile?.role!=="webmaster_admin")return;$("webmasterGlobalStats").classList.remove("hidden");
  box.innerHTML='<div class="empty">Calcul des effectifs et de leur évolution…</div>';
  const year=currentAcademicYear(),today=localDateISO();
- const [schoolsRes,classesRes,enrollmentsRes,storage,historyRes]=await Promise.all([
+ const [schoolsRes,classesRes,enrollmentsRes,storage,historyRes,profilesRes,staffRes]=await Promise.all([
   client.from("schools").select("id,name,status").is("deleted_at",null).order("name"),
   client.from("classrooms").select("id,school_id,name,grade_level"),
   client.from("student_enrollments").select("school_id,student_id,classroom_id").eq("status","active").eq("academic_year",year),
   loadStorageUsage(),
-  client.from("platform_capacity_snapshots").select("school_id,snapshot_date,class_count,student_count,storage_bytes,storage_measured").lt("snapshot_date",today).order("snapshot_date",{ascending:false}).limit(1000)
+  client.from("platform_capacity_snapshots").select("school_id,snapshot_date,class_count,student_count,storage_bytes,storage_measured").lt("snapshot_date",today).order("snapshot_date",{ascending:false}).limit(1000),
+  client.from("profiles").select("user_id,school_id,role").not("school_id","is",null),
+  client.from("staff_assignments").select("user_id,school_id,position_title,position_code").eq("is_active",true).is("ended_at",null)
  ]);
- const err=schoolsRes.error||classesRes.error||enrollmentsRes.error||historyRes.error;
+ const err=schoolsRes.error||classesRes.error||enrollmentsRes.error||historyRes.error||profilesRes.error||staffRes.error;
  if(err){box.innerHTML='<div class="empty">Statistiques indisponibles : '+escapeHtml(err.message)+'</div>';return}
  const schools=schoolsRes.data||[],classes=classesRes.data||[],enrollments=enrollmentsRes.data||[];
  const bySchool={};schools.forEach(x=>bySchool[x.id]={school:x,classes:0,students:new Set(),classCounts:{}});
  classes.forEach(c=>{if(bySchool[c.school_id])bySchool[c.school_id].classes++});
  enrollments.forEach(e=>{const x=bySchool[e.school_id];if(x){x.students.add(e.student_id);if(e.classroom_id)x.classCounts[e.classroom_id]=(x.classCounts[e.classroom_id]||0)+1}});
  const rows=Object.values(bySchool),totalClasses=rows.reduce((n,x)=>n+x.classes,0),totalStudents=rows.reduce((n,x)=>n+x.students.size,0);
+ const profileRows=(profilesRes.data||[]).filter(p=>bySchool[p.school_id]);
+ const assignmentRows=(staffRes.data||[]).filter(a=>bySchool[a.school_id]);
+ const roleLabels={school_founder:"Fondateurs",school_director:"Directeurs",teacher:"Enseignants",parent:"Parents",school_staff:"Personnel administratif"};
+ const roleCounts={};profileRows.forEach(p=>{const key=p.role;roleCounts[key]=(roleCounts[key]||new Set());roleCounts[key].add(p.user_id)});
+ const customCounts={};assignmentRows.forEach(a=>{const label=(a.position_title||a.position_code||"Fonction non précisée").trim();if(!customCounts[label])customCounts[label]=new Set();customCounts[label].add(a.school_id+":"+a.user_id)});
+ const roleCards=[];
+ ["school_founder","school_director","teacher","school_staff","parent"].forEach(key=>roleCards.push({label:roleLabels[key],count:roleCounts[key]?.size||0}));
+ Object.entries(customCounts).sort((a,b)=>a[0].localeCompare(b[0],"fr")).forEach(([label,ids])=>roleCards.push({label,count:ids.size,custom:true}));
+ $("webmasterRoleTotals").innerHTML=roleCards.map(x=>'<div class="metric"><span>'+escapeHtml(x.label)+(x.custom?' · postes attribués':'')+'</span><strong>'+x.count+'</strong></div>').join("");
+ $("webmasterRoleBySchool").innerHTML=rows.map(x=>{
+  const people=profileRows.filter(p=>p.school_id===x.school.id),assignments=assignmentRows.filter(a=>a.school_id===x.school.id);
+  const founders=people.filter(p=>p.role==="school_founder").length,directors=people.filter(p=>p.role==="school_director").length;
+  const positions={};assignments.forEach(a=>{const label=(a.position_title||a.position_code||"Fonction non précisée").trim();positions[label]=(positions[label]||0)+1});
+  const summary=['Fondateurs : '+founders,'Directeurs : '+directors,...Object.entries(positions).sort((a,b)=>a[0].localeCompare(b[0],"fr")).map(([label,n])=>label+' : '+n)];
+  return '<div class="detailitem" style="margin:8px 0"><strong>'+escapeHtml(x.school.name)+'</strong><div class="sub">'+summary.map(escapeHtml).join(' · ')+'</div></div>';
+ }).join("");
+
  $("globalSchoolCount").textContent=String(schools.length);$("globalClassCount").textContent=String(totalClasses);$("globalStudentCount").textContent=String(totalStudents);
  const usage=storage?.usage||{},storageMeasured=!!storage?.usage,totalBytes=Object.values(usage).reduce((n,x)=>n+(Number(x?.bytes)||0),0),bytesPerStudent=totalStudents&&storageMeasured?totalBytes/totalStudents:0;
  const previous={};(historyRes.data||[]).forEach(h=>{if(!previous[h.school_id])previous[h.school_id]=h});
