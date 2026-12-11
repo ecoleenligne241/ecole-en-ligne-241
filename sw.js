@@ -1,0 +1,4 @@
+self.addEventListener("push",event=>{let data={};try{data=event.data?event.data.json():{}}catch(_){data={body:event.data?event.data.text():"Nouvelle notification"}};event.waitUntil(self.registration.showNotification(data.title||"Web School 241",{body:data.body||data.message||"Vous avez une nouvelle notification.",icon:"./favicon.ico",badge:"./favicon.ico",data:{url:data.url||"./"}}))});
+self.addEventListener("notificationclick",event=>{event.notification.close();const target=event.notification.data&&event.notification.data.url||"./";event.waitUntil(clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{for(const client of list){if("focus" in client)return client.focus().then(()=>client.navigate(target))}return clients.openWindow?clients.openWindow(target):undefined}))});
+self.addEventListener("install",event=>self.skipWaiting());
+self.addEventListener("activate",event=>event.waitUntil(self.clients.claim()));
