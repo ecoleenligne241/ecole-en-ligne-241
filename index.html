@@ -337,7 +337,7 @@ function subscribeGlobalNotifications(){
  if(!currentUser)return;if(notificationLiveChannel)client.removeChannel(notificationLiveChannel);
  notificationLiveChannel=client.channel("all-profile-notifications-"+currentUser.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+currentUser.id},payload=>{
   refreshNotificationBell();const n=payload.new;
-  if(document.visibilityState==="visible"&&"Notification" in window&&Notification.permission==="granted")try{new Notification(n.title||"Web School 241",{body:n.message||"Nouvelle notification."})}catch(_){}
+  if("Notification" in window&&Notification.permission==="granted")try{new Notification(n.title||"Web School 241",{body:n.message||"Nouvelle notification."})}catch(_){}
  }).subscribe();
 }
 $("notificationBell").addEventListener("click",()=>{$("notificationPanel").classList.toggle("hidden");refreshNotificationBell()});
