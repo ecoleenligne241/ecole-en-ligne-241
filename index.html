@@ -608,8 +608,7 @@ async function openParentSchool(school){
  $("backParentSchools").addEventListener("click",()=> $("memberNav").querySelector('[data-page="establishments"]').click());
  $("memberNav").querySelector('[data-page="parent-school"]').click();
 }
-$("parentChildSearchBtn")?.addEventListener("click",loadParentJSP);
-$("parentChildSearch")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();loadParentJSP()}});
+
 
 function captureGps(targetStatus,onDone){
  if(!navigator.geolocation){targetStatus.textContent="La géolocalisation n'est pas disponible sur cet appareil.";return}
