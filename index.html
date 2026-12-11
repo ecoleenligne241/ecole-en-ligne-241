@@ -586,7 +586,7 @@ async function refreshSchools(){
 }
 
 async function openSchoolProfile(id,openStorageManager=false){
- openedSchoolProfileId=id;const panel=$("schoolProfilePanel");panel.classList.remove("hidden");panel.classList.add("is-open");panel.innerHTML='<div class="empty">Chargement du profil de l’établissement…</div>';
+ openedSchoolProfileId=id;const panel=$("schoolProfilePanel");if(panel.parentElement!==document.body)document.body.appendChild(panel);panel.classList.remove("hidden");panel.classList.add("is-open");panel.innerHTML='<div class="empty">Chargement du profil de l’établissement…</div>';
  try{
   const {data:s,error:se}=await client.from("schools").select("*").eq("id",id).single();if(se)throw se;
   const [studentsResult,staffResult,classesResult,headsResult,logoResult,enrollmentsResult,storageData]=await Promise.all([
@@ -844,6 +844,41 @@ body.dashboard-fixed .app-drawer #drawerMenu{overflow-y:auto!important;overscrol
   }
   document.addEventListener("scroll",onScroll,{capture:true,passive:true});
   document.querySelectorAll("main,#schoolProfilePanel,#schoolBlogPanel,#notificationPage,#drawerMenu").forEach(el=>last.set(el,el.scrollTop||0));
+})();
+</script>
+
+
+<style id="webschool-profile-scroll-and-wind-snow-fix">
+/* La fiche est détachée des conteneurs qui coupaient son défilement. */
+#schoolProfilePanel.is-open{position:fixed!important;z-index:100000!important;top:var(--ws-top-height,62px)!important;right:0!important;bottom:0!important;left:0!important;width:100vw!important;height:calc(100dvh - var(--ws-top-height,62px))!important;max-height:calc(100dvh - var(--ws-top-height,62px))!important;margin:0!important;overflow-x:hidden!important;overflow-y:scroll!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;pointer-events:auto!important;display:block!important;contain:none!important}
+#schoolProfilePanel.is-open>.dashhead{position:sticky!important;top:0!important;z-index:8!important;background:#fff!important}
+#ws-season-layer{z-index:100001!important;pointer-events:none!important}
+#ws-season-layer .ws-snow{z-index:100002!important}
+#ws-navbar-snow{z-index:100003!important}
+#ws-navbar-snow .flake{z-index:100004!important}
+#ws-season-layer .ws-snow{transform-origin:center;will-change:transform}
+@keyframes ws-fall{to{transform:translate3d(calc(var(--drift) + var(--wind-shift,0px)),110vh,0) rotate(360deg);opacity:.25}}
+@keyframes ws-navbar-flake{to{transform:translate(calc(var(--fall-x) + var(--wind-shift,0px)),28px) rotate(160deg);opacity:0}}
+@media(max-width:640px){#schoolProfilePanel.is-open{top:56px!important;height:calc(100dvh - 56px)!important;max-height:calc(100dvh - 56px)!important}}
+</style>
+<script id="webschool-phone-motion-wind">
+(function(){
+ const layer=document.getElementById("ws-season-layer");
+ if(!layer)return;
+ let wind=0,permissionRequested=false;
+ const setWind=value=>{wind=Math.max(-95,Math.min(95,value));layer.style.setProperty("--wind-shift",wind.toFixed(1)+"px");const navbar=document.getElementById("ws-navbar-snow");if(navbar)navbar.style.setProperty("--wind-shift",wind.toFixed(1)+"px")};
+ function orientation(e){if(typeof e.gamma==="number")setWind(e.gamma*1.45)}
+ function motion(e){const x=e.accelerationIncludingGravity&&e.accelerationIncludingGravity.x;if(typeof x==="number")setWind(wind*.72+x*5.5)}
+ function enable(){if(permissionRequested)return;permissionRequested=true;
+   const D=window.DeviceOrientationEvent,M=window.DeviceMotionEvent;
+   const asks=[];
+   if(D&&typeof D.requestPermission==="function")asks.push(D.requestPermission().then(v=>v==="granted").catch(()=>false));
+   if(M&&typeof M.requestPermission==="function")asks.push(M.requestPermission().then(v=>v==="granted").catch(()=>false));
+   Promise.all(asks).then(()=>{window.addEventListener("deviceorientation",orientation,{passive:true});window.addEventListener("devicemotion",motion,{passive:true})});
+   if(!asks.length){window.addEventListener("deviceorientation",orientation,{passive:true});window.addEventListener("devicemotion",motion,{passive:true})}
+ }
+ document.addEventListener("pointerdown",enable,{once:true,passive:true});
+ document.addEventListener("touchstart",enable,{once:true,passive:true});
 })();
 </script>
 
