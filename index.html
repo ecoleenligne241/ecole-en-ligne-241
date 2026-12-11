@@ -332,7 +332,7 @@ async function openSchoolProfile(id){
    panel.insertBefore(gps,panel.querySelector(".profile-actions"));
    $("schoolRouteButton").addEventListener("click",()=>openSchoolRoute(s.latitude,s.longitude));
   }else{
-   const gps=document.createElement("div");gps.className="note";gps.textContent="Aucune position GPS n’a été enregistrée pour cet établissement. Il faudra la capturer lors d’une prochaine mise à jour.";panel.insertBefore(gps,panel.querySelector(".profile-actions"));
+   const gps=document.createElement("div");gps.className="rolebox";gps.innerHTML="<h3>Position GPS non enregistrée</h3><p>Capture la position de cet établissement pour activer la carte et l’itinéraire.</p><button class=\"btn secondary\" id=\"captureExistingSchoolGps\" type=\"button\">Capturer la position GPS</button><div id=\"existingGpsMessage\" class=\"sub\" role=\"status\"></div>";panel.insertBefore(gps,panel.querySelector(".profile-actions"));$("captureExistingSchoolGps").addEventListener("click",()=>captureGps($("existingGpsMessage"),async point=>{const {error}=await client.from("schools").update({latitude:point.latitude,longitude:point.longitude,gps_captured_at:new Date().toISOString()}).eq("id",id);if(error){$("existingGpsMessage").textContent="Enregistrement impossible : "+error.message;return}await openSchoolProfile(id)}));
   }
   if(head){
    const reset=document.createElement("div");reset.className="rolebox";
