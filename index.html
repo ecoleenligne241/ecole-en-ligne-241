@@ -1759,7 +1759,7 @@ body.dashboard-fixed main>section#parentPublicView:not(.hidden){
  document.addEventListener("scroll",e=>{
    if(!active())return;
    let scroller;
-   if(e.target instanceof Element&&e.target.closest("#parentPublicView"))scroller=parentView();
+   if(e.target instanceof Element&&e.target.closest("#parentPublicView"))scroller=document.getElementById("parentPublicContent");
    else scroller=document.scrollingElement||document.documentElement;
    if(!scroller)return;
    if(scroller!==lastScroller){lastScroller=scroller;lastTop=scroller.scrollTop||0}
@@ -1808,29 +1808,6 @@ body.dashboard-fixed #parentJspPanel:not(.hidden) #parentChildDetail{
  body.dashboard-fixed #parentPublicView:not(.hidden)>.dashhead{margin-bottom:8px!important}
 }
 </style>
-<script id="webschool-parent-scroll-target-and-snow-fix">
-(function(){
- const content=document.getElementById("parentPublicContent");
- const view=document.getElementById("parentPublicView");
- if(!content||!view)return;
- /* Redirige le défilement du dossier vers le panneau inférieur uniquement. */
- const snow=document.getElementById("ws-parent-family-snow");
- if(!snow)return;
- let previous=0,activeScroller=null,melting=false,meltTimer=null,depth=0;
- const ridge=snow.querySelector(".ridge");
- const setDepth=v=>{depth=Math.max(0,Math.min(26,v));snow.style.setProperty("--parent-snow-depth",depth+"px");if(ridge)ridge.style.height=depth+"px"};
- const melt=()=>{if(!depth||melting)return;melting=true;snow.classList.add("melting");if(ridge)ridge.style.height="0px";clearTimeout(meltTimer);meltTimer=setTimeout(()=>{setDepth(0);snow.classList.remove("melting");melting=false},10000)};
- const flurry=()=>{if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;for(let i=0;i<2;i++){const f=document.createElement("span");f.className="flake";f.textContent="❄";f.style.left=(10+Math.random()*80)+"%";f.style.setProperty("--fall-x",(Math.random()*28-14)+"px");snow.appendChild(f);setTimeout(()=>f.remove(),1400)}};
- content.addEventListener("scroll",()=>{
-   if(!view.classList.contains("hidden")){
-    const now=content.scrollTop;
-    if(now>previous+.5){clearTimeout(meltTimer);melting=false;snow.classList.remove("melting");setDepth(Math.min(26,Math.max(depth,Math.min(26,now*.32+7))));flurry()}
-    else if(now<previous-.5)melt();
-    previous=now;
-   }
- },{passive:true});
- document.getElementById("closeParentPublicView")?.addEventListener("click",()=>{previous=0;setDepth(0);melting=false;snow.classList.remove("melting");clearTimeout(meltTimer)});
-})();
-</script>
+
 </body>
 </html>
