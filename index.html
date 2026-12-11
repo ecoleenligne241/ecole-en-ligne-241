@@ -702,6 +702,18 @@ function parentModuleCard(title,description,available=false){
  const state=available?"Disponible":"Module à intégrer";
  return '<div class="rolebox" style="min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><strong>'+escapeHtml(title)+'</strong><small>'+state+'</small></div><p class="sub" style="margin:8px 0 0">'+escapeHtml(description)+'</p></div>';
 }
+async function loadParentCanteen(link){
+ const host=$("parentCanteenBox"),student=link.students,school=link.schools;if(!host)return;
+ const today=localDateISO();host.innerHTML='<div class="field"><label for="parentCanteenDate">Date du repas</label><input id="parentCanteenDate" type="date" min="'+today+'" value="'+today+'"></div><div id="parentCanteenMenus" class="sub">Chargement des menus…</div>';
+ const load=async()=>{const chosen=$("parentCanteenDate").value||today,box=$("parentCanteenMenus");box.textContent="Chargement des menus…";
+ const [menusRes,orderRes]=await Promise.all([client.from("canteen_menus").select("id,title,description,price_cfa").eq("school_id",school.id).eq("service_date",chosen).eq("is_available",true).order("created_at"),client.from("canteen_orders").select("id,menu_id,status").eq("student_id",student.id).eq("school_id",school.id).eq("service_date",chosen).maybeSingle()]);
+ if(menusRes.error||orderRes.error){box.textContent="Impossible de charger la cantine : "+(menusRes.error?.message||orderRes.error?.message);return}
+ const menus=menusRes.data||[],existing=orderRes.data;if(!menus.length){box.textContent="Aucun menu proposé pour cette date. L’établissement doit d’abord publier ses menus.";return}
+ box.innerHTML="";if(existing)box.insertAdjacentHTML("beforeend",'<p class="note">'+(existing.status==="cancelled"?"Réservation annulée : choisis à nouveau.":"Repas déjà réservé : "+escapeHtml(menus.find(m=>m.id===existing.menu_id)?.title||"menu enregistré"))+'</p>');
+ menus.forEach(menu=>{const card=document.createElement("div");card.className="detailitem";const title=document.createElement("strong");title.textContent=menu.title;const desc=document.createElement("p");desc.className="sub";desc.textContent=(menu.description||"")+(Number(menu.price_cfa)>0?" · "+Number(menu.price_cfa).toLocaleString("fr-FR")+" FCFA":" · Gratuit / tarif à confirmer");const button=document.createElement("button");button.type="button";button.className="btn primary";button.textContent=existing?.menu_id===menu.id&&existing.status!=="cancelled"?"Menu sélectionné":"Choisir ce repas";button.disabled=existing?.menu_id===menu.id&&existing.status!=="cancelled";button.addEventListener("click",async()=>{button.disabled=true;button.textContent="Enregistrement…";try{if(existing){const {error}=await client.from("canteen_orders").update({menu_id:menu.id,status:"reserved",updated_at:new Date().toISOString()}).eq("id",existing.id);if(error)throw error}else{const {error}=await client.from("canteen_orders").insert({school_id:school.id,student_id:student.id,menu_id:menu.id,parent_user_id:currentUser.id,service_date:chosen,status:"reserved"});if(error)throw error}await load()}catch(err){button.disabled=false;button.textContent="Réessayer";alert("Choix non enregistré : "+err.message)}});card.append(title,desc,button);box.append(card)});
+ };
+ $("parentCanteenDate").addEventListener("change",load);await load();
+}
 async function loadParentStudentDashboard(link){
  const s=link.students,school=link.schools,box=$("parentStudentDashboard");
  if(!box||!s||!school)return;
@@ -726,7 +738,7 @@ async function loadParentStudentDashboard(link){
   parentModuleCard("Scolarité et paiements","L’inscription et la classe sont visibles ci-dessus. Les frais, échéances et paiements nécessitent encore leur module de gestion.")+
   '<div class="rolebox"><strong>Cantine — choisir le repas de mon enfant</strong><div id="parentCanteenBox" class="sub" style="margin-top:10px">Chargement des menus…</div></div>'+
   parentModuleCard("Transport scolaire","Le circuit, l’arrêt, les horaires et le suivi du transport seront affichés ici.")+
-  '</div><div class="rolebox" style="margin-top:12px"><strong>Contacter l’établissement</strong><p class="sub">'+escapeHtml(school.address||"Adresse non renseignée")+' · '+escapeHtml(school.phone||"Téléphone non renseigné")+' · '+escapeHtml(school.email||"E-mail non renseigné")+'</p></div>';
+  '</div><div class="rolebox" style="margin-top:12px"><strong>Contacter l’établissement</strong><p class="sub">'+escapeHtml(school.address||"Adresse non renseignée")+' · '+escapeHtml(school.phone||"Téléphone non renseigné")+' · '+escapeHtml(school.email||"E-mail non renseigné")+'</p></div>';\n  await loadParentCanteen(link);
 }
 async function openParentPublicSpace(school,selectedLink){
  if(!school||school.status!=="active"){alert("Cet établissement n’est pas actuellement accessible.");return}
