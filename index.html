@@ -441,6 +441,8 @@ installHelp?.addEventListener("click",e=>{if(e.target===installHelp)installHelp.
 if(window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone){if(installButton){installButton.textContent="Application installée";installButton.disabled=true}}
 
 const $=id=>document.getElementById(id);
+// Le formulaire de connexion est branché immédiatement, avant les autres modules de l’interface.
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();clearError("loginError");const email=$("identifier").value.trim(),password=$("password").value;const button=$("loginButton");button.disabled=true;button.textContent="Connexion…";try{const {data,error:authError}=await client.auth.signInWithPassword({email,password});if(authError)throw authError;await renderSession(data.user)}catch(err){error("loginError",err.message==="Invalid login credentials"?"Identifiant ou mot de passe incorrect.":"Connexion impossible : "+(err.message||"réessayez dans quelques instants."))}finally{button.disabled=false;button.textContent="Se connecter"}});
 let currentUser=null,currentProfile=null,currentSchoolData=null,openedSchoolProfileId=null,capturedSchoolGps=null,webmasterSupportChannel=null,memberNotificationChannel=null,schoolBrandingChannel=null,platformOpeningImageUrl=null;
 function show(view){["loginView","activationView","webmasterView","memberView","notificationPage"].forEach(id=>$(id)?.classList.toggle("hidden",id!==view));$("studentWorkspace").classList.toggle("hidden",view!=="memberView"||(currentProfile&&currentProfile.role==="parent"));$("notificationPanel")?.classList.add("hidden");document.body.classList.toggle("webmaster-dashboard",!!(currentProfile&&currentProfile.role==="webmaster_admin"&&["webmasterView","notificationPage"].includes(view)));document.body.classList.toggle("member-dashboard",!!(currentProfile&&currentProfile.role!=="webmaster_admin"&&["memberView","notificationPage"].includes(view)));if(["webmasterView","memberView","notificationPage"].includes(view)){document.body.classList.add("dashboard-fixed");$("menuToggle")?.classList.remove("hidden")}else{document.body.classList.remove("dashboard-fixed","webmaster-dashboard","member-dashboard");$("menuToggle")?.classList.add("hidden")}}
 let dashboardReturnView="memberView";
@@ -804,7 +806,7 @@ function startSchoolBlog(){
  blogLiveChannel=client.channel("school-blog-"+currentProfile.school_id).on("postgres_changes",{event:"*",schema:"public",table:"blog_posts",filter:"school_id=eq."+currentProfile.school_id},loadSchoolBlog).on("postgres_changes",{event:"*",schema:"public",table:"blog_comments"},loadSchoolBlog).on("postgres_changes",{event:"*",schema:"public",table:"blog_likes"},loadSchoolBlog).subscribe();
 }
 
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();clearError("loginError");const email=$("identifier").value.trim(),password=$("password").value;const button=$("loginButton");button.disabled=true;button.textContent="Connexion…";try{const {data,error:authError}=await client.auth.signInWithPassword({email,password});if(authError)throw authError;await renderSession(data.user)}catch(err){error("loginError",err.message==="Invalid login credentials"?"Identifiant ou mot de passe incorrect.":"Connexion impossible : "+(err.message||"réessayez dans quelques instants."))}finally{button.disabled=false;button.textContent="Se connecter"}});
+
 async function loadStorageUsage(){
  try{
   const {data,error:fnError}=await client.functions.invoke("create-school-head-invite",{body:{action:"storage-usage"}});
