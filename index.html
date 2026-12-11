@@ -1431,5 +1431,55 @@ body.dashboard-fixed .app-drawer #drawerMenu{overflow-y:auto!important;overscrol
 })();
 </script>
 
+
+<style id="webschool-parent-child-profile-scroll">
+/* Espace parent : le dossier des enfants défile dans sa propre zone,
+   strictement sous la barre supérieure, sans déplacer ni recouvrir la navbar. */
+body.dashboard-fixed:has(#parentPublicView:not(.hidden)) main{
+  overflow:hidden!important;
+  touch-action:pan-y!important;
+}
+body.dashboard-fixed main>section#parentPublicView:not(.hidden){
+  position:fixed!important;
+  z-index:60!important;
+  top:var(--ws-top-height,62px)!important;
+  right:0!important;
+  bottom:0!important;
+  left:0!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:14px max(12px,calc((100vw - 920px)/2)) 28px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  display:block!important;
+  scrollbar-gutter:stable;
+}
+body.dashboard-fixed main>section#parentPublicView:not(.hidden) #parentPublicContent{
+  min-height:100%;
+  touch-action:pan-y!important;
+}
+body.dashboard-fixed main>section#parentPublicView:not(.hidden) #parentStudentDashboard,
+body.dashboard-fixed main>section#parentPublicView:not(.hidden) #parentPublicChildren{
+  touch-action:pan-y!important;
+}
+body.dashboard-fixed main>section#parentPublicView:not(.hidden) .parent-school-card,
+body.dashboard-fixed main>section#parentPublicView:not(.hidden) .rolebox,
+body.dashboard-fixed main>section#parentPublicView:not(.hidden) .detailitem{
+  touch-action:pan-y!important;
+}
+@media(max-width:640px){
+  body.dashboard-fixed main>section#parentPublicView:not(.hidden){
+    top:56px!important;
+    padding:10px 10px 24px!important;
+  }
+}
+</style>
+
 </body>
 </html>
