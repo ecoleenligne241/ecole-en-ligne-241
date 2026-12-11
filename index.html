@@ -691,7 +691,7 @@ async function refreshWebmasterGlobalStats(){
  const bySchool={};schools.forEach(x=>bySchool[x.id]={school:x,classes:0,students:new Set(),classCounts:{}});
  classes.forEach(c=>{if(bySchool[c.school_id])bySchool[c.school_id].classes++});
  enrollments.forEach(e=>{const x=bySchool[e.school_id];if(x){x.students.add(e.student_id);if(e.classroom_id)x.classCounts[e.classroom_id]=(x.classCounts[e.classroom_id]||0)+1}});
- const rows=Object.values(bySchool),totalClasses=rows.reduce((n,x)=>n+x.classes,0),totalStudents=rows.reduce((n,x)=>n+x.students.size,0);
+ const rows=Object.values(bySchool),totalClasses=rows.reduce((n,x)=>n+x.classes,0),totalStudents=new Set(enrollments.map(e=>e.student_id)).size;
  const profileRows=(profilesRes.data||[]).filter(p=>bySchool[p.school_id]);
  const assignmentRows=(staffRes.data||[]).filter(a=>bySchool[a.school_id]);
  const roleLabels={school_founder:"Fondateurs",school_director:"Directeurs",teacher:"Enseignants",parent:"Parents",school_staff:"Personnel administratif"};
