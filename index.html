@@ -721,10 +721,9 @@ $("logoutButton").addEventListener("click",logout);$("memberLogout").addEventLis
   function localParts(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(new Date());const o={};p.forEach(x=>{if(x.type!=="literal")o[x.type]=x.value});return {year:+o.year,month:+o.month,day:+o.day,hour:+o.hour,minute:+o.minute,second:+o.second}}
   function season(){
     const d=localParts();
-    const stamp=d.month*1000000+d.day*10000+d.hour*100+d.minute;
-    if(stamp>=12010000&&stamp<12280000)return "christmas";
-    if(stamp>=12280000||stamp<2010000)return "newyear";
-    if((d.month===2&&d.day===13)||(d.month===2&&d.day===14)||(d.month===2&&d.day===15&&d.hour<12))return "valentine";
+    if(d.month===12&&d.day>=1&&d.day<28)return "christmas";
+    if((d.month===12&&d.day>=28)||d.month===1)return "newyear";
+    if(d.month===2&&((d.day===13)||(d.day===14)||(d.day===15&&d.hour<12)))return "valentine";
     return "none";
   }
   function snow(count=1){if(reduced)return;for(let i=0;i<count;i++){const f=document.createElement("span");f.className="ws-snow";f.textContent=Math.random()>.58?"❄":"❅";f.style.left=(Math.random()*100)+"%";f.style.fontSize=(11+Math.random()*17)+"px";f.style.opacity=(.55+Math.random()*.45).toFixed(2);f.style.animationDuration=(5+Math.random()*7)+"s";f.style.setProperty("--drift",(Math.random()*130-65)+"px");layer.appendChild(f);setTimeout(()=>f.remove(),13000)}}
