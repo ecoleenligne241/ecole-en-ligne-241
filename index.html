@@ -208,6 +208,32 @@ body.webmaster-dashboard #drawerMenu .quicknav button{padding:12px 13px;font-siz
 body.webmaster-dashboard .drawer-photo-action{display:block;padding:2px 4px 10px}
 @media(max-width:640px){body.webmaster-dashboard .top{height:54px!important;min-height:54px!important;padding:0 9px!important;gap:8px}body.webmaster-dashboard .top .brand{font-size:13px}body.webmaster-dashboard .top .brand .mark{width:32px;height:32px}body.webmaster-dashboard main{padding:6px 8px!important}body.webmaster-dashboard #webmasterView>.panel[data-nav-page]{padding:12px}}
 </style>
+
+<style id="webschool-accounting-style">
+.accounting-toolbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:14px 0}
+.accounting-toolbar .field{margin:0;min-width:170px;flex:1}
+.accounting-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.accounting-card{background:#f7faf8;border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.accounting-card small{display:block;color:var(--muted);font-size:11px;font-weight:750}
+.accounting-card strong{display:block;color:var(--g);font-size:clamp(19px,3vw,27px);overflow-wrap:anywhere;margin-top:5px}
+.accounting-card em{font-size:11px;color:var(--muted);font-style:normal}
+.accounting-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.accounting-box{border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.accounting-box h3{font-size:15px;margin:0 0 10px}
+.accounting-table-wrap{overflow:auto;max-width:100%}
+.accounting-table{width:100%;border-collapse:collapse;font-size:12px;min-width:460px}
+.accounting-table th,.accounting-table td{padding:9px 7px;text-align:left;border-bottom:1px solid #edf2ee;white-space:nowrap}
+.accounting-table th{color:var(--muted);font-size:10px;text-transform:uppercase}
+.accounting-form{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.accounting-form .field{margin:0;min-width:0}
+.accounting-form .wide{grid-column:1/-1}
+.accounting-form input,.accounting-form select{width:100%;border:1px solid #dce6de;border-radius:9px;padding:10px;background:white}
+.accounting-empty{padding:12px;color:var(--muted);font-size:12px}
+.accounting-status{font-size:11px;color:var(--muted);margin-top:8px}
+@media(max-width:850px){.accounting-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.accounting-columns{grid-template-columns:1fr}}
+@media(max-width:480px){.accounting-form{grid-template-columns:1fr}.accounting-form .wide{grid-column:auto}.accounting-card{padding:11px}.accounting-card strong{font-size:19px}}
+</style>
+
 </head>
 <body>
 <div class="shell">
@@ -242,7 +268,7 @@ body.webmaster-dashboard .drawer-photo-action{display:block;padding:2px 4px 10px
 <section id="activationView" class="hidden"><div class="hero"><div class="eyebrow">Activation sécurisée</div><h1>Bienvenue dans Web School 241</h1><p>Choisissez votre mot de passe personnel pour activer votre compte.</p></div><div class="panel" style="max-width:520px;margin:auto"><form id="activationForm"><div class="field"><label for="activationPassword">Nouveau mot de passe</label><input id="activationPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="activationPasswordConfirm">Confirmer le mot de passe</label><input id="activationPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required></div><div id="activationError" class="error" role="alert"></div><button class="btn primary" type="submit" id="activateAccountButton">Activer mon compte</button></form></div></section>
 <section id="webmasterView" class="hidden">
 <div class="dashhead"><div><div class="eyebrow">Administration globale</div><h2>Espace Webmaster</h2><p id="webmasterName">Connecté en tant que Webmaster administrateur.</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button class="btn secondary" id="platformOpeningShortcut" type="button">Modifier l’image de démarrage</button><button class="btn logout" id="logoutButton">Se déconnecter</button></div></div>
-<nav class="quicknav" id="webmasterNav"><button type="button" data-page="schools" class="active">Établissements</button><button type="button" data-page="create">＋ Ajouter</button><button type="button" data-page="support">Dépannage</button><button type="button" data-page="students">Élèves & classes</button><button type="button" data-page="platform-opening">Écran d’ouverture</button></nav>
+<nav class="quicknav" id="webmasterNav"><button type="button" data-page="schools" class="active">Établissements</button><button type="button" data-page="create">＋ Ajouter</button><button type="button" data-page="support">Dépannage</button><button type="button" data-page="students">Élèves & classes</button><button type="button" data-page="platform-opening">Écran d’ouverture</button><button type="button" data-page="accounting">Comptabilité</button></nav>
 <div class="panel hidden" data-nav-page="platform-opening" id="platformOpeningPanel"><h2>Image d’ouverture de Web School 241</h2><p class="sub">Ce visuel est affiché à toute personne qui ouvre le lien de la plateforme, avant la connexion. Il est indépendant des logos des établissements.</p><form id="platformOpeningForm"><div class="field"><label for="platformOpeningFile">Nouvelle image ou logo (JPEG, PNG, WebP, HEIC/HEIF — 15 Mo maximum)</label><input id="platformOpeningFile" type="file" accept="image/*,.heic,.heif" required><small class="sub">L’image sera automatiquement redimensionnée et compressée en WebP. Les transparences PNG sont conservées.</small></div><div style="display:flex;align-items:center;gap:10px;margin:8px 0"><strong style="font-size:13px">Mini-aperçu</strong><div id="platformOpeningPreviewWrap" style="width:76px;height:64px;flex:0 0 76px;display:grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;overflow:hidden"><img id="platformOpeningPreview" class="hidden" alt="Mini-aperçu du visuel d’ouverture" style="width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain"><span id="platformOpeningFallback" class="sub" style="font-size:9px;text-align:center;line-height:1.1">Aucune image</span></div><span class="sub" style="font-size:11px">Image sélectionnée</span></div><div id="platformOpeningMessage" class="sub" role="status" style="margin-top:12px"></div><button class="btn primary" id="savePlatformOpening" type="submit">Enregistrer l’image d’ouverture</button></form></div>
 <div class="panel" data-nav-page="create">
 <h2>Créer un établissement</h2><p class="sub">Chaque établissement reçoit automatiquement un identifiant permanent à sa création.</p>
@@ -266,6 +292,56 @@ body.webmaster-dashboard .drawer-photo-action{display:block;padding:2px 4px 10px
 </div>
 <div class="panel schoollist" data-nav-page="schools"><div class="dashhead"><div><h2>Établissements enregistrés</h2><p>Liste issue de la base Supabase.</p></div><button class="btn secondary" id="refreshSchools">Actualiser</button></div><div id="schoolsList"><div class="empty">Chargement…</div></div></div>
 <div id="schoolProfilePanel" class="panel school-profile hidden" data-nav-page="schools"></div>
+
+<div class="panel hidden" data-nav-page="accounting" id="accountingPanel">
+ <div class="dashhead"><div><div class="eyebrow">Finances de la plateforme</div><h2>Comptabilité</h2><p>Suivi des abonnements, encaissements et dépenses de fonctionnement.</p></div><button class="btn secondary" id="refreshAccounting" type="button">Actualiser</button></div>
+ <div class="accounting-toolbar">
+  <div class="field"><label for="accountingMonth">Mois à consulter</label><input id="accountingMonth" type="month"></div>
+  <div class="field"><label for="accountingSubscription">Abonnement mensuel par établissement (FCFA)</label><input id="accountingSubscription" type="number" min="0" step="500" value="25000"></div>
+  <button class="btn secondary" id="saveAccountingSettings" type="button">Enregistrer le tarif</button>
+ </div>
+ <div class="accounting-grid">
+  <div class="accounting-card"><small>À gagner ce mois</small><strong id="accountingExpected">—</strong><em>Prévision abonnements</em></div>
+  <div class="accounting-card"><small>Déjà reçu</small><strong id="accountingReceived">—</strong><em>Encaissements enregistrés</em></div>
+  <div class="accounting-card"><small>Reste à recevoir</small><strong id="accountingOutstanding">—</strong><em>Montant encore dû</em></div>
+  <div class="accounting-card"><small>Dépenses du mois</small><strong id="accountingCosts">—</strong><em>Montant à payer</em></div>
+ </div>
+ <div class="accounting-grid">
+  <div class="accounting-card"><small>Dépenses déjà payées</small><strong id="accountingCostsPaid">—</strong></div>
+  <div class="accounting-card"><small>Reste des dépenses</small><strong id="accountingCostsDue">—</strong></div>
+  <div class="accounting-card"><small>Solde prévisionnel</small><strong id="accountingNet">—</strong><em>Recettes attendues moins dépenses</em></div>
+  <div class="accounting-card"><small>Établissements facturés</small><strong id="accountingSchoolCount">—</strong></div>
+ </div>
+ <div class="accounting-box"><h3>Situation par établissement</h3><div class="accounting-table-wrap"><table class="accounting-table"><thead><tr><th>Établissement</th><th>Identifiant</th><th>Prévu</th><th>Reçu</th><th>Reste</th></tr></thead><tbody id="accountingSchools"><tr><td colspan="5">Chargement…</td></tr></tbody></table></div></div>
+ <div class="accounting-columns">
+  <div class="accounting-box"><h3>Enregistrer un encaissement</h3><form id="accountingPaymentForm" class="accounting-form">
+   <div class="field wide"><label for="accountingPaymentSchool">Établissement</label><select id="accountingPaymentSchool" required></select></div>
+   <div class="field"><label for="accountingPaymentAmount">Montant reçu (FCFA)</label><input id="accountingPaymentAmount" type="number" min="1" step="500" required></div>
+   <div class="field"><label for="accountingPaymentDate">Date de réception</label><input id="accountingPaymentDate" type="date" required></div>
+   <div class="field"><label for="accountingPaymentMethod">Mode de paiement</label><select id="accountingPaymentMethod"><option value="">Non précisé</option><option>Espèces</option><option>Mobile Money</option><option>Virement bancaire</option><option>Chèque</option><option>Autre</option></select></div>
+   <div class="field"><label for="accountingPaymentReference">Référence</label><input id="accountingPaymentReference" placeholder="Référence facultative"></div>
+   <div class="field wide"><label for="accountingPaymentNotes">Note</label><input id="accountingPaymentNotes" placeholder="Précision facultative"></div>
+   <div class="wide"><button class="btn primary" type="submit">Enregistrer le paiement</button><div id="accountingPaymentMessage" class="accounting-status" role="status"></div></div>
+  </form></div>
+  <div class="accounting-box"><h3>Enregistrer une dépense</h3><form id="accountingExpenseForm" class="accounting-form">
+   <div class="field"><label for="accountingExpenseCategory">Catégorie</label><select id="accountingExpenseCategory"><option value="database">Base de données</option><option value="hosting">Hébergement</option><option value="domain">Nom de domaine</option><option value="other">Autre</option></select></div>
+   <div class="field"><label for="accountingExpenseLabel">Libellé</label><input id="accountingExpenseLabel" required placeholder="Ex. Abonnement Supabase Pro"></div>
+   <div class="field"><label for="accountingExpenseProvider">Fournisseur</label><input id="accountingExpenseProvider" placeholder="Ex. Supabase"></div>
+   <div class="field"><label for="accountingExpenseDue">Montant à payer (FCFA)</label><input id="accountingExpenseDue" type="number" min="0" step="500" required></div>
+   <div class="field"><label for="accountingExpensePaid">Montant déjà payé (FCFA)</label><input id="accountingExpensePaid" type="number" min="0" step="500" value="0" required></div>
+   <div class="field"><label for="accountingExpenseDueDate">Date limite</label><input id="accountingExpenseDueDate" type="date"></div>
+   <div class="field"><label for="accountingExpensePaidDate">Date de paiement</label><input id="accountingExpensePaidDate" type="date"></div>
+   <div class="field"><label for="accountingExpenseRecurring">Fréquence</label><select id="accountingExpenseRecurring"><option value="true">Récurrente chaque mois</option><option value="false">Dépense ponctuelle</option></select></div>
+   <div class="field wide"><label for="accountingExpenseNotes">Note</label><input id="accountingExpenseNotes" placeholder="Facture, période ou précision"></div>
+   <div class="wide"><button class="btn primary" type="submit">Enregistrer la dépense</button><div id="accountingExpenseMessage" class="accounting-status" role="status"></div></div>
+  </form></div>
+ </div>
+ <div class="accounting-columns">
+  <div class="accounting-box"><h3>Dépenses par catégorie</h3><div class="accounting-table-wrap"><table class="accounting-table"><thead><tr><th>Poste</th><th>À payer</th><th>Payé</th><th>Reste</th></tr></thead><tbody id="accountingExpenseSummary"></tbody></table></div></div>
+  <div class="accounting-box"><h3>Historique des dépenses du mois</h3><div class="accounting-table-wrap"><table class="accounting-table"><thead><tr><th>Libellé</th><th>Montant</th><th>Payé</th><th>Fournisseur</th></tr></thead><tbody id="accountingExpenseRows"></tbody></table></div></div>
+ </div>
+ <p class="accounting-status">Les montants sont ceux que tu saisis et enregistres. Aucun coût Supabase, d’hébergement ou de domaine n’est inventé ni prélevé automatiquement.</p>
+</div>
 <div class="panel" data-nav-page="support" id="supportRequestsPanel" style="margin-top:18px"><div class="dashhead"><div><h2>Demandes de dépannage</h2><p>Demandes incluses dans l’abonnement mensuel de 25 000 FCFA. Pourboire facultatif jusqu’à 2 000 FCFA.</p></div><button class="btn secondary" id="refreshSupportRequests" type="button">Actualiser</button></div><div id="webmasterNotifications" class="sub" style="margin-bottom:12px">Chargement des notifications…</div><div id="supportRequestsList"><div class="empty">Chargement des demandes…</div></div></div>
 </section>
 <section id="memberView" class="hidden">
@@ -306,7 +382,7 @@ const $=id=>document.getElementById(id);
 let currentUser=null,currentProfile=null,currentSchoolData=null,openedSchoolProfileId=null,capturedSchoolGps=null,webmasterSupportChannel=null,memberNotificationChannel=null,schoolBrandingChannel=null,platformOpeningImageUrl=null;
 function show(view){["loginView","activationView","webmasterView","memberView","notificationPage"].forEach(id=>$(id)?.classList.toggle("hidden",id!==view));$("studentWorkspace").classList.toggle("hidden",view!=="memberView"||(currentProfile&&currentProfile.role==="parent"));$("notificationPanel")?.classList.add("hidden");document.body.classList.toggle("webmaster-dashboard",!!(currentProfile&&currentProfile.role==="webmaster_admin"&&["webmasterView","notificationPage"].includes(view)));document.body.classList.toggle("member-dashboard",!!(currentProfile&&currentProfile.role!=="webmaster_admin"&&["memberView","notificationPage"].includes(view)));if(["webmasterView","memberView","notificationPage"].includes(view)){document.body.classList.add("dashboard-fixed");$("menuToggle")?.classList.remove("hidden")}else{document.body.classList.remove("dashboard-fixed","webmaster-dashboard","member-dashboard");$("menuToggle")?.classList.add("hidden")}}
 let dashboardReturnView="memberView";
-function setupQuickNav(view){const nav=$(view==="webmasterView"?"webmasterNav":"memberNav");if(!nav)return;const wm=view==="webmasterView";if(!wm&&["school_founder","school_director","school_staff","teacher"].includes(currentProfile?.role)&&!nav.querySelector('[data-page="students"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="students">Élèves & classes</button>');if(!wm&&(currentProfile?.role==="school_founder"||currentProfile?.role==="school_director")&&!nav.querySelector('[data-page="branding"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="branding">Photo de l’établissement</button>');if(!wm&&currentProfile?.role==="teacher"&&!nav.querySelector('[data-page="parent-password"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="parent-password">Mot de passe d’un parent</button>');const items=wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace")];const set=page=>{nav.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));items.forEach(n=>{if(!n)return;const p=n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");n.classList.toggle("hidden",p!==page)});closeDrawer()};nav.querySelectorAll("button").forEach(b=>b.onclick=()=>set(b.dataset.page));$("drawerMenu").appendChild(nav);set(wm?"schools":"home");setupDrawerProfile()}
+function setupQuickNav(view){const nav=$(view==="webmasterView"?"webmasterNav":"memberNav");if(!nav)return;const wm=view==="webmasterView";if(!wm&&["school_founder","school_director","school_staff","teacher"].includes(currentProfile?.role)&&!nav.querySelector('[data-page="students"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="students">Élèves & classes</button>');if(!wm&&(currentProfile?.role==="school_founder"||currentProfile?.role==="school_director")&&!nav.querySelector('[data-page="branding"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="branding">Photo de l’établissement</button>');if(!wm&&currentProfile?.role==="teacher"&&!nav.querySelector('[data-page="parent-password"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="parent-password">Mot de passe d’un parent</button>');const items=wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace")];const set=page=>{nav.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));items.forEach(n=>{if(!n)return;const p=n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");n.classList.toggle("hidden",p!==page)});closeDrawer();if(wm&&page==="accounting")refreshAccounting()};nav.querySelectorAll("button").forEach(b=>b.onclick=()=>set(b.dataset.page));$("drawerMenu").appendChild(nav);set(wm?"schools":"home");setupDrawerProfile()}
 function openNotifications(){dashboardReturnView=currentProfile?.role==="webmaster_admin"?"webmasterView":"memberView";show("notificationPage");refreshNotificationBell()}
 function closeDrawer(){$("appDrawer").classList.remove("open");$("drawerBackdrop").classList.add("hidden")}
 function setupDrawerProfile(){if(!currentProfile)return;const accountName=currentProfile.display_name||currentUser?.email||"Mon espace";$("drawerName").textContent=accountName;$("drawerRole").textContent=roleName(currentProfile.role);$("drawerSchool").textContent=currentProfile.role==="webmaster_admin"?"Administrateur de la plateforme":(currentSchoolData?.name||"");const topLabel=$("topAccountLabel");if(topLabel)topLabel.textContent=currentProfile.role==="webmaster_admin"?"WEBMASTER · "+accountName.toLocaleUpperCase("fr-FR"):"WEB SCHOOL 241";const url=currentProfile.avatar_url;if(url){$("drawerAvatar").src=url;$("drawerAvatar").classList.remove("hidden");$("drawerAvatarFallback").classList.add("hidden")}else{$("drawerAvatar").classList.add("hidden");$("drawerAvatarFallback").classList.remove("hidden")}}
@@ -648,6 +724,42 @@ $("activationForm").addEventListener("submit",async e=>{e.preventDefault();clear
 
 $("refreshSchools").addEventListener("click",refreshSchools);
 $("platformOpeningShortcut").addEventListener("click",()=>{$('webmasterNav').querySelector('[data-page="platform-opening"]')?.click()});
+
+const accountingMoney=n=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:0}).format(Number(n)||0)+" FCFA";
+const accountingMonthValue=()=>{const v=$("accountingMonth")?.value;return v?v+"-01":new Date().toISOString().slice(0,7)+"-01"};
+const accountingCategoryName=v=>({database:"Base de données",hosting:"Hébergement",domain:"Nom de domaine",other:"Autre"})[v]||v;
+async function refreshAccounting(){
+ const month=accountingMonthValue(),start=month,end=new Date(new Date(month+"T00:00:00").getFullYear(),new Date(month+"T00:00:00").getMonth()+1,1).toISOString().slice(0,10);
+ const [settingsRes,schoolsRes,paymentsRes,expensesRes]=await Promise.all([
+  client.from("platform_finance_settings").select("monthly_subscription_cfa").eq("id",true).maybeSingle(),
+  client.from("schools").select("id,name,school_code,status").is("deleted_at",null).order("name"),
+  client.from("platform_payments").select("id,school_id,amount_cfa,paid_at,payment_method,reference,notes,schools(name)").eq("billing_month",month).order("paid_at",{ascending:false}),
+  client.from("platform_expenses").select("id,category,label,provider,amount_due_cfa,amount_paid_cfa,due_date,paid_at,is_recurring,notes").eq("billing_month",month).order("created_at",{ascending:false})
+ ]);
+ const err=[settingsRes,schoolsRes,paymentsRes,expensesRes].find(x=>x.error)?.error;
+ if(err){$("accountingSchools").innerHTML='<tr><td colspan="5">Erreur : '+escapeHtml(err.message)+'</td></tr>';return}
+ const rate=Number(settingsRes.data?.monthly_subscription_cfa??25000),schools=schoolsRes.data||[],payments=paymentsRes.data||[],expenses=expensesRes.data||[];
+ $("accountingSubscription").value=rate;
+ const paidBySchool={};payments.forEach(p=>paidBySchool[p.school_id]=(paidBySchool[p.school_id]||0)+Number(p.amount_cfa||0));
+ let expected=0,received=0;
+ const rows=schools.map(s=>{const due=rate,paid=paidBySchool[s.id]||0,remaining=Math.max(0,due-paid);expected+=due;received+=paid;return {s,due,paid,remaining}});
+ $("accountingExpected").textContent=accountingMoney(expected);$("accountingReceived").textContent=accountingMoney(received);$("accountingOutstanding").textContent=accountingMoney(Math.max(0,expected-received));
+ const expenseDue=expenses.reduce((n,x)=>n+Number(x.amount_due_cfa||0),0),expensePaid=expenses.reduce((n,x)=>n+Number(x.amount_paid_cfa||0),0);
+ $("accountingCosts").textContent=accountingMoney(expenseDue);$("accountingCostsPaid").textContent=accountingMoney(expensePaid);$("accountingCostsDue").textContent=accountingMoney(Math.max(0,expenseDue-expensePaid));$("accountingNet").textContent=accountingMoney(expected-expenseDue);$("accountingSchoolCount").textContent=String(schools.length);
+ $("accountingSchools").innerHTML=rows.length?rows.map(({s,due,paid,remaining})=>'<tr><td>'+escapeHtml(s.name||"Établissement")+' <small>('+escapeHtml(({active:"Actif",paused:"En pause",suspended:"Suspendu",banned:"Banni"})[s.status]||s.status||"") +')</small></td><td>'+escapeHtml(s.school_code||"—")+'</td><td>'+accountingMoney(due)+'</td><td>'+accountingMoney(paid)+'</td><td>'+accountingMoney(remaining)+'</td></tr>').join(""):'<tr><td colspan="5">Aucun établissement enregistré.</td></tr>';
+ const select=$("accountingPaymentSchool"),old=select.value;select.innerHTML='<option value="">Choisir un établissement</option>'+schools.map(s=>'<option value="'+s.id+'">'+escapeHtml(s.name)+' · '+escapeHtml(s.school_code||"sans code")+'</option>').join("");if(schools.some(s=>s.id===old))select.value=old;
+ const cats=["database","hosting","domain","other"];
+ $("accountingExpenseSummary").innerHTML=cats.map(cat=>{const xs=expenses.filter(x=>x.category===cat),d=xs.reduce((n,x)=>n+Number(x.amount_due_cfa||0),0),p=xs.reduce((n,x)=>n+Number(x.amount_paid_cfa||0),0);return '<tr><td>'+accountingCategoryName(cat)+'</td><td>'+accountingMoney(d)+'</td><td>'+accountingMoney(p)+'</td><td>'+accountingMoney(Math.max(0,d-p))+'</td></tr>'}).join("");
+ $("accountingExpenseRows").innerHTML=expenses.length?expenses.map(x=>'<tr><td>'+escapeHtml(x.label)+'</td><td>'+accountingMoney(x.amount_due_cfa)+'</td><td>'+accountingMoney(x.amount_paid_cfa)+'</td><td>'+escapeHtml(x.provider||"—")+'</td></tr>').join(""):'<tr><td colspan="4">Aucune dépense enregistrée pour ce mois.</td></tr>';
+}
+$("refreshAccounting").addEventListener("click",refreshAccounting);
+$("accountingMonth").value=new Date().toISOString().slice(0,7);
+$("accountingMonth").addEventListener("change",refreshAccounting);
+$("saveAccountingSettings").addEventListener("click",async()=>{const amount=Number($("accountingSubscription").value);if(!Number.isInteger(amount)||amount<0){alert("Saisis un tarif mensuel valide en FCFA.");return}const {error}=await client.from("platform_finance_settings").upsert({id:true,monthly_subscription_cfa:amount,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:"id"});if(error){alert("Impossible d’enregistrer le tarif : "+error.message);return}await refreshAccounting();alert("Tarif mensuel enregistré.")});
+$("accountingPaymentForm").addEventListener("submit",async e=>{e.preventDefault();const msg=$("accountingPaymentMessage"),button=e.submitter;msg.textContent="Enregistrement…";const payload={school_id:$("accountingPaymentSchool").value,billing_month:accountingMonthValue(),amount_cfa:Number($("accountingPaymentAmount").value),paid_at:$("accountingPaymentDate").value,payment_method:$("accountingPaymentMethod").value||null,reference:$("accountingPaymentReference").value.trim()||null,notes:$("accountingPaymentNotes").value.trim()||null};if(!payload.school_id||!Number.isInteger(payload.amount_cfa)||payload.amount_cfa<=0){msg.textContent="Vérifie l’établissement et le montant.";return}button.disabled=true;const {error}=await client.from("platform_payments").insert(payload);button.disabled=false;if(error){msg.textContent="Erreur : "+error.message;return}e.target.reset();$("accountingPaymentDate").value=new Date().toISOString().slice(0,10);msg.textContent="Paiement enregistré.";await refreshAccounting()});
+$("accountingExpenseForm").addEventListener("submit",async e=>{e.preventDefault();const msg=$("accountingExpenseMessage"),button=e.submitter,due=Number($("accountingExpenseDue").value),paid=Number($("accountingExpensePaid").value);if(!Number.isInteger(due)||!Number.isInteger(paid)||due<0||paid<0||paid>due){msg.textContent="Le montant payé doit être compris entre 0 et le montant à payer.";return}const payload={category:$("accountingExpenseCategory").value,label:$("accountingExpenseLabel").value.trim(),provider:$("accountingExpenseProvider").value.trim()||null,billing_month:accountingMonthValue(),amount_due_cfa:due,amount_paid_cfa:paid,due_date:$("accountingExpenseDueDate").value||null,paid_at:$("accountingExpensePaidDate").value||null,is_recurring:$("accountingExpenseRecurring").value==="true",notes:$("accountingExpenseNotes").value.trim()||null};button.disabled=true;msg.textContent="Enregistrement…";const {error}=await client.from("platform_expenses").insert(payload);button.disabled=false;if(error){msg.textContent="Erreur : "+error.message;return}e.target.reset();$("accountingExpensePaid").value="0";msg.textContent="Dépense enregistrée.";await refreshAccounting()});
+$("accountingPaymentDate").value=new Date().toISOString().slice(0,10);
+
 async function logout(){if(schoolBrandingChannel){client.removeChannel(schoolBrandingChannel);schoolBrandingChannel=null}if(webmasterSupportChannel){client.removeChannel(webmasterSupportChannel);webmasterSupportChannel=null}if(webmasterNotificationChannel){client.removeChannel(webmasterNotificationChannel);webmasterNotificationChannel=null}if(memberNotificationChannel){client.removeChannel(memberNotificationChannel);memberNotificationChannel=null}await client.auth.signOut();currentUser=null;currentProfile=null;$("password").value="";show("loginView")}
 $("logoutButton").addEventListener("click",logout);$("memberLogout").addEventListener("click",logout);
 (async()=>{await loadPlatformOpeningImage();await loadSchools();const {data}=await client.auth.getSession();if(data.session)await renderSession(data.session.user)})();
