@@ -724,7 +724,7 @@ async function loadParentStudentDashboard(link){
   parentModuleCard("Devoirs","Les devoirs à faire, consignes, dates limites et travaux remis seront affichés ici.")+
   parentModuleCard("Absences et retards","Les absences, retards, motifs et justificatifs seront affichés ici.")+
   parentModuleCard("Scolarité et paiements","L’inscription et la classe sont visibles ci-dessus. Les frais, échéances et paiements nécessitent encore leur module de gestion.")+
-  parentModuleCard("Cantine","Les menus, inscriptions, repas et informations de cantine seront affichés ici.")+
+  '<div class="rolebox"><strong>Cantine — choisir le repas de mon enfant</strong><div id="parentCanteenBox" class="sub" style="margin-top:10px">Chargement des menus…</div></div>'+
   parentModuleCard("Transport scolaire","Le circuit, l’arrêt, les horaires et le suivi du transport seront affichés ici.")+
   '</div><div class="rolebox" style="margin-top:12px"><strong>Contacter l’établissement</strong><p class="sub">'+escapeHtml(school.address||"Adresse non renseignée")+' · '+escapeHtml(school.phone||"Téléphone non renseigné")+' · '+escapeHtml(school.email||"E-mail non renseigné")+'</p></div>';
 }
