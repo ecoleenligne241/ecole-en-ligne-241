@@ -234,7 +234,27 @@ body.webmaster-dashboard .drawer-photo-action{display:block;padding:2px 4px 10px
 @media(max-width:480px){.accounting-form{grid-template-columns:1fr}.accounting-form .wide{grid-column:auto}.accounting-card{padding:11px}.accounting-card strong{font-size:19px}}
 </style>
 
-</head>
+<style id="webschool-accounting-reminders-style">
+.accounting-summary{display:grid;grid-template-columns:1fr 1fr auto;gap:18px;align-items:center;padding:13px 2px;border-bottom:1px solid var(--line)}
+.accounting-summary>div{min-width:0}.accounting-summary small,.accounting-count-link span{display:block;color:var(--muted);font-size:11px;font-weight:750}
+.accounting-summary strong{display:block;font-size:clamp(21px,4vw,29px);color:var(--g);overflow-wrap:anywhere}
+.accounting-summary>div:nth-child(2) strong{color:#b83e3e}
+.accounting-count-link{border:0;background:#f3f7f4;border-radius:10px;padding:10px 13px;text-align:center;color:var(--ink)}
+.accounting-count-link strong{font-size:22px;color:var(--b)}
+.accounting-deadline{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.accounting-deadline b,.accounting-deadline span{display:block}.accounting-deadline div>span{font-size:12px;color:var(--muted)}
+.accounting-deadline-status{font-size:11px;font-weight:850;padding:6px 10px;border-radius:30px;background:#e8f5ec;color:#17633d;white-space:nowrap}
+.accounting-deadline-status.late{background:#fff0f0;color:#a52e2e}.accounting-deadline-status.soon{background:#fff6d9;color:#856300}
+.accounting-school-overview{margin:10px 0 14px;padding:12px}.accounting-school-overview h3{margin-bottom:4px}
+.accounting-modal{position:fixed;inset:0;z-index:100020;background:#10251dcc;display:grid;place-items:center;padding:14px}
+.accounting-modal.hidden{display:none!important}.accounting-modal-card{width:min(760px,100%);max-height:85dvh;overflow:auto;background:#fff;border-radius:17px;padding:17px;box-shadow:0 20px 70px #10251d55}
+.accounting-school-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.accounting-school-row>div{min-width:0}.accounting-school-row strong{display:block;font-size:13px}.accounting-school-row small{display:block;color:var(--muted);font-size:11px}
+.accounting-school-row .reminder-action{flex:none;background:#fff3cf;color:#795c00;padding:8px 11px}
+.accounting-payment-state{font-size:10px;font-weight:850}.accounting-payment-state.late{color:#b83e3e}.accounting-payment-state.paid{color:#17633d}
+.school-reminder-btn{font-size:11px;padding:7px 10px;background:#fff3cf;color:#795c00;border-radius:9px}
+@media(max-width:540px){.accounting-summary{grid-template-columns:1fr 1fr;gap:12px}.accounting-count-link{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px}.accounting-school-row{align-items:flex-start}.accounting-modal-card{padding:13px}.accounting-deadline{align-items:flex-start}}
+</style></head>
 <body>
 <div class="shell">
 <header class="top"><button id="menuToggle" class="btn secondary hidden" type="button" aria-label="Ouvrir le menu">☰</button><div class="brand"><div class="mark" aria-hidden="true">241</div><div>WEB SCHOOL 241<small id="topAccountLabel">PLATEFORME ÉDUCATIVE</small></div></div><button id="compactModeToggle" class="btn secondary hidden" type="button" aria-label="Activer ou désactiver la vue compacte" title="Vue compacte" style="padding:7px 10px;margin-left:auto">▱</button><button id="notificationBell" class="btn secondary hidden" type="button" aria-label="Notifications" style="position:relative;padding:7px 11px;margin-left:auto">♧ <span id="notificationCount" style="font-size:11px;font-weight:800">0</span></button><div id="notificationPanel" class="hidden"></div></header><div id="drawerBackdrop" class="drawer-backdrop hidden"></div><aside id="appDrawer" class="app-drawer" aria-label="Menu principal"><div class="drawer-profile" id="drawerProfile"><img id="drawerAvatar" alt="Photo de profil" class="drawer-avatar hidden"><div id="drawerAvatarFallback" class="drawer-avatar-fallback">241</div><div class="drawer-identity"><b id="drawerName">Mon espace</b><small id="drawerRole">Utilisateur</small><small id="drawerSchool"></small></div></div><label class="drawer-photo-action" for="profileAvatarInput">Changer ma photo de profil</label><input id="profileAvatarInput" type="file" accept="image/*,.heic,.heif" hidden><div id="drawerMenu"></div><button id="drawerLogout" class="btn logout" type="button">Se déconnecter</button></aside>
@@ -298,21 +318,17 @@ body.webmaster-dashboard .drawer-photo-action{display:block;padding:2px 4px 10px
  <div class="accounting-toolbar">
   <div class="field"><label for="accountingMonth">Mois à consulter</label><input id="accountingMonth" type="month"></div>
   <div class="field"><label for="accountingSubscription">Abonnement mensuel par établissement (FCFA)</label><input id="accountingSubscription" type="number" min="0" step="500" value="25000"></div>
-  <button class="btn secondary" id="saveAccountingSettings" type="button">Enregistrer le tarif</button>
+  <div class="field"><label for="accountingDueDay">Échéance chaque mois (jour)</label><input id="accountingDueDay" type="number" min="1" max="28" value="10"></div>
+  <button class="btn secondary" id="saveAccountingSettings" type="button">Enregistrer les paramètres</button>
  </div>
- <div class="accounting-grid">
-  <div class="accounting-card"><small>À gagner ce mois</small><strong id="accountingExpected">—</strong><em>Prévision abonnements</em></div>
-  <div class="accounting-card"><small>Déjà reçu</small><strong id="accountingReceived">—</strong><em>Encaissements enregistrés</em></div>
-  <div class="accounting-card"><small>Reste à recevoir</small><strong id="accountingOutstanding">—</strong><em>Montant encore dû</em></div>
-  <div class="accounting-card"><small>Dépenses du mois</small><strong id="accountingCosts">—</strong><em>Montant à payer</em></div>
+ <div class="accounting-summary">
+  <div><small>Total attendu ce mois</small><strong id="accountingExpected">—</strong></div>
+  <div><small>Solde manquant</small><strong id="accountingOutstanding">—</strong></div>
+  <button type="button" class="accounting-count-link" id="accountingSchoolCount"><strong>—</strong><span>établissements · Voir la liste</span></button>
  </div>
- <div class="accounting-grid">
-  <div class="accounting-card"><small>Dépenses déjà payées</small><strong id="accountingCostsPaid">—</strong></div>
-  <div class="accounting-card"><small>Reste des dépenses</small><strong id="accountingCostsDue">—</strong></div>
-  <div class="accounting-card"><small>Solde prévisionnel</small><strong id="accountingNet">—</strong><em>Recettes attendues moins dépenses</em></div>
-  <div class="accounting-card"><small>Établissements facturés</small><strong id="accountingSchoolCount">—</strong></div>
- </div>
- <div class="accounting-box"><h3>Situation par établissement</h3><div class="accounting-table-wrap"><table class="accounting-table"><thead><tr><th>Établissement</th><th>Identifiant</th><th>Prévu</th><th>Reçu ce mois</th><th>Reste dû</th></tr></thead><tbody id="accountingSchools"><tr><td colspan="5">Chargement…</td></tr></tbody></table></div></div>
+ <div class="accounting-deadline"><div><b>Échéance mensuelle</b><span id="accountingDeadlineLabel">Paiement attendu le 10 de chaque mois</span></div><span id="accountingDeadlineStatus" class="accounting-deadline-status">—</span></div>
+ <div class="accounting-box accounting-school-overview"><h3>Suivi des établissements</h3><p class="accounting-status">Ouvre la liste pour consulter chaque situation et envoyer une relance à ses responsables.</p><button class="btn secondary" id="openAccountingSchools" type="button">Voir les établissements</button></div>
+ <div id="accountingSchoolsModal" class="accounting-modal hidden" role="dialog" aria-modal="true" aria-labelledby="accountingModalTitle"><div class="accounting-modal-card"><div class="dashhead"><div><h3 id="accountingModalTitle">Suivi des paiements</h3><p class="sub">État des cotisations et relances administratives.</p></div><button class="btn secondary" id="closeAccountingSchools" type="button">Fermer</button></div><div id="accountingSchoolRows"></div><p id="accountingReminderStatus" class="accounting-status" role="status"></p></div></div>
  <div class="accounting-columns">
   <div class="accounting-box"><h3>Enregistrer un encaissement</h3><form id="accountingPaymentForm" class="accounting-form">
    <div class="field wide"><label for="accountingPaymentSchool">Établissement</label><select id="accountingPaymentSchool" required></select></div>
@@ -656,6 +672,7 @@ async function refreshSchools(){
  const used=storage?.usage?.[s.id]?.bytes||0,percent=quota?used/quota*100:0;const line=document.createElement("div");line.innerHTML=storageMarkup(used,quota);left.append(name,sub,line);
  const side=document.createElement("div");side.className="schoolrow-side";const tag=document.createElement("span");tag.className="tag";tag.textContent=({active:"Actif",paused:"En pause",suspended:"Suspendu",banned:"Banni"})[s.status]||s.status;side.append(tag);
  if(storageState(percent)!=="normal"){const manage=document.createElement("button");manage.type="button";manage.className="storage-manage";manage.textContent="Gérer";manage.addEventListener("click",e=>{e.stopPropagation();openSchoolProfile(s.id,true)});side.append(manage)}
+ const remind=document.createElement("button");remind.type="button";remind.className="school-reminder-btn";remind.textContent="Relancer";remind.addEventListener("click",e=>{e.stopPropagation();sendSchoolReminder(s.id,s.name)});side.append(remind);
  row.append(left,side);row.addEventListener("click",()=>openSchoolProfile(s.id));row.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openSchoolProfile(s.id)}});box.append(row);
  });
 }
@@ -728,10 +745,56 @@ $("platformOpeningShortcut").addEventListener("click",()=>{$('webmasterNav').que
 const accountingMoney=n=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:0}).format(Number(n)||0)+" FCFA";
 const accountingMonthValue=()=>{const v=$("accountingMonth")?.value;return v?v+"-01":new Date().toISOString().slice(0,7)+"-01"};
 const accountingCategoryName=v=>({database:"Base de données",hosting:"Hébergement",domain:"Nom de domaine",other:"Autre"})[v]||v;
+let accountingRowsCache=[],accountingDueDay=10;
+function accountingPaymentState(remaining,month,dueDay){
+ if(remaining<=0)return {label:"À jour",kind:"paid"};
+ const [y,m]=month.split("-").map(Number),due=new Date(y,m-1,dueDay,23,59,59),today=new Date();
+ const delta=Math.ceil((due-today)/86400000);
+ if(delta<0)return {label:"En retard",kind:"late"};
+ if(delta<=3)return {label:"Échéance proche",kind:"soon"};
+ return {label:"À payer avant le "+dueDay,kind:""};
+}
+function renderAccountingSchoolRows(){
+ const box=$("accountingSchoolRows");if(!box)return;
+ box.innerHTML=accountingRowsCache.length?accountingRowsCache.map(r=>{const state=accountingPaymentState(r.remaining,accountingMonthValue().slice(0,7),accountingDueDay);return '<div class="accounting-school-row"><div><strong>'+escapeHtml(r.s.name||"Établissement")+'</strong><small>'+escapeHtml(r.s.school_code||"Sans identifiant")+' · '+accountingMoney(r.remaining)+' restant · <span class="accounting-payment-state '+state.kind+'">'+state.label+'</span></small></div><button type="button" class="btn reminder-action" data-remind-school="'+r.s.id+'">Relancer</button></div>'}).join(""):'<p class="empty">Aucun établissement enregistré.</p>';
+ box.querySelectorAll("[data-remind-school]").forEach(b=>b.addEventListener("click",()=>{const r=accountingRowsCache.find(x=>x.s.id===b.dataset.remindSchool);if(r)sendSchoolReminder(r.s.id,r.s.name,r.remaining)}));
+}
+async function sendSchoolReminder(schoolId,schoolName,knownRemaining){
+ const status=$("accountingReminderStatus");if(status)status.textContent="Préparation de la relance…";
+ try{
+  const month=accountingMonthValue(),[settingsRes,paymentsRes,profilesRes,staffRes]=await Promise.all([
+   client.from("platform_finance_settings").select("monthly_subscription_cfa,payment_due_day").eq("id",true).maybeSingle(),
+   client.from("platform_payments").select("amount_cfa").eq("school_id",schoolId).eq("billing_month",month),
+   client.from("profiles").select("user_id,display_name,first_name,last_name,role").eq("school_id",schoolId),
+   client.from("staff_assignments").select("user_id,position_code,position_title").eq("school_id",schoolId).eq("is_active",true)
+  ]);
+  const err=[settingsRes,paymentsRes,profilesRes,staffRes].find(x=>x.error)?.error;if(err)throw err;
+  const due=Number(settingsRes.data?.monthly_subscription_cfa??25000),paid=(paymentsRes.data||[]).reduce((n,p)=>n+Number(p.amount_cfa||0),0),remaining=Math.max(0,due-paid),dueDay=Number(settingsRes.data?.payment_due_day||10);
+  if(remaining<=0){if(status)status.textContent="Cet établissement est à jour pour cette période. Aucune relance envoyée.";else alert("Cet établissement est à jour pour cette période.");return}
+  const profileMap=new Map((profilesRes.data||[]).map(p=>[p.user_id,p]));
+  const candidates=[];
+  (profilesRes.data||[]).forEach(p=>{if(["school_founder","school_director"].includes(p.role))candidates.push({id:p.user_id,role:p.role,title:p.role==="school_founder"?"Fondateur":"Directeur"})});
+  (staffRes.data||[]).forEach(a=>{const p=profileMap.get(a.user_id),label=((a.position_title||"")+" "+(a.position_code||"")).toLocaleLowerCase("fr");if(p&&/(secr[ée]tair|tr[ée]sor|coordinat)/i.test(label))candidates.push({id:a.user_id,role:p.role,title:a.position_title||a.position_code||"Responsable administratif"})});
+  const priority=t=>/fondateur/i.test(t)?0:/directeur/i.test(t)?1:/secr[ée]tair/i.test(t)?2:/tr[ée]sor/i.test(t)?3:4;
+  const unique=[...new Map(candidates.map(x=>[x.id,x])).values()].sort((a,b)=>priority(a.title)-priority(b.title));
+  if(!unique.length){const msg="Aucun compte fondateur, directeur, secrétaire, trésorier ou coordinateur n’est encore associé à cet établissement. La relance n’a pas été envoyée.";if(status)status.textContent=msg;else alert(msg);return}
+  const monthLabel=new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1).toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  const message="Madame, Monsieur,\n\nNous nous permettons de vous adresser ce rappel courtois concernant l’abonnement Web School 241 de "+monthLabel+". À ce jour, sauf erreur ou paiement en cours de traitement, le montant restant dû est de "+accountingMoney(remaining)+".\n\nL’échéance mensuelle est fixée au "+dueDay+" de chaque mois. Nous vous serions reconnaissants de bien vouloir procéder au règlement dès que possible ou de nous informer si le paiement a déjà été effectué.\n\nNous vous remercions pour votre confiance et votre collaboration.\n\nCordialement,\nL’administration de Web School 241";
+  const payload=unique.map(u=>({user_id:u.id,school_id:schoolId,notification_type:"billing_reminder",title:"Rappel courtois – abonnement Web School 241",message}));
+  const {error:insertError}=await client.from("notifications").insert(payload);if(insertError)throw insertError;
+  const msg="Relance envoyée à "+unique.length+" responsable(s) : "+unique.map(x=>x.title).join(", ")+".";
+  if(status)status.textContent=msg;else alert(msg);
+ }catch(err){const msg="Échec de l’envoi de la relance : "+(err.message||err);if(status)status.textContent=msg;else alert(msg)}
+}
+async function openAccountingSchools(){await refreshAccounting();$("accountingSchoolsModal")?.classList.remove("hidden");renderAccountingSchoolRows()}
+$("accountingSchoolCount")?.addEventListener("click",openAccountingSchools);
+$("openAccountingSchools")?.addEventListener("click",openAccountingSchools);
+$("closeAccountingSchools")?.addEventListener("click",()=>$("accountingSchoolsModal")?.classList.add("hidden"));
+$("accountingSchoolsModal")?.addEventListener("click",e=>{if(e.target.id==="accountingSchoolsModal")e.currentTarget.classList.add("hidden")});
 async function refreshAccounting(){
  const month=accountingMonthValue(),start=month,parts=month.split("-").map(Number),end=new Date(Date.UTC(parts[0],parts[1],1)).toISOString().slice(0,10);
  const [settingsRes,schoolsRes,paymentsRes,expensesRes]=await Promise.all([
-  client.from("platform_finance_settings").select("monthly_subscription_cfa").eq("id",true).maybeSingle(),
+  client.from("platform_finance_settings").select("monthly_subscription_cfa,payment_due_day").eq("id",true).maybeSingle(),
   client.from("schools").select("id,name,school_code,status").is("deleted_at",null).order("name"),
   client.from("platform_payments").select("id,school_id,billing_month,amount_cfa,paid_at,payment_method,reference,notes,schools(name)").or("billing_month.eq."+month+",and(paid_at.gte."+start+",paid_at.lt."+end+")").order("paid_at",{ascending:false}),
   client.from("platform_expenses").select("id,category,label,provider,amount_due_cfa,amount_paid_cfa,due_date,paid_at,is_recurring,notes").eq("billing_month",month).order("created_at",{ascending:false})
@@ -739,14 +802,22 @@ async function refreshAccounting(){
  const err=[settingsRes,schoolsRes,paymentsRes,expensesRes].find(x=>x.error)?.error;
  if(err){$("accountingSchools").innerHTML='<tr><td colspan="5">Erreur : '+escapeHtml(err.message)+'</td></tr>';return}
  const rate=Number(settingsRes.data?.monthly_subscription_cfa??25000),schools=schoolsRes.data||[],payments=paymentsRes.data||[],expenses=expensesRes.data||[];
- $("accountingSubscription").value=rate;
- const paidBySchool={},cashBySchool={};payments.forEach(p=>{const amount=Number(p.amount_cfa||0);if(p.billing_month===month)paidBySchool[p.school_id]=(paidBySchool[p.school_id]||0)+amount;if(p.paid_at>=start&&p.paid_at<end)cashBySchool[p.school_id]=(cashBySchool[p.school_id]||0)+amount});
- let expected=0,received=0;
- const rows=schools.map(s=>{const due=rate,paid=paidBySchool[s.id]||0,cash=cashBySchool[s.id]||0,remaining=Math.max(0,due-paid);expected+=due;received+=cash;return {s,due,paid,cash,remaining}});
- $("accountingExpected").textContent=accountingMoney(expected);$("accountingReceived").textContent=accountingMoney(received);$("accountingOutstanding").textContent=accountingMoney(rows.reduce((n,r)=>n+r.remaining,0));
+ $("accountingSubscription").value=rate;accountingDueDay=Number(settingsRes.data?.payment_due_day||10);$("accountingDueDay").value=accountingDueDay;
+ const paidBySchool={};payments.forEach(p=>{if(p.billing_month===month)paidBySchool[p.school_id]=(paidBySchool[p.school_id]||0)+Number(p.amount_cfa||0)});
+ let expected=0;
+ const rows=schools.map(s=>{const due=rate,paid=paidBySchool[s.id]||0,remaining=Math.max(0,due-paid);expected+=due;return {s,due,paid,remaining}});
+ accountingRowsCache=rows;
+ const missing=rows.reduce((n,r)=>n+r.remaining,0);
+ $("accountingExpected").textContent=accountingMoney(expected);$("accountingOutstanding").textContent=accountingMoney(missing);
+ $("accountingSchoolCount").innerHTML='<strong>'+schools.length+'</strong><span>établissements · Voir la liste</span>';
+ $("accountingDeadlineLabel").textContent="Paiement attendu le "+accountingDueDay+" de chaque mois";
+ const lateCount=rows.filter(r=>accountingPaymentState(r.remaining,month.slice(0,7),accountingDueDay).kind==="late").length;
+ const allPaid=rows.length>0&&missing===0,deadline=$("accountingDeadlineStatus");
+ deadline.textContent=allPaid?"Tous les paiements sont à jour":lateCount?lateCount+" établissement(s) en retard":"Suivi des échéances";
+ deadline.className="accounting-deadline-status"+(lateCount?" late":allPaid?"":" soon");
+ renderAccountingSchoolRows();
  const expenseDue=expenses.reduce((n,x)=>n+Number(x.amount_due_cfa||0),0),expensePaid=expenses.reduce((n,x)=>n+Number(x.amount_paid_cfa||0),0);
- $("accountingCosts").textContent=accountingMoney(expenseDue);$("accountingCostsPaid").textContent=accountingMoney(expensePaid);$("accountingCostsDue").textContent=accountingMoney(Math.max(0,expenseDue-expensePaid));$("accountingNet").textContent=accountingMoney(expected-expenseDue);$("accountingSchoolCount").textContent=String(schools.length);
- $("accountingSchools").innerHTML=rows.length?rows.map(({s,due,paid,cash,remaining})=>'<tr><td>'+escapeHtml(s.name||"Établissement")+' <small>('+escapeHtml(({active:"Actif",paused:"En pause",suspended:"Suspendu",banned:"Banni"})[s.status]||s.status||"") +')</small></td><td>'+escapeHtml(s.school_code||"—")+'</td><td>'+accountingMoney(due)+'</td><td>'+accountingMoney(cash)+'</td><td>'+accountingMoney(remaining)+'</td></tr>').join(""):'<tr><td colspan="5">Aucun établissement enregistré.</td></tr>';
+ $("accountingCosts").textContent=accountingMoney(expenseDue);$("accountingCostsPaid").textContent=accountingMoney(expensePaid);$("accountingCostsDue").textContent=accountingMoney(Math.max(0,expenseDue-expensePaid));$("accountingNet").textContent=accountingMoney(expected-expenseDue);
  const select=$("accountingPaymentSchool"),old=select.value;select.innerHTML='<option value="">Choisir un établissement</option>'+schools.map(s=>'<option value="'+s.id+'">'+escapeHtml(s.name)+' · '+escapeHtml(s.school_code||"sans code")+'</option>').join("");if(schools.some(s=>s.id===old))select.value=old;
  const cats=["database","hosting","domain","other"];
  $("accountingExpenseSummary").innerHTML=cats.map(cat=>{const xs=expenses.filter(x=>x.category===cat),d=xs.reduce((n,x)=>n+Number(x.amount_due_cfa||0),0),p=xs.reduce((n,x)=>n+Number(x.amount_paid_cfa||0),0);return '<tr><td>'+accountingCategoryName(cat)+'</td><td>'+accountingMoney(d)+'</td><td>'+accountingMoney(p)+'</td><td>'+accountingMoney(Math.max(0,d-p))+'</td></tr>'}).join("");
@@ -755,7 +826,7 @@ async function refreshAccounting(){
 $("refreshAccounting").addEventListener("click",refreshAccounting);
 $("accountingMonth").value=new Date().toISOString().slice(0,7);
 $("accountingMonth").addEventListener("change",refreshAccounting);
-$("saveAccountingSettings").addEventListener("click",async()=>{const amount=Number($("accountingSubscription").value);if(!Number.isInteger(amount)||amount<0){alert("Saisis un tarif mensuel valide en FCFA.");return}const {error}=await client.from("platform_finance_settings").upsert({id:true,monthly_subscription_cfa:amount,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:"id"});if(error){alert("Impossible d’enregistrer le tarif : "+error.message);return}await refreshAccounting();alert("Tarif mensuel enregistré.")});
+$("saveAccountingSettings").addEventListener("click",async()=>{const amount=Number($("accountingSubscription").value);if(!Number.isInteger(amount)||amount<0){alert("Saisis un tarif mensuel valide en FCFA.");return}const dueDay=Number($("accountingDueDay").value);if(!Number.isInteger(dueDay)||dueDay<1||dueDay>28){alert("Choisis un jour d’échéance entre 1 et 28.");return}const {error}=await client.from("platform_finance_settings").upsert({id:true,monthly_subscription_cfa:amount,payment_due_day:dueDay,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:"id"});if(error){alert("Impossible d’enregistrer le tarif : "+error.message);return}await refreshAccounting();alert("Tarif mensuel enregistré.")});
 $("accountingPaymentForm").addEventListener("submit",async e=>{e.preventDefault();const msg=$("accountingPaymentMessage"),button=e.submitter;msg.textContent="Enregistrement…";const payload={school_id:$("accountingPaymentSchool").value,billing_month:accountingMonthValue(),amount_cfa:Number($("accountingPaymentAmount").value),paid_at:$("accountingPaymentDate").value,payment_method:$("accountingPaymentMethod").value||null,reference:$("accountingPaymentReference").value.trim()||null,notes:$("accountingPaymentNotes").value.trim()||null};if(!payload.school_id||!Number.isInteger(payload.amount_cfa)||payload.amount_cfa<=0){msg.textContent="Vérifie l’établissement et le montant.";return}button.disabled=true;const {error}=await client.from("platform_payments").insert(payload);button.disabled=false;if(error){msg.textContent="Erreur : "+error.message;return}e.target.reset();$("accountingPaymentDate").value=new Date().toISOString().slice(0,10);msg.textContent="Paiement enregistré.";await refreshAccounting()});
 $("accountingExpenseForm").addEventListener("submit",async e=>{e.preventDefault();const msg=$("accountingExpenseMessage"),button=e.submitter,due=Number($("accountingExpenseDue").value),paid=Number($("accountingExpensePaid").value);if(!Number.isInteger(due)||!Number.isInteger(paid)||due<0||paid<0||paid>due){msg.textContent="Le montant payé doit être compris entre 0 et le montant à payer.";return}const payload={category:$("accountingExpenseCategory").value,label:$("accountingExpenseLabel").value.trim(),provider:$("accountingExpenseProvider").value.trim()||null,billing_month:accountingMonthValue(),amount_due_cfa:due,amount_paid_cfa:paid,due_date:$("accountingExpenseDueDate").value||null,paid_at:$("accountingExpensePaidDate").value||null,is_recurring:$("accountingExpenseRecurring").value==="true",notes:$("accountingExpenseNotes").value.trim()||null};button.disabled=true;msg.textContent="Enregistrement…";const {error}=await client.from("platform_expenses").insert(payload);button.disabled=false;if(error){msg.textContent="Erreur : "+error.message;return}e.target.reset();$("accountingExpensePaid").value="0";msg.textContent="Dépense enregistrée.";await refreshAccounting()});
 $("accountingPaymentDate").value=new Date().toISOString().slice(0,10);
