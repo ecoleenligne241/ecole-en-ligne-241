@@ -65,6 +65,34 @@ select, option {
 }
 </style>
 
+
+<style id="webschool-native-app-touch-lock">
+/* Aspect et gestes d'une application : aucun texte de l'interface ne se sélectionne */
+html, body, body * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+/* Autoriser uniquement la sélection dans les véritables zones de saisie */
+input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+textarea,
+[contenteditable="true"],
+[contenteditable=""],
+[role="textbox"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+  -webkit-user-drag: auto !important;
+}
+/* Pas de sélection de texte dans les éléments non éditables, même dynamiques */
+body, body * { -webkit-user-modify: read-only !important; }
+input, textarea, [contenteditable="true"], [contenteditable=""], [role="textbox"] {
+  -webkit-user-modify: read-write !important;
+}
+</style>
+
 </head>
 <body>
 <div class="shell">
@@ -216,5 +244,36 @@ async function logout(){await client.auth.signOut();currentUser=null;currentProf
 $("logoutButton").addEventListener("click",logout);$("memberLogout").addEventListener("click",logout);
 (async()=>{await loadSchools();const {data}=await client.auth.getSession();if(data.session)await renderSession(data.session.user)})();
 </script>
+
+<script id="webschool-selection-guard">
+(function () {
+  const editable = (node) => {
+    if (!node || !node.closest) return false;
+    return !!node.closest('input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, [contenteditable="true"], [contenteditable=""], [role="textbox"]');
+  };
+  document.addEventListener('selectstart', function (event) {
+    if (!editable(event.target)) event.preventDefault();
+  }, true);
+  document.addEventListener('contextmenu', function (event) {
+    if (!editable(event.target)) event.preventDefault();
+  }, true);
+  document.addEventListener('dragstart', function (event) {
+    if (!editable(event.target)) event.preventDefault();
+  }, true);
+  document.addEventListener('selectionchange', function () {
+    const active = document.activeElement;
+    if (editable(active)) return;
+    const selection = window.getSelection && window.getSelection();
+    if (selection && selection.rangeCount) selection.removeAllRanges();
+  }, true);
+  document.addEventListener('copy', function (event) {
+    if (!editable(event.target)) event.preventDefault();
+  }, true);
+  document.addEventListener('cut', function (event) {
+    if (!editable(event.target)) event.preventDefault();
+  }, true);
+})();
+</script>
+
 </body>
 </html>
