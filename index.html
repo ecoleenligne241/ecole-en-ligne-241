@@ -461,13 +461,16 @@ function setupQuickNav(view){
  if(!wm&&["school_founder","school_director","school_staff","teacher"].includes(role)&&!nav.querySelector('[data-page="students"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="students">Élèves & classes</button>');
  if(!wm&&(role==="school_founder"||role==="school_director")&&!nav.querySelector('[data-page="branding"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="branding">Photo de l’établissement</button>');
  if(!wm&&role==="teacher"&&!nav.querySelector('[data-page="parent-password"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="parent-password">Mot de passe d’un parent</button>');
- const items=wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),$("parentJspPanel")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),$("parentJspPanel")];
+ const jspPanel=$("parentJspPanel");
+ /* Sécuriser la position du panneau : il doit être enfant direct de main, jamais enfermé dans une vue masquée. */
+ const mainRoot=document.querySelector("main");
+ if(jspPanel&&mainRoot&&jspPanel.parentElement!==mainRoot)mainRoot.insertBefore(jspPanel,$("studentWorkspace")||null);
+ const items=wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel];
  const set=page=>{
   nav.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
   items.forEach(n=>{if(!n)return;let p=n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");n.classList.toggle("hidden",p!==page)});
   /* Le panneau JSP est un panneau partagé placé directement dans main : le gérer explicitement évite qu'un parent de navigation le laisse masqué. */
-  const jspPanel=$("parentJspPanel");
-  if(jspPanel){jspPanel.classList.toggle("hidden",page!=="jsp");if(page==="jsp"){jspPanel.style.display="block";jspPanel.style.visibility="visible";}}
+  if(jspPanel){if(page==="jsp"){jspPanel.classList.remove("hidden");jspPanel.style.setProperty("display","block","important");jspPanel.style.setProperty("visibility","visible","important");jspPanel.style.setProperty("opacity","1","important");}else{jspPanel.classList.add("hidden");jspPanel.style.removeProperty("display");jspPanel.style.removeProperty("visibility");jspPanel.style.removeProperty("opacity");}}
   closeDrawer();
   if(role==="parent"&&page!=="parent-school"){document.documentElement.style.setProperty("--g","#14764b");document.documentElement.style.setProperty("--gd","#0d5637");document.documentElement.style.setProperty("--y","#f3c623")}
   if(wm&&page==="accounting")refreshAccounting();
