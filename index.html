@@ -673,55 +673,55 @@ if(r[0].error)console.warn("Comptage élèves:",r[0].error.message);if(r[1].erro
 $("studentSearch").value="";studentSearchTerm="";studentOffset=0;$("studentListPanel").classList.add("hidden");$("classesListPanel").classList.add("hidden");$("studentDetailPanel").classList.add("hidden")}
 let webmasterGlobalStatsCache=null;
 async function refreshWebmasterGlobalStats(){
- const box=$("globalSchoolStatsRows");if(!box||currentProfile?.role!=="webmaster_admin")return;$("webmasterGlobalStats").classList.remove("hidden");
- box.innerHTML='<div class="empty">Calcul des effectifs et de leur évolution…</div>';
- const year=currentAcademicYear(),today=localDateISO();
- const [schoolsRes,classesRes,enrollmentsRes,storage,historyRes,profilesRes,staffRes]=await Promise.all([
-  client.from("schools").select("id,name,status").is("deleted_at",null).order("name"),
-  client.from("classrooms").select("id,school_id,name,grade_level"),
-  client.from("student_enrollments").select("school_id,student_id,classroom_id").eq("status","active").eq("academic_year",year),
-  loadStorageUsage(),
-  client.from("platform_capacity_snapshots").select("school_id,snapshot_date,class_count,student_count,storage_bytes,storage_measured").lt("snapshot_date",today).order("snapshot_date",{ascending:false}).limit(1000),
-  client.from("profiles").select("user_id,school_id,role").not("school_id","is",null),
-  client.from("staff_assignments").select("user_id,school_id,position_title,position_code").eq("is_active",true).is("ended_at",null)
+ const box=$("globalSchoolStatsRows");
+ if(!box||currentProfile?.role!=="webmaster_admin")return;
+ $("webmasterGlobalStats").classList.remove("hidden");
+ box.innerHTML='<div class="empty">Calcul des totaux de la plateforme…</div>';
+ const year=currentAcademicYear();
+ const [totalsRes,storage]=await Promise.all([
+  client.rpc("webmaster_platform_totals",{p_academic_year:year}),
+  loadStorageUsage()
  ]);
- const err=schoolsRes.error||classesRes.error||enrollmentsRes.error||historyRes.error||profilesRes.error||staffRes.error;
- if(err){box.innerHTML='<div class="empty">Statistiques indisponibles : '+escapeHtml(err.message)+'</div>';return}
- const schools=schoolsRes.data||[],classes=classesRes.data||[],enrollments=enrollmentsRes.data||[];
- const bySchool={};schools.forEach(x=>bySchool[x.id]={school:x,classes:0,students:new Set(),classCounts:{}});
- classes.forEach(c=>{if(bySchool[c.school_id])bySchool[c.school_id].classes++});
- enrollments.forEach(e=>{const x=bySchool[e.school_id];if(x){x.students.add(e.student_id);if(e.classroom_id)x.classCounts[e.classroom_id]=(x.classCounts[e.classroom_id]||0)+1}});
- const rows=Object.values(bySchool),totalClasses=rows.reduce((n,x)=>n+x.classes,0),totalStudents=new Set(enrollments.map(e=>e.student_id)).size;
- const profileRows=(profilesRes.data||[]).filter(p=>bySchool[p.school_id]);
- const assignmentRows=(staffRes.data||[]).filter(a=>bySchool[a.school_id]);
- const roleLabels={school_founder:"Fondateurs",school_director:"Directeurs",teacher:"Enseignants",parent:"Parents",school_staff:"Personnel administratif"};
- const roleCounts={};profileRows.forEach(p=>{const key=p.role;roleCounts[key]=(roleCounts[key]||new Set());roleCounts[key].add(p.user_id)});
- const customCounts={};assignmentRows.forEach(a=>{const label=(a.position_title||a.position_code||"Fonction non précisée").trim();if(!customCounts[label])customCounts[label]=new Set();customCounts[label].add(a.school_id+":"+a.user_id)});
- const roleCards=[];
- ["school_founder","school_director","teacher","school_staff","parent"].forEach(key=>roleCards.push({label:roleLabels[key],count:roleCounts[key]?.size||0}));
- Object.entries(customCounts).sort((a,b)=>a[0].localeCompare(b[0],"fr")).forEach(([label,ids])=>roleCards.push({label,count:ids.size,custom:true}));
- $("webmasterRoleTotals").innerHTML=roleCards.map(x=>'<div class="metric"><span>'+escapeHtml(x.label)+(x.custom?' · postes attribués':'')+'</span><strong>'+x.count+'</strong></div>').join("");
- $("webmasterRoleBySchool").innerHTML=rows.map(x=>{
-  const people=profileRows.filter(p=>p.school_id===x.school.id),assignments=assignmentRows.filter(a=>a.school_id===x.school.id);
-  const founders=people.filter(p=>p.role==="school_founder").length,directors=people.filter(p=>p.role==="school_director").length;
-  const positions={};assignments.forEach(a=>{const label=(a.position_title||a.position_code||"Fonction non précisée").trim();positions[label]=(positions[label]||0)+1});
-  const summary=['Fondateurs : '+founders,'Directeurs : '+directors,'Personnel administratif : '+people.filter(p=>p.role==="school_staff").length,'Enseignants : '+people.filter(p=>p.role==="teacher").length,'Parents : '+people.filter(p=>p.role==="parent").length,...Object.entries(positions).sort((a,b)=>a[0].localeCompare(b[0],"fr")).map(([label,n])=>label+' : '+n)];
-  return '<div class="detailitem" style="margin:8px 0"><strong>'+escapeHtml(x.school.name)+'</strong><div class="sub">'+summary.map(escapeHtml).join(' · ')+'</div></div>';
- }).join("");
-
- $("globalSchoolCount").textContent=String(schools.length);$("globalClassCount").textContent=String(totalClasses);$("globalStudentCount").textContent=String(totalStudents);$("studentsTotal").textContent=String(totalStudents);$("classesTotal").textContent=String(totalClasses);
- const usage=storage?.usage||{},storageMeasured=!!storage?.usage,totalBytes=Object.values(usage).reduce((n,x)=>n+(Number(x?.bytes)||0),0),bytesPerStudent=totalStudents&&storageMeasured?totalBytes/totalStudents:0;
- const previous={};(historyRes.data||[]).forEach(h=>{if(!previous[h.school_id])previous[h.school_id]=h});
- const snapshots=rows.map(x=>({school_id:x.school.id,snapshot_date:today,class_count:x.classes,student_count:x.students.size,storage_bytes:storageMeasured?Number(usage[x.school.id]?.bytes||0):0,storage_measured:storageMeasured}));
- const {error:snapshotError}=await client.from("platform_capacity_snapshots").upsert(snapshots,{onConflict:"school_id,snapshot_date"});
- if(snapshotError)console.warn("Historique des capacités non enregistré :",snapshotError.message);
- webmasterGlobalStatsCache={schools,rows,totalClasses,totalStudents,totalBytes,bytesPerStudent,storage};
+ if(totalsRes.error){
+  box.innerHTML='<div class="empty">Totaux indisponibles : '+escapeHtml(totalsRes.error.message)+'</div>';
+  return;
+ }
+ const totals=totalsRes.data?.[0]||{};
+ const schools=Number(totals.establishment_count||0);
+ const totalClasses=Number(totals.classroom_count||0);
+ const totalStudents=Number(totals.student_count||0);
+ $("globalSchoolCount").textContent=String(schools);
+ $("globalClassCount").textContent=String(totalClasses);
+ $("globalStudentCount").textContent=String(totalStudents);
+ $("studentsTotal").textContent=String(totalStudents);
+ $("classesTotal").textContent=String(totalClasses);
+ const usage=storage?.usage||{};
+ const storageMeasured=!!storage?.usage;
+ const totalBytes=Object.values(usage).reduce((n,x)=>n+(Number(x?.bytes)||0),0);
+ const bytesPerStudent=totalStudents&&storageMeasured?totalBytes/totalStudents:0;
  const mb=n=>n>=1073741824?(n/1073741824).toFixed(2)+" Go":(n/1048576).toFixed(1)+" Mo";
- const project=()=>{const target=Math.max(0,Number($("globalStudentTarget")?.value)||0),needed=bytesPerStudent*target;$("globalStorageProjection").textContent=(storageMeasured?"Stockage observé : "+mb(totalBytes)+". Moyenne observée : "+mb(bytesPerStudent)+" par élève. Pour ":"Mesure du stockage indisponible actuellement. Pour ")+target.toLocaleString("fr-FR")+" élèves, prévoir environ "+(storageMeasured?mb(needed):"une mesure de stockage avant projection")+" (projection indicative)."};
+ const target=()=>Math.max(0,Number($("globalStudentTarget")?.value)||0);
+ const project=()=>{
+  const count=target(),needed=bytesPerStudent*count;
+  $("globalStorageProjection").textContent=(storageMeasured?"Stockage observé global : "+mb(totalBytes)+". Moyenne indicative : "+mb(bytesPerStudent)+" par élève. Pour ":"Mesure du stockage indisponible actuellement. Pour ")+count.toLocaleString("fr-FR")+" élèves, prévoir environ "+(storageMeasured?mb(needed):"une mesure de stockage avant projection")+" (projection indicative).";
+ };
  project();
- box.innerHTML='<div class="detailitem" style="margin:8px 0"><strong>Vue globale de tous les établissements</strong><div class="sub">'+schools.length+' établissement(s) · '+totalClasses+' salle(s) de classe au total · '+totalStudents+' élève(s) actif(s) au total pour '+escapeHtml(year)+' · Stockage global : '+(storageMeasured?mb(totalBytes):"non mesuré")+'.</div></div>';const roleBySchool=$("webmasterRoleBySchool");if(roleBySchool)roleBySchool.classList.add("hidden");const searchBar=$("studentSearch")?.closest(".searchbar");if(searchBar)searchBar.classList.add("hidden");const searchHeading=searchBar?.previousElementSibling;if(searchHeading)searchHeading.classList.add("hidden");$("studentSearch")?.setAttribute("disabled","disabled");$("searchStudentButton")?.setAttribute("disabled","disabled");$("studentsMetric")?.setAttribute("disabled","disabled");$("classesMetric")?.setAttribute("disabled","disabled");$("studentListPanel")?.classList.add("hidden");$("classesListPanel")?.classList.add("hidden");$("studentDetailPanel")?.classList.add("hidden");
+ webmasterGlobalStatsCache={totalBytes,bytesPerStudent,storage};
+ $("webmasterRoleTotals")?.classList.add("hidden");
+ $("webmasterRoleBySchool")?.classList.add("hidden");
+ box.innerHTML='<div class="detailitem" style="margin:8px 0"><strong>Totaux de tous les établissements</strong><div class="sub">'+schools+' établissement(s) · '+totalClasses+' salle(s) de classe · '+totalStudents+' élève(s) actif(s) en '+escapeHtml(year)+'.</div><div class="sub">Aucun nom, aucune photo, aucun numéro de salle ni effectif par classe n’est affiché dans cet espace Webmaster.</div></div>';
+ const searchBar=$("studentSearch")?.closest(".searchbar");
+ if(searchBar)searchBar.classList.add("hidden");
+ const searchHeading=searchBar?.previousElementSibling;
+ if(searchHeading)searchHeading.classList.add("hidden");
+ $("studentSearch")?.setAttribute("disabled","disabled");
+ $("searchStudentButton")?.setAttribute("disabled","disabled");
+ $("studentsMetric")?.setAttribute("disabled","disabled");
+ $("classesMetric")?.setAttribute("disabled","disabled");
+ $("studentListPanel")?.classList.add("hidden");
+ $("classesListPanel")?.classList.add("hidden");
+ $("studentDetailPanel")?.classList.add("hidden");
 }
-
 $("refreshGlobalStats")?.addEventListener("click",refreshWebmasterGlobalStats);
 $("globalStudentTarget")?.addEventListener("input",()=>{if(webmasterGlobalStatsCache){const c=webmasterGlobalStatsCache,target=Math.max(0,Number($("globalStudentTarget").value)||0),mb=n=>n>=1073741824?(n/1073741824).toFixed(2)+" Go":(n/1048576).toFixed(1)+" Mo";$("globalStorageProjection").textContent="Stockage observé : "+mb(c.totalBytes)+". Moyenne : "+mb(c.bytesPerStudent)+" par élève. Pour "+target.toLocaleString("fr-FR")+" élèves, prévoir environ "+mb(c.bytesPerStudent*target)+" de stockage (projection indicative)."}});
 function localDateISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
