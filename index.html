@@ -272,7 +272,7 @@ $("drawerBackdrop").addEventListener("click",closeDrawer);
 $("drawerLogout").addEventListener("click",()=>logout());
 async function decodeImageForCompression(file){
 let source=file,bitmap=null,objectUrl=null;
-const name=(file.name||"").toLowerCase(),isHeic=/\\.(heic|heif)$/.test(name)||/image\\/(heic|heif)/i.test(file.type||"");
+const name=(file.name||"").toLowerCase(),isHeic=/\.(heic|heif)$/.test(name)||/image\/(heic|heif)/i.test(file.type||"");
 if(isHeic&&typeof window.heic2any==="function"){try{const converted=await window.heic2any({blob:file,toType:"image/png",quality:.92});source=Array.isArray(converted)?converted[0]:converted}catch(err){console.warn("Conversion HEIC impossible :",err)}}
 try{if(typeof createImageBitmap==="function"){bitmap=await createImageBitmap(source);return {image:bitmap,width:bitmap.width,height:bitmap.height,close:()=>bitmap.close?.()}}}catch(err){console.warn("Décodage rapide indisponible, essai du lecteur d’image :",err)}
 try{objectUrl=URL.createObjectURL(source);const image=new Image();image.decoding="async";image.src=objectUrl;if(typeof image.decode==="function")await image.decode();else await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error("Le navigateur ne reconnaît pas le format de cette image."))});if(!image.naturalWidth||!image.naturalHeight)throw new Error("L’image ne contient pas de dimensions lisibles.");return {image,width:image.naturalWidth,height:image.naturalHeight,close:()=>URL.revokeObjectURL(objectUrl)}}catch(err){if(objectUrl)URL.revokeObjectURL(objectUrl);throw new Error("Impossible de décoder cette image. Essaie de l’enregistrer en JPG, PNG ou WebP puis réessaie.")}}
