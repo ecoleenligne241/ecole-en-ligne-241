@@ -1013,7 +1013,7 @@ function wsCloseRoute(){
 }
 async function openSchoolRoute(latitude,longitude){
  const lat=Number(latitude),lon=Number(longitude);if(!Number.isFinite(lat)||!Number.isFinite(lon)){alert("La destination ne possède pas de coordonnées GPS valides.");return}
- wsRouteDestination={latitude:lat,longitude:lon};wsRouteLastRequest=0;wsRouteLine=null;
+ wsRouteDestination={latitude:lat,longitude:lon};wsRouteLastRequest=0;if(wsRouteLine&&wsRouteMap)wsRouteMap.removeLayer(wsRouteLine);wsRouteLine=null;
  const panel=wsEnsureRoutePanel();panel.classList.remove("hidden");
  const status=panel.querySelector("#wsRouteStatus"),distance=panel.querySelector("#wsRouteDistance");
  status.textContent="Chargement de la carte intégrée…";distance.textContent="En attente de votre position…";
