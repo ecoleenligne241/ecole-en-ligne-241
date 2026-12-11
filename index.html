@@ -800,7 +800,7 @@ async function refreshAccounting(){
   client.from("platform_expenses").select("id,category,label,provider,amount_due_cfa,amount_paid_cfa,due_date,paid_at,is_recurring,notes").eq("billing_month",month).order("created_at",{ascending:false})
  ]);
  const err=[settingsRes,schoolsRes,paymentsRes,expensesRes].find(x=>x.error)?.error;
- if(err){$("accountingSchools").innerHTML='<tr><td colspan="5">Erreur : '+escapeHtml(err.message)+'</td></tr>';return}
+ if(err){$("accountingSchoolRows").innerHTML='<p class="error show">Erreur de chargement : '+escapeHtml(err.message)+'</p>';return}
  const rate=Number(settingsRes.data?.monthly_subscription_cfa??25000),schools=schoolsRes.data||[],payments=paymentsRes.data||[],expenses=expensesRes.data||[];
  $("accountingSubscription").value=rate;accountingDueDay=Number(settingsRes.data?.payment_due_day||10);$("accountingDueDay").value=accountingDueDay;
  const paidBySchool={};payments.forEach(p=>{if(p.billing_month===month)paidBySchool[p.school_id]=(paidBySchool[p.school_id]||0)+Number(p.amount_cfa||0)});
