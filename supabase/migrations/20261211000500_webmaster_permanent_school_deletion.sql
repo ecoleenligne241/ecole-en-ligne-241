@@ -43,7 +43,13 @@ begin
   if cardinality(v_student_ids) > 0 then
     delete from public.students st
     where st.id = any(v_student_ids)
-      and not exists (select 1 from public.student_enrollments se where se.student_id = st.id);
+      and not exists (select 1 from public.student_enrollments se where se.student_id = st.id)
+      and not exists (select 1 from public.attendance_records ar where ar.student_id = st.id)
+      and not exists (select 1 from public.attendance_history ah where ah.student_id = st.id)
+      and not exists (select 1 from public.canteen_orders co where co.student_id = st.id)
+      and not exists (select 1 from public.student_appreciations sa where sa.student_id = st.id)
+      and not exists (select 1 from public.student_grades sg where sg.student_id = st.id)
+      and not exists (select 1 from public.student_guardians sg where sg.student_id = st.id);
     get diagnostics v_students_deleted = row_count;
   end if;
 
