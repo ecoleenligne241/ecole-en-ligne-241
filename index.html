@@ -1963,5 +1963,36 @@ body.dashboard-fixed main>section:not(.hidden) .panel[data-nav-page]:not(.hidden
 })();
 </script>
 
+
+<style id="webschool-dashboard-content-scroll-only">
+/* Conserver les deux barres de navigation à leur emplacement.
+   Seul le panneau actif situé sous les barres devient défilant. */
+body.dashboard-fixed #webmasterView:not(.hidden),
+body.dashboard-fixed #memberView:not(.hidden){
+ display:flex!important;flex-direction:column!important;
+ min-height:0!important;height:100%!important;overflow:hidden!important;
+}
+body.dashboard-fixed #webmasterView:not(.hidden)>.dashhead,
+body.dashboard-fixed #memberView:not(.hidden)>.dashhead,
+body.dashboard-fixed #webmasterView:not(.hidden)>.quicknav,
+body.dashboard-fixed #memberView:not(.hidden)>.quicknav{
+ flex:0 0 auto!important;
+}
+body.dashboard-fixed #webmasterView:not(.hidden)>.panel[data-nav-page]:not(.hidden),
+body.dashboard-fixed #memberView:not(.hidden)>.panel[data-nav-page]:not(.hidden){
+ flex:1 1 0!important;min-height:0!important;height:0!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+ overscroll-behavior-y:contain!important;
+ -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;
+}
+body.dashboard-fixed #webmasterView:not(.hidden)>.panel[data-nav-page="create"]:not(.hidden) #schoolForm{
+ padding-bottom:calc(18px + env(safe-area-inset-bottom))!important;
+}
+body.dashboard-fixed #drawerMenu{
+ min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;
+ -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;
+}
+</style>
+
 </body>
 </html>
