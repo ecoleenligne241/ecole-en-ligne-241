@@ -517,7 +517,7 @@ async function refreshSchools(){
  const {data,error:err}=await client.from("schools").select("id,name,school_code,address,status,created_at,deleted_at,logo_url").is("deleted_at",null).order("created_at",{ascending:false});
  if(err){box.innerHTML='<div class="empty">Impossible de charger la liste : '+escapeHtml(err.message)+'</div>';return}
  if(!data||!data.length){box.innerHTML='<div class="empty">Aucun établissement enregistré pour le moment.</div>';return}
- let storage=null;try{storage=await loadStorageUsage()}catch(err){console.warn("La liste des établissements reste disponible sans les statistiques de stockage.",err)}
+ let storage=null;try{storage=await Promise.race([loadStorageUsage(),new Promise(resolve=>setTimeout(()=>resolve(null),3500))])}catch(err){console.warn("La liste des établissements reste disponible sans les statistiques de stockage.",err)}
  const quota=storage?.per_school_quota_bytes||(1073741824/Math.max(1,data.length));box.innerHTML="";
  data.forEach(s=>{const row=document.createElement("div");row.className="schoolrow";row.tabIndex=0;row.setAttribute("role","button");row.setAttribute("aria-label","Ouvrir le profil de "+s.name);
  const left=document.createElement("div");if(s.logo_url){const logo=document.createElement("img");logo.src=s.logo_url;logo.alt="";logo.className="school-row-logo";left.append(logo)}const name=document.createElement("strong");name.textContent=s.name;const sub=document.createElement("small");sub.textContent=(s.school_code||"Identifiant en attente")+" · "+(s.address||"Adresse non renseignée");
