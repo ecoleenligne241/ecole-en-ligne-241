@@ -5,71 +5,177 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  const json = (body: unknown, status = 200) =>
-    new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-
   try {
-    if (req.method !== "POST") return json({ error: "Méthode non autorisée." }, 405);
-    const authHeader = req.headers.get("Authorization") || "";
-    const token = authHeader.replace(/^Bearer\s+/i, "");
-    if (!token) return json({ error: "Connexion Webmaster requise." }, 401);
-
+    if (req.method !== "POST") return reply({ error: "Méthode non autorisée." }, 405);
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!serviceKey) return json({ error: "Configuration serveur incomplète : clé de service absente." }, 500);
-
+    if (!serviceKey) return reply({ error: "Configuration serveur incomplète." }, 500);
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: authData, error: authError } = await admin.auth.getUser(token);
-    if (authError || !authData.user) return json({ error: "Session invalide ou expirée." }, 401);
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    let actor: any = null;
+    if (token) {
+      const { data: authData, error: authError } = await admin.auth.getUser(token);
+      if (!authError && authData.user) {
+        const { data } = await admin.from("profiles").select("user_id,role,school_id,display_name").eq("user_id", authData.user.id).maybeSingle();
+        actor = data ? { ...data, email: authData.user.email } : null;
+      }
+    }
+    const body = await req.json();
 
-    const { data: actor, error: actorError } = await admin.from("profiles")
-      .select("role,school_id").eq("user_id", authData.user.id).single();
-    if (actorError || actor.role !== "webmaster_admin" || actor.school_id !== null) {
-      return json({ error: "Seul le Webmaster global peut créer le premier compte d'un établissement." }, 403);
+    if (body.action === "support-request") {
+      const schoolId = String(body.school_id || "");
+      const email = String(body.requester_email || actor?.email || "").trim().toLowerCase();
+      const name = String(body.requester_name || actor?.display_name || "").trim();
+      const phone = String(body.requester_phone || "").trim();
+      const description = String(body.description || "Mot de passe oublié / demande de dépannage").trim().slice(0, 1000);
+      if (!schoolId || !name || !/^\S+@\S+\.\S+$/.test(email)) return reply({ error: "Choisissez l'établissement et renseignez votre nom et une adresse e-mail valide." }, 400);
+      if (actor && actor.school_id !== schoolId && actor.role !== "webmaster_admin") return reply({ error: "Votre compte n'appartient pas à cet établissement." }, 403);
+      const { data: school, error: schoolError } = await admin.from("schools").select("id,name,status,responsible_email,email").eq("id", schoolId).single();
+      if (schoolError || !school || school.status !== "active") return reply({ error: "Établissement introuvable ou non actif." }, 404);
+      const allowedEmails = [school.responsible_email, school.email].filter(Boolean).map((v: string) => v.toLowerCase());
+      if (!actor && allowedEmails.length && !allowedEmails.includes(email)) return reply({ error: "Utilise l’adresse e-mail du responsable enregistrée auprès de l’établissement." }, 403);
+      const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+      const { data: recent } = await admin.from("support_requests").select("id").eq("school_id", schoolId).ilike("requester_email", email).gte("created_at", since).not("status", "eq", "cancelled").limit(1);
+      if (recent?.length) return reply({ error: "Une demande récente existe déjà pour cette adresse. Le Webmaster a été averti." }, 429);
+      const { data: request, error: insertError } = await admin.from("support_requests").insert({
+        school_id: schoolId, requester_name: name, requester_email: email,
+        requester_phone: phone || null, description, requested_by: actor?.user_id || null, fee_cfa: 0, tip_cfa: Math.min(2000, Math.max(0, Number(body.tip_cfa) || 0)),
+      }).select("id,created_at,fee_cfa").single();
+      if (insertError) return reply({ error: "Demande non enregistrée : " + insertError.message }, 500);
+      const { data: webmasters } = await admin.from("profiles").select("user_id").eq("role", "webmaster_admin").is("school_id", null);
+      if (webmasters?.length) {
+        await admin.from("notifications").insert(webmasters.map((w: any) => ({
+          user_id: w.user_id, school_id: schoolId, notification_type: "support_request",
+          title: "Nouvelle demande de dépannage",
+          message: school.name + " demande une intervention. Dépannage inclus dans l’abonnement ; pourboire facultatif jusqu’à 2 000 FCFA.",
+          reference_id: request.id,
+        })));
+      }
+      return reply({ success: true, request_id: request.id, fee_cfa: 0, tip_cfa: request.tip_cfa || 0, school_name: school.name });
     }
 
-    const body = await req.json();
+    if (!actor || actor.role !== "webmaster_admin" || actor.school_id !== null) {
+      return reply({ error: "Action réservée au Webmaster global connecté." }, 403);
+    }
+
+    if (body.action === "storage-usage") {
+      const { data: schools, error: schoolsError } = await admin.from("schools").select("id,name,status").is("deleted_at", null);
+      if (schoolsError) return reply({ error: "Liste des établissements indisponible : " + schoolsError.message }, 500);
+      const { data: buckets, error: bucketsError } = await admin.storage.listBuckets();
+      if (bucketsError) return reply({ error: "Liste des espaces de stockage indisponible : " + bucketsError.message }, 500);
+      const usage: Record<string, { bytes: number; files: number }> = {};
+      async function scanFolder(bucket: string, schoolId: string, path: string, depth = 0): Promise<void> {
+        if (depth > 8) return;
+        let offset = 0;
+        while (true) {
+          const { data: items, error } = await admin.storage.from(bucket).list(path, { limit: 1000, offset });
+          if (error) throw error;
+          for (const item of (items || [])) {
+            const childPath = path + "/" + item.name;
+            if (item.id == null && item.metadata == null) {
+              await scanFolder(bucket, schoolId, childPath, depth + 1);
+            } else {
+              if (!usage[schoolId]) usage[schoolId] = { bytes: 0, files: 0 };
+              usage[schoolId].bytes += Number(item.metadata?.size || 0);
+              usage[schoolId].files += 1;
+            }
+          }
+          if (!items || items.length < 1000) break;
+          offset += 1000;
+        }
+      }
+      try {
+        for (const school of (schools || [])) {
+          for (const bucket of (buckets || [])) await scanFolder(bucket.name, school.id, school.id);
+        }
+      } catch (storageError) { return reply({ error: "Lecture des fichiers impossible : " + (storageError instanceof Error ? storageError.message : String(storageError)) }, 500); }
+      return reply({ success: true, total_quota_bytes: 1073741824, school_count: schools?.length || 0, per_school_quota_bytes: 1073741824 / Math.max(1, schools?.length || 1), usage, attribution_rule: "Chaque fichier doit être rangé dans un dossier dont le premier segment est l’identifiant UUID de l’établissement." });
+    }
+    if (body.action === "reset-head-password") {
+      const schoolId = String(body.school_id || ""), userId = String(body.user_id || "");
+      const password = String(body.new_password || "");
+      if (!schoolId || !userId || password.length < 12) return reply({ error: "Établissement, compte responsable et mot de passe de 12 caractères minimum obligatoires." }, 400);
+      const { data: head } = await admin.from("profiles").select("user_id,role,school_id").eq("user_id", userId).eq("school_id", schoolId).in("role", ["school_founder", "school_director"]).maybeSingle();
+      if (!head) return reply({ error: "Compte responsable introuvable pour cet établissement." }, 404);
+      const { error } = await admin.auth.admin.updateUserById(userId, { password });
+      if (error) return reply({ error: "Remplacement impossible : " + error.message }, 400);
+      return reply({ success: true, message: "Le mot de passe du responsable a été remplacé." });
+    }
+
+    if (body.action === "support-status") {
+      const requestId = String(body.request_id || "");
+      const status = String(body.status || "");
+      const allowed = ["accepted", "en_route", "arrived", "completed", "cancelled"];
+      if (!requestId || !allowed.includes(status)) return reply({ error: "État de dépannage invalide." }, 400);
+      const stamp = new Date().toISOString();
+      const updates: Record<string, unknown> = { status };
+      if (status === "accepted") updates.accepted_at = stamp;
+      if (status === "en_route") updates.en_route_at = stamp;
+      if (status === "arrived") updates.arrived_at = stamp;
+      if (status === "completed") updates.completed_at = stamp;
+      const { data: request, error } = await admin.from("support_requests").update(updates).eq("id", requestId).select("id,school_id,requester_name").single();
+      if (error || !request) return reply({ error: "Demande introuvable ou mise à jour impossible." }, 404);
+      const { data: heads } = await admin.from("profiles").select("user_id").eq("school_id", request.school_id).in("role", ["school_founder", "school_director"]);
+      const messages: Record<string, string> = {
+        accepted: "Votre demande de dépannage a été prise en charge.",
+        en_route: "Le technicien est en route vers votre établissement.",
+        arrived: "Le technicien est arrivé à votre établissement.",
+        completed: "L'intervention de dépannage est terminée.",
+        cancelled: "L'intervention de dépannage a été annulée.",
+      };
+      if (heads?.length) await admin.from("notifications").insert(heads.map((h: any) => ({
+        user_id: h.user_id, school_id: request.school_id, notification_type: "support_" + status,
+        title: "Suivi du dépannage", message: messages[status], reference_id: request.id,
+      })));
+      return reply({ success: true, status, message: messages[status] });
+    }
+
+    if (body.action === "update-head") {
+      const schoolId = String(body.school_id || "");
+      const userId = String(body.user_id || "");
+      const name = String(body.responsible_name || "").trim();
+      const email = String(body.responsible_email || "").trim().toLowerCase();
+      const phone = String(body.responsible_phone || "").trim();
+      const role = body.responsible_role === "school_founder" ? "school_founder" : "school_director";
+      if (!schoolId || !userId || !name || !/^\S+@\S+\.\S+$/.test(email)) return reply({ error: "Informations du responsable incomplètes ou e-mail invalide." }, 400);
+      const { data: school } = await admin.from("schools").select("id").eq("id", schoolId).single();
+      if (!school) return reply({ error: "Établissement introuvable." }, 404);
+      const { data: head } = await admin.from("profiles").select("user_id").eq("user_id", userId).eq("school_id", schoolId).in("role", ["school_founder", "school_director"]).maybeSingle();
+      if (!head) return reply({ error: "Compte responsable introuvable pour cet établissement." }, 404);
+      const parts = name.split(/\s+/);
+      const { error: userUpdateError } = await admin.auth.admin.updateUserById(userId, { email, email_confirm: true });
+      if (userUpdateError) return reply({ error: "E-mail du compte non modifié : " + userUpdateError.message }, 400);
+      const { error: profileError } = await admin.from("profiles").update({ display_name: name, first_name: parts[0] || name, last_name: parts.slice(1).join(" ") || null, role }).eq("user_id", userId).eq("school_id", schoolId);
+      if (profileError) return reply({ error: "Profil non modifié : " + profileError.message }, 500);
+      const { error: schoolUpdateError } = await admin.from("schools").update({ responsible_name: name, responsible_email: email, responsible_phone: phone || null }).eq("id", schoolId);
+      if (schoolUpdateError) return reply({ error: "Compte modifié, mais fiche école non actualisée : " + schoolUpdateError.message }, 500);
+      return reply({ success: true, responsible_name: name, responsible_email: email });
+    }
+
     const schoolId = String(body.school_id || "");
     const name = String(body.responsible_name || "").trim();
     const email = String(body.responsible_email || "").trim().toLowerCase();
+    const password = String(body.responsible_password || "");
     const role = body.responsible_role === "school_founder" ? "school_founder" : "school_director";
-    if (!schoolId || !name || !/^\S+@\S+\.\S+$/.test(email)) {
-      return json({ error: "Établissement, nom du responsable et adresse e-mail valide obligatoires." }, 400);
-    }
-
-    const { data: school, error: schoolError } = await admin.from("schools")
-      .select("id,name,responsible_email").eq("id", schoolId).single();
-    if (schoolError || !school) return json({ error: "Établissement introuvable." }, 404);
-    if (school.responsible_email && school.responsible_email.toLowerCase() !== email) {
-      return json({ error: "L’adresse e-mail ne correspond pas à celle enregistrée dans la fiche de l’établissement." }, 400);
-    }
-
-    const redirectTo = "https://raw.githack.com/ecoleenligne241/ecole-en-ligne-241/main/index.html?activate=1";
-    const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
-      type: "invite",
-      email,
-      options: { redirectTo, data: { display_name: name, school_name: school.name } },
-    });
-    if (linkError || !linkData?.user?.id || !linkData.properties?.action_link) {
-      return json({ error: linkError?.message || "Le lien d’activation n’a pas pu être créé." }, 400);
-    }
-
+    if (!schoolId || !name || !/^\S+@\S+\.\S+$/.test(email) || password.length < 12) return reply({ error: "Établissement, nom, e-mail valide et mot de passe d'au moins 12 caractères obligatoires." }, 400);
+    const { data: school, error: schoolError } = await admin.from("schools").select("id,name,responsible_email").eq("id", schoolId).single();
+    if (schoolError || !school) return reply({ error: "Établissement introuvable." }, 404);
+    if (school.responsible_email && school.responsible_email.toLowerCase() !== email) return reply({ error: "L’adresse e-mail ne correspond pas à celle enregistrée dans la fiche de l’établissement." }, 400);
+    const { data: created, error: createError } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { display_name: name, school_name: school.name } });
+    if (createError || !created?.user?.id) return reply({ error: createError?.message || "Le compte du responsable n'a pas pu être créé." }, 400);
     const parts = name.split(/\s+/);
-    const { error: profileError } = await admin.from("profiles").upsert({
-      user_id: linkData.user.id,
-      display_name: name,
-      first_name: parts[0] || name,
-      last_name: parts.slice(1).join(" ") || null,
-      role,
-      school_id: schoolId,
-    }, { onConflict: "user_id" });
-    if (profileError) return json({ error: "Compte d’invitation créé, mais profil non enregistré : " + profileError.message }, 500);
-
-    return json({ action_link: linkData.properties.action_link, email, school_name: school.name, responsible_name: name });
+    const { error: profileError } = await admin.from("profiles").upsert({ user_id: created.user.id, display_name: name, first_name: parts[0] || name, last_name: parts.slice(1).join(" ") || null, role, school_id: schoolId }, { onConflict: "user_id" });
+    if (profileError) {
+      await admin.auth.admin.deleteUser(created.user.id);
+      return reply({ error: "Profil non enregistré : " + profileError.message }, 500);
+    }
+    return reply({ success: true, email, school_name: school.name, responsible_name: name });
   } catch (error) {
-    return json({ error: error instanceof Error ? error.message : "Erreur inattendue." }, 500);
+    return reply({ error: error instanceof Error ? error.message : "Erreur inattendue." }, 500);
   }
 });
