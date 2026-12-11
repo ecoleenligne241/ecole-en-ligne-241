@@ -39,6 +39,32 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""],.allow-copy{
 .schoolrow:hover,.schoolrow:focus{background:#f0f8f2;transform:translateY(-1px);outline:2px solid #d7eadc;outline-offset:2px}
 .school-profile{margin-top:18px}.profile-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.profile-logo{width:100px;height:100px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px}.profile-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.profile-metric{background:#f5f8f6;border:1px solid var(--line);border-radius:13px;padding:14px}.profile-metric strong{display:block;font-size:23px}.profile-metric small{color:var(--muted)}.profile-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.danger{background:#fff0f0;color:#a52e2e}.profile-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.profile-info>div{padding:11px;background:#fafcfb;border:1px solid var(--line);border-radius:10px}.profile-info small{display:block;color:var(--muted);font-size:11px}.profile-info strong{overflow-wrap:anywhere}@media(max-width:650px){.profile-metrics{grid-template-columns:1fr 1fr}.profile-info{grid-template-columns:1fr}}
 </style>
+
+<style id="webschool-no-text-selection-final">
+/* Protection globale contre la sélection et la copie des textes de l'interface */
+html, body, body * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Seuls les véritables champs éditables conservent sélection, copier et coller */
+input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]),
+textarea,
+[contenteditable="true"],
+[contenteditable=""],
+[role="textbox"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
+/* Les listes déroulantes restent utilisables comme contrôles natifs */
+select, option {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+</style>
+
 </head>
 <body>
 <div class="shell">
