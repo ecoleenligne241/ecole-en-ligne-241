@@ -437,6 +437,7 @@ function setupQuickNav(view){
   nav.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
   items.forEach(n=>{if(!n)return;let p=n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");if(wm&&page==="jsp"&&n.id==="studentWorkspace")p="jsp";n.classList.toggle("hidden",p!==page)});
   closeDrawer();
+  if(role==="parent"&&page!=="parent-school"){document.documentElement.style.setProperty("--g","#14764b");document.documentElement.style.setProperty("--gd","#0d5637");document.documentElement.style.setProperty("--y","#f3c623")}
   if(wm&&page==="accounting")refreshAccounting();
   if(role==="parent"&&page==="jsp")loadParentJSP();
   if(role==="parent"&&page==="establishments")loadParentEstablishments();
