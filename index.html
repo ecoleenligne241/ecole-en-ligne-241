@@ -385,9 +385,9 @@ body.webmaster-dashboard .drawer-photo-action{display:block;padding:2px 4px 10px
 <div class="dashhead"><div><div class="eyebrow">Espace personnel</div><h2 id="memberTitle">Bienvenue</h2><p id="memberDescription">Votre compte est authentifié.</p></div><button class="btn logout" id="memberLogout">Se déconnecter</button></div>
 <nav class="quicknav" id="memberNav"><button type="button" data-page="home" class="active">Accueil</button><button type="button" data-page="blog">Publications</button></nav>
 <div class="panel hidden" data-nav-page="jsp" id="parentJspPanel">
- <h2>JSP — Je suis parent</h2><p class="sub">Recherchez votre enfant par son nom complet. Seuls les enfants associés à votre compte familial apparaîtront.</p>
- <div class="searchbar"><input id="parentChildSearch" type="search" placeholder="Nom complet de votre enfant" autocomplete="off"><button class="btn primary" id="parentChildSearchBtn" type="button">Rechercher</button></div>
- <div id="parentChildResults"><div class="empty">Saisissez le nom complet de votre enfant.</div></div>
+ <h2>JSP — Je suis parent</h2><p class="sub">Vos enfants associés à ce compte apparaissent automatiquement, quelle que soit leur école. Tapez simplement leur prénom ou une partie de leur nom pour filtrer la liste.</p>
+ <div class="searchbar"><input id="parentChildSearch" type="search" placeholder="Rechercher par prénom ou nom…" autocomplete="off" aria-label="Rechercher un enfant par prénom ou nom"></div>
+ <div id="parentChildResults"><div class="empty">Chargement de vos enfants…</div></div>
  <div id="parentChildDetail" class="hidden"></div>
 </div>
 <div class="panel hidden" data-nav-page="establishments" id="parentEstablishmentsPanel">
@@ -567,12 +567,22 @@ async function fetchParentLinks(){
  const {data,error:err}=await client.from("student_guardians").select("id,student_id,school_id,relationship,students(id,student_number,first_name,last_name,birth_date,gender,photo_url),schools(id,name,motto,logo_url,primary_color,secondary_color,status,address,phone,email)").eq("parent_user_id",currentUser.id).eq("is_active",true).order("created_at",{ascending:false});
  if(err)throw err;parentLinkedRecords=(data||[]).filter(x=>x.students&&x.schools);return parentLinkedRecords;
 }
+function renderParentJSP(term=""){
+ const box=$("parentChildResults");if(!box)return;
+ const normalized=term.trim().toLocaleLowerCase("fr-FR");
+ const matches=parentLinkedRecords.filter(x=>!normalized||[x.students?.first_name,x.students?.last_name,fullStudentName(x.students)].filter(Boolean).join(" ").toLocaleLowerCase("fr-FR").includes(normalized));
+ if(!matches.length){box.innerHTML=parentLinkedRecords.length?'<div class="empty">Aucun enfant ne correspond à cette recherche.</div>':'<div class="empty">Aucun enfant n’est encore associé à votre compte. Demandez à l’établissement de rattacher votre compte parent au dossier de votre enfant.</div>';return}
+ box.innerHTML="";
+ matches.forEach(link=>{const b=document.createElement("button");b.type="button";b.className="parent-result";const img=document.createElement("img");img.src=link.students.photo_url||link.schools.logo_url||"";img.alt="";const wrap=document.createElement("span");wrap.style.flex="1";const strong=document.createElement("strong");strong.textContent=fullStudentName(link.students);const small=document.createElement("small");small.textContent=(link.students.student_number||"Élève")+" · "+link.schools.name;wrap.append(strong,small);b.append(img,wrap);b.addEventListener("click",()=>showParentChildDetail(link));box.append(b)});
+}
 async function loadParentJSP(){
  const box=$("parentChildResults");if(!box)return;box.innerHTML='<div class="empty">Chargement de vos enfants…</div>';$("parentChildDetail").classList.add("hidden");
- try{const links=await fetchParentLinks();const term=$("parentChildSearch").value.trim();const matches=links.filter(x=>!term||parentMatches(x.students,term));
- if(!matches.length){box.innerHTML=links.length?'<div class="empty">Aucun enfant ne correspond à ce nom. Vérifiez l’orthographe.</div>':'<div class="empty">Aucun enfant n’est encore associé à votre compte. Demandez à l’établissement de rattacher votre compte parent au dossier de votre enfant.</div>';return}
- box.innerHTML="";matches.forEach(link=>{const b=document.createElement("button");b.type="button";b.className="parent-result";const img=document.createElement("img");img.src=link.students.photo_url||link.schools.logo_url||"";img.alt="";const wrap=document.createElement("span");wrap.style.flex="1";const strong=document.createElement("strong");strong.textContent=fullStudentName(link.students);const small=document.createElement("small");small.textContent=(link.students.student_number||"Élève")+" · "+link.schools.name;wrap.append(strong,small);b.append(img,wrap);b.addEventListener("click",()=>showParentChildDetail(link));box.append(b)});
- }catch(err){box.innerHTML='<div class="empty">Recherche indisponible : '+escapeHtml(err.message)+'</div>'}
+ try{
+  await fetchParentLinks();
+  const search=$("parentChildSearch");
+  if(search&&!search.dataset.bound){search.dataset.bound="1";search.addEventListener("input",()=>renderParentJSP(search.value))}
+  renderParentJSP(search?.value||"");
+ }catch(err){box.innerHTML='<div class="empty">Chargement de vos enfants impossible : '+escapeHtml(err.message)+'</div>'}
 }
 function showParentChildDetail(link){
  const s=link.students,school=link.schools,box=$("parentChildDetail");box.classList.remove("hidden");
