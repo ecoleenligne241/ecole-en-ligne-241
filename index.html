@@ -561,6 +561,63 @@ let b=client.from("classrooms").select("id",{count:"exact",head:true});if(school
 const r=await Promise.all([a,b]);$("studentsTotal").textContent=r[0].error?"—":String(r[0].count||0);$("classesTotal").textContent=r[1].error?"—":String(r[1].count||0);
 if(r[0].error)console.warn("Comptage élèves:",r[0].error.message);if(r[1].error)console.warn("Comptage classes:",r[1].error.message);
 $("studentSearch").value="";studentSearchTerm="";studentOffset=0;$("studentListPanel").classList.add("hidden");$("classesListPanel").classList.add("hidden");$("studentDetailPanel").classList.add("hidden")}
+let webmasterGlobalStatsCache=null;
+async function refreshWebmasterGlobalStats(){
+ const box=$("globalSchoolStatsRows");if(!box||currentProfile?.role!=="webmaster_admin")return;
+ box.innerHTML='<div class="empty">Calcul des effectifs de tous les établissements…</div>';
+ const year=currentAcademicYear();
+ const [schoolsRes,classesRes,enrollmentsRes,storage]=await Promise.all([
+  client.from("schools").select("id,name,status").is("deleted_at",null).order("name"),
+  client.from("classrooms").select("id,school_id,name,grade_level"),
+  client.from("student_enrollments").select("school_id,student_id,classroom_id").eq("status","active").eq("academic_year",year),
+  loadStorageUsage()
+ ]);
+ const err=schoolsRes.error||classesRes.error||enrollmentsRes.error;
+ if(err){box.innerHTML='<div class="empty">Statistiques indisponibles : '+escapeHtml(err.message)+'</div>';return}
+ const schools=schoolsRes.data||[],classes=classesRes.data||[],enrollments=enrollmentsRes.data||[];
+ const bySchool={};schools.forEach(x=>bySchool[x.id]={school:x,classes:0,students:new Set(),classCounts:{}});
+ classes.forEach(c=>{if(bySchool[c.school_id])bySchool[c.school_id].classes++});
+ enrollments.forEach(e=>{const x=bySchool[e.school_id];if(x){x.students.add(e.student_id);if(e.classroom_id)x.classCounts[e.classroom_id]=(x.classCounts[e.classroom_id]||0)+1}});
+ const rows=Object.values(bySchool),totalClasses=rows.reduce((n,x)=>n+x.classes,0),totalStudents=rows.reduce((n,x)=>n+x.students.size,0);
+ $("globalSchoolCount").textContent=String(schools.length);$("globalClassCount").textContent=String(totalClasses);$("globalStudentCount").textContent=String(totalStudents);
+ const usage=storage?.usage||{},totalBytes=Object.values(usage).reduce((n,x)=>n+(Number(x?.bytes)||0),0),bytesPerStudent=totalStudents?totalBytes/totalStudents:0;
+ webmasterGlobalStatsCache={schools,rows,totalClasses,totalStudents,totalBytes,bytesPerStudent,storage};
+ const project=()=>{const target=Math.max(0,Number($("globalStudentTarget")?.value)||0),needed=bytesPerStudent*target;const mb=n=>n>=1073741824?(n/1073741824).toFixed(2)+" Go":(n/1048576).toFixed(1)+" Mo";$("globalStorageProjection").textContent="Stockage observé : "+mb(totalBytes)+". Moyenne observée : "+mb(bytesPerStudent)+" par élève. Pour "+target.toLocaleString("fr-FR")+" élèves, prévoir environ "+mb(needed)+" de stockage de fichiers (projection indicative)."};
+ project();
+ box.innerHTML=rows.length?rows.map(x=>'<div class="detailitem" style="margin:8px 0"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong>'+escapeHtml(x.school.name)+'</strong><span class="tag">'+escapeHtml(x.school.status)+'</span></div><div class="sub">'+x.classes+' classe(s) · '+x.students.size+' élève(s) actif(s) en '+escapeHtml(year)+' · '+(x.classes?(x.students.size/x.classes).toFixed(1):"0")+' élève(s)/classe · Stockage : '+(Number(usage[x.school.id]?.bytes||0)/1048576).toFixed(1)+' Mo</div></div>').join(""):'<div class="empty">Aucun établissement.</div>';
+}
+$("refreshGlobalStats")?.addEventListener("click",refreshWebmasterGlobalStats);
+$("globalStudentTarget")?.addEventListener("input",()=>{if(webmasterGlobalStatsCache){const c=webmasterGlobalStatsCache,target=Math.max(0,Number($("globalStudentTarget").value)||0),mb=n=>n>=1073741824?(n/1073741824).toFixed(2)+" Go":(n/1048576).toFixed(1)+" Mo";$("globalStorageProjection").textContent="Stockage observé : "+mb(c.totalBytes)+". Moyenne : "+mb(c.bytesPerStudent)+" par élève. Pour "+target.toLocaleString("fr-FR")+" élèves, prévoir environ "+mb(c.bytesPerStudent*target)+" de stockage (projection indicative)."}});
+function localDateISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+let canteenSchoolCache=[];
+function canteenSchoolId(){return currentProfile?.role==="webmaster_admin"?$("canteenSchoolSelect")?.value:currentProfile?.school_id}
+async function loadCanteenOperations(){
+ const box=$("canteenOperationsList");if(!box||!currentProfile)return;
+ const role=currentProfile.role,canManage=role==="webmaster_admin"||["school_founder","school_director","school_staff"].includes(role);
+ $("canteenMenuAdmin").classList.toggle("hidden",!canManage);
+ if(role==="webmaster_admin"){
+  const sel=$("canteenSchoolSelect");if(sel&&!canteenSchoolCache.length){const {data}=await client.from("schools").select("id,name").is("deleted_at",null).order("name");canteenSchoolCache=data||[];sel.innerHTML='<option value="">Choisir un établissement</option>'+canteenSchoolCache.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join("")}
+ }
+ const schoolId=canteenSchoolId(),date=$("canteenServiceDate").value||localDateISO();if(!schoolId){box.innerHTML='<div class="empty">Choisis un établissement pour consulter les menus.</div>';return}
+ box.innerHTML='<div class="empty">Chargement des commandes…</div>';
+ const [menusRes,ordersRes]=await Promise.all([
+  client.from("canteen_menus").select("id,title,description,price_cfa,is_available,service_date").eq("school_id",schoolId).eq("service_date",date).order("created_at"),
+  client.from("canteen_orders").select("id,status,student_id,menu_id,students(first_name,last_name,student_number),canteen_menus(title,price_cfa)").eq("school_id",schoolId).eq("service_date",date).order("created_at")
+ ]);
+ if(menusRes.error||ordersRes.error){box.innerHTML='<div class="empty">Chargement impossible : '+escapeHtml(menusRes.error?.message||ordersRes.error?.message)+'</div>';return}
+ const orders=ordersRes.data||[],menus=menusRes.data||[];
+ box.innerHTML=menus.length?menus.map(m=>'<div class="rolebox"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>'+escapeHtml(m.title)+'</strong><b>'+Number(m.price_cfa||0).toLocaleString("fr-FR")+' FCFA</b></div><p class="sub">'+escapeHtml(m.description||"")+'</p><div class="sub">'+orders.filter(o=>o.menu_id===m.id&&o.status!=="cancelled").length+' réservation(s) · '+(m.is_available?"Disponible":"Indisponible")+'</div></div>').join(""):'<div class="empty">Aucun menu publié pour cette date.</div>';
+ const activeOrders=orders.filter(o=>o.status!=="cancelled");
+ const list=document.createElement("div");list.className="rolebox";list.innerHTML='<h3>Liste nominative pour la restauration · '+activeOrders.length+' repas</h3>';
+ if(!activeOrders.length){list.insertAdjacentHTML("beforeend",'<p class="sub">Aucune réservation enregistrée pour cette date.</p>')}
+ activeOrders.forEach(o=>{const row=document.createElement("div");row.className="detailitem";const student=o.students||{};const menu=o.canteen_menus||{};row.innerHTML='<strong>'+escapeHtml([student.last_name,student.first_name].filter(Boolean).join(" ")||"Élève")+'</strong><div class="sub">'+escapeHtml(student.student_number||"")+' · '+escapeHtml(menu.title||"Menu supprimé")+' · '+Number(menu.price_cfa||0).toLocaleString("fr-FR")+' FCFA</div><div class="sub">État : '+escapeHtml(({reserved:"Réservé",prepared:"Préparé",served:"Servi"})[o.status]||o.status)+'</div>';
+ if(canManage){const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px";[["Marquer préparé","prepared"],["Marquer servi","served"]].forEach(([label,status])=>{const btn=document.createElement("button");btn.type="button";btn.className="btn secondary";btn.textContent=label;btn.addEventListener("click",async()=>{btn.disabled=true;const {error}=await client.from("canteen_orders").update({status,updated_at:new Date().toISOString()}).eq("id",o.id);if(error)alert("Mise à jour impossible : "+error.message);await loadCanteenOperations()});actions.append(btn)});row.append(actions)}
+ list.append(row)});
+ box.append(list);
+}
+$("canteenServiceDate")?.addEventListener("change",loadCanteenOperations);
+$("refreshCanteen")?.addEventListener("click",loadCanteenOperations);
+$("canteenMenuForm")?.addEventListener("submit",async e=>{e.preventDefault();const schoolId=canteenSchoolId(),msg=$("canteenMenuMessage"),btn=$("saveCanteenMenu");if(!schoolId){msg.textContent="Choisis un établissement.";return}btn.disabled=true;try{const {error}=await client.from("canteen_menus").insert({school_id:schoolId,service_date:$("canteenServiceDate").value||localDateISO(),title:$("canteenMenuTitle").value.trim(),description:$("canteenMenuDescription").value.trim()||null,price_cfa:Number($("canteenMenuPrice").value)||0,created_by:currentUser.id});if(error)throw error;msg.textContent="Menu publié pour les familles.";e.target.reset();$("canteenMenuPrice").value="0";await loadCanteenOperations()}catch(err){msg.textContent="Publication impossible : "+err.message}finally{btn.disabled=false}});
 async function loadStudents(reset){if(reset){studentOffset=0;$("studentList").innerHTML='<div class="empty">Recherche en cours…</div>';showStudentList(studentSearchTerm?"Résultats de recherche":"Liste des élèves")}
 const term=studentSearchTerm.trim();let q=client.from("students").select("id,student_number,first_name,last_name,birth_date,gender,student_enrollments!inner(school_id,academic_year,status,classrooms(name),schools(name))").eq("student_enrollments.status","active").eq("student_enrollments.academic_year",currentAcademicYear()).order("last_name",{ascending:true}).order("first_name",{ascending:true}).range(studentOffset,studentOffset+PAGE_SIZE-1);
 if(dashboardSchoolId)q=q.eq("student_enrollments.school_id",dashboardSchoolId);if(term)q=q.or("student_number.ilike.%"+term+"%,first_name.ilike.%"+term+"%,last_name.ilike.%"+term+"%");
