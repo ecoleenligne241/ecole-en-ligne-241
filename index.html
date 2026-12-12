@@ -2077,7 +2077,7 @@ async function openSchoolConversation(conversationId,subject){
  await client.from("school_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",conversationId).eq("user_id",currentUser.id);
  const {data:members}=await client.from("school_conversation_members").select("user_id").eq("conversation_id",conversationId);
  const ids=(members||[]).map(x=>x.user_id);
- const {data:profiles}=await client.rpc("school_member_directory",{p_school_id:messagingSchoolId()});
+ const {data:profiles}=await client.rpc("school_message_directory",{p_school_id:messagingSchoolId()});
  const people=(profiles||[]).filter(p=>ids.includes(p.user_id));
  const {data:messages,error}=await client.from("school_messages").select("id,sender_id,body,created_at,shared_post_id").eq("conversation_id",conversationId).order("created_at",{ascending:true}).limit(100);
  if(error){$("schoolMessageThread").textContent="Messages indisponibles : "+error.message;return}
