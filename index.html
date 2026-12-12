@@ -1366,7 +1366,23 @@ async function openSchoolProfile(id,openStorageManager=false){
      msg.textContent="Archive JSON téléchargée : "+total+" enregistrements. Les fichiers photos et documents du stockage ne sont pas inclus.";
     }catch(err){msg.textContent="Sauvegarde incomplète : "+(err.message||String(err));}finally{btn.disabled=false}return;
    }
-   if(action==="delete"){msg.textContent="Suppression définitive non activée : une procédure serveur sécurisée doit d’abord traiter les relations et les fichiers du stockage. Aucune donnée n’a été supprimée.";return;}
+   if(action==="delete"){
+    if(!confirm("ATTENTION : supprimer définitivement "+s.name+" et toutes ses données (élèves, classes, personnels affiliés, parents affiliés, présences, notes, cantine, publications et fichiers) ? Les comptes encore utilisés dans un autre établissement seront conservés."))return;
+    const code=prompt("Pour confirmer, saisis le code de cet établissement : "+(s.school_code||"Code indisponible"));
+    if(code===null)return;
+    if(!s.school_code||code.trim().toUpperCase()!==String(s.school_code).toUpperCase()){msg.textContent="Code incorrect. Aucune suppression effectuée.";return;}
+    const phrase=prompt("Dernière confirmation : tape exactement SUPPRIMER DEFINITIVEMENT");
+    if(phrase===null)return;
+    if(phrase!=="SUPPRIMER DEFINITIVEMENT"){msg.textContent="Phrase de confirmation incorrecte. Aucune suppression effectuée.";return;}
+    btn.disabled=true;msg.textContent="Suppression sécurisée en cours. Ne ferme pas cette page…";
+    try{
+     const {data,error:fnError}=await client.functions.invoke("delete-school",{body:{school_id:id,confirm_school_code:code.trim().toUpperCase(),confirmation_phrase:phrase}});
+     if(fnError||data?.error||!data?.success)throw new Error(data?.error||fnError?.message||"La suppression n’a pas abouti.");
+     msg.textContent=data.message||"Établissement supprimé.";
+     await refreshSchools();panel.classList.add("hidden");panel.classList.remove("is-open");openedSchoolProfileId=null;
+    }catch(err){msg.textContent="Suppression non confirmée : "+(err.message||String(err));btn.disabled=false;}
+    return;
+   }
   }));
  }catch(err){panel.innerHTML='<div class="error">Impossible d’ouvrir cette fiche : '+escapeHtml(err.message||String(err))+'</div><button class="btn secondary" id="closeSchoolProfile" type="button">Fermer</button>';$("closeSchoolProfile").addEventListener("click",()=>panel.classList.add("hidden"))}
 }
