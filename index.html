@@ -4145,3 +4145,35 @@ body.dashboard-fixed .top::after,body.parent-scroll-mode .top::after{
  body.dashboard-fixed .top::after,body.parent-scroll-mode .top::after{animation:none!important}
 }
 </style>
+
+
+<style id="webschool-settings-full-scroll-and-school-cover-preview-2026">
+/* Paramètres : laisser toute la page défiler pour accéder à chaque réglage. */
+body.account-settings-open,
+body.account-settings-open .shell,
+body.account-settings-open main,
+body.dashboard-fixed.account-settings-open main{
+  height:auto!important;min-height:100vh!important;max-height:none!important;
+  overflow-x:hidden!important;overflow-y:visible!important;
+}
+body.account-settings-open main>#accountSettingsPanel,
+body.dashboard-fixed.account-settings-open main>#accountSettingsPanel{
+  display:block!important;height:auto!important;min-height:0!important;
+  max-height:none!important;overflow:visible!important;flex:none!important;
+}
+body.account-settings-open #accountSettingsPanel>.panel,
+body.dashboard-fixed.account-settings-open #accountSettingsPanel>.panel{
+  display:block!important;height:auto!important;min-height:0!important;
+  max-height:none!important;overflow:visible!important;
+  overflow-y:visible!important;overscroll-behavior:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+#accountSettingsPanel #settings-school-cover .profile-media-cover-preview{
+  height:107px!important;
+}
+@media(max-width:620px){
+  #accountSettingsPanel #settings-school-cover .profile-media-cover-preview{
+    height:125px!important;
+  }
+}
+</style>
