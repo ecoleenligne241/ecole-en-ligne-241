@@ -3661,6 +3661,75 @@ button:focus-visible,.btn:focus-visible,[role="button"]:focus-visible{outline:3p
   b.__wsPressedTimer=setTimeout(function(){b.classList.remove("ws-button-pressed")},180);
  },true);
 })();</script>
+
+<style id="webschool-universal-page-scroll">
+/* Défilement naturel sur toute la plateforme, quel que soit le profil connecté.
+   La barre supérieure reste visible, tandis que le contenu complet suit le scroll du document. */
+html:has(body.dashboard-fixed),html:has(body.parent-scroll-mode){
+ height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;
+ scroll-behavior:smooth!important;overscroll-behavior-y:auto!important;
+}
+body.dashboard-fixed,body.parent-scroll-mode{
+ display:block!important;width:100%!important;height:auto!important;min-height:100vh!important;
+ max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;
+ overscroll-behavior-y:auto!important;-webkit-overflow-scrolling:touch!important;
+}
+body.dashboard-fixed .shell,body.parent-scroll-mode .shell{
+ display:flex!important;flex-direction:column!important;width:100%!important;
+ height:auto!important;min-height:100vh!important;max-height:none!important;overflow:visible!important;
+}
+body.dashboard-fixed .top,body.parent-scroll-mode .top{
+ position:sticky!important;top:0!important;z-index:100010!important;flex:none!important;
+}
+body.dashboard-fixed main,body.parent-scroll-mode main{
+ position:relative!important;display:block!important;flex:1 0 auto!important;
+ width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+ margin:0!important;padding:12px 14px calc(36px + env(safe-area-inset-bottom))!important;
+ overflow:visible!important;overscroll-behavior: auto!important;touch-action:pan-y!important;
+}
+body.dashboard-fixed main>section:not(.hidden),body.parent-scroll-mode main>section:not(.hidden){
+ display:block!important;position:relative!important;inset:auto!important;
+ width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+ margin:0!important;overflow:visible!important;overscroll-behavior:auto!important;
+}
+body.dashboard-fixed main>#webmasterView:not(.hidden),
+body.dashboard-fixed main>#memberView:not(.hidden),
+body.dashboard-fixed main>#notificationPage:not(.hidden),
+body.dashboard-fixed main>#parentPublicView:not(.hidden){
+ position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+ width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+ margin:0!important;padding:12px 0 calc(36px + env(safe-area-inset-bottom))!important;
+ overflow:visible!important;overscroll-behavior:auto!important;touch-action:pan-y!important;
+}
+body.dashboard-fixed main>section>.panel[data-nav-page]:not(.hidden),
+body.parent-scroll-mode main>section>.panel[data-nav-page]:not(.hidden),
+body.dashboard-fixed #studentWorkspace:not(.hidden),
+body.dashboard-fixed #parentJspPanel:not(.hidden),
+body.dashboard-fixed #parentPublicContent,
+body.dashboard-fixed #parentStudentDashboard,
+body.dashboard-fixed #parentChildResults,
+body.dashboard-fixed #parentSchoolContent{
+ position:relative!important;inset:auto!important;display:block!important;
+ width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+ overflow:visible!important;overscroll-behavior:auto!important;touch-action:pan-y!important;
+}
+body.dashboard-fixed main>section>.panel[data-nav-page]:not(.hidden){flex:none!important}
+body.dashboard-fixed .quicknav{position:relative!important;top:auto!important;max-height:none!important}
+body.dashboard-fixed .foot,body.parent-scroll-mode .foot{display:block!important}
+body.dashboard-fixed .app-drawer{position:fixed!important;overflow:hidden!important}
+body.dashboard-fixed .app-drawer #drawerMenu{min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}
+body.dashboard-fixed .app-drawer .quicknav{overflow:visible!important}
+@media(max-width:640px){
+ body.dashboard-fixed main,body.parent-scroll-mode main{padding:10px 10px calc(32px + env(safe-area-inset-bottom))!important}
+ body.dashboard-fixed main>#webmasterView:not(.hidden),
+ body.dashboard-fixed main>#memberView:not(.hidden),
+ body.dashboard-fixed main>#notificationPage:not(.hidden),
+ body.dashboard-fixed main>#parentPublicView:not(.hidden){padding:8px 0 calc(32px + env(safe-area-inset-bottom))!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html:has(body.dashboard-fixed),html:has(body.parent-scroll-mode){scroll-behavior:auto!important}
+}
+</style>
 </body>
 </html>
 
