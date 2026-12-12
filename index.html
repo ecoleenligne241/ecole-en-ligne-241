@@ -1437,7 +1437,7 @@ async function runAdminSearch(raw){
  }else if(!pages.length){renderAdminSearchEmpty(term?"Aucun résultat dans les rubriques.":"Tape un nom d’élève ou une rubrique, par exemple « Cathy » ou « Comptabilité ».")}
 }
 function openGlobalSearch(){const panel=$("globalSearchPanel"),toggle=$("globalSearchToggle");if(!panel||!toggle)return;panel.classList.remove("hidden");toggle.classList.add("ws-search-toggle-hidden");$("globalSearchInput").focus();runAdminSearch("")}
-function closeGlobalSearch(){const panel=$("globalSearchPanel"),toggle=$("globalSearchToggle");panel?.classList.add("hidden");toggle?.classList.remove("ws-search-toggle-hidden")}
+function closeGlobalSearch(){const panel=$("globalSearchPanel"),toggle=$("globalSearchToggle");panel?.classList.add("hidden");toggle?.classList.remove("ws-search-toggle-hidden");if($("globalSearchInput"))$("globalSearchInput").value="";$("globalSearchResults")?.replaceChildren()}
 $("globalSearchToggle")?.addEventListener("click",openGlobalSearch);
 $("globalSearchInput")?.addEventListener("input",()=>runAdminSearch($("globalSearchInput").value));
 $("globalSearchInput")?.addEventListener("keydown",async e=>{if(e.key==="Escape"){e.preventDefault();closeGlobalSearch()}if(e.key==="Enter"){e.preventDefault();await runAdminSearch($("globalSearchInput").value);const first=$("globalSearchResults").querySelector(".ws-search-result");if(first)first.click()}});
