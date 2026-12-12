@@ -1964,6 +1964,24 @@ async function loadBlogPeople(schoolId=currentProfile?.school_id||currentSchoolD
  blogPeopleCache=(data||[]).filter(p=>p.role==="parent").sort((a,b)=>blogPersonName(a).localeCompare(blogPersonName(b),"fr"));
  select.innerHTML=blogPeopleCache.map(p=>'<option value="'+p.user_id+'">'+escapeHtml(blogPersonName(p))+'</option>').join("")||'<option disabled>Aucun parent enregistré</option>';
 }
+
+function openBlogAvatarLightbox(url,name){
+ if(!url)return;
+ document.getElementById("blogAvatarLightbox")?.remove();
+ const overlay=document.createElement("div");overlay.id="blogAvatarLightbox";overlay.className="blog-avatar-lightbox";
+ overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Photo de profil de "+name);
+ const panel=document.createElement("div");panel.className="blog-avatar-lightbox-panel";
+ const close=document.createElement("button");close.type="button";close.className="blog-avatar-lightbox-close";close.textContent="×";close.setAttribute("aria-label","Fermer");
+ const image=document.createElement("img");image.src=url;image.alt="Photo de profil de "+name;
+ const caption=document.createElement("div");caption.className="blog-avatar-lightbox-name";caption.textContent=name;
+ const download=document.createElement("button");download.type="button";download.className="btn primary";download.textContent="Télécharger la photo";
+ download.addEventListener("click",async()=>{
+  try{const response=await fetch(url);if(!response.ok)throw new Error("Téléchargement indisponible");const blob=await response.blob(),objectUrl=URL.createObjectURL(blob),a=document.createElement("a");a.href=objectUrl;a.download="web-school-241-photo-profil.jpg";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);}
+  catch(err){window.open(url,"_blank","noopener");}
+ });
+ const closeModal=()=>overlay.remove();close.addEventListener("click",closeModal);overlay.addEventListener("click",e=>{if(e.target===overlay)closeModal()});
+ panel.append(close,image,caption,download);overlay.append(panel);document.body.append(overlay);close.focus();
+}
 function closeBlogPhoto(){ $("blogPhotoLightbox")?.classList.add("hidden");activeBlogPhoto=null; }
 async function downloadBlogPhoto(){
  if(!activeBlogPhoto?.signedUrl)return;
@@ -2060,7 +2078,7 @@ async function loadSchoolBlog(schoolId=currentProfile?.school_id||currentSchoolD
   const card=document.createElement("article");card.className="blog-card";
   const ownLikes=likes.filter(x=>x.post_id===p.id),ownComments=comments.filter(x=>x.post_id===p.id),ownMentions=mentions.filter(x=>x.post_id===p.id);
   const author=profiles.find(x=>x.user_id===p.author_id);
-  card.innerHTML='<div class="blog-card-head"><div class="blog-author">'+blogAvatarMarkup(author)+'<div><b>'+escapeHtml(people[p.author_id]||"Membre de l’établissement")+'</b><span class="blog-author-function">'+escapeHtml(blogAuthorFunction(author,authorMeta))+'</span><div class="blog-author-date">'+escapeHtml(blogPublicationDate(p.created_at))+'</div></div></div></div>'+
+  card.innerHTML='<div class="blog-card-head"><div class="blog-author">'+(author?.avatar_url?'<button type="button" class="blog-avatar-open" data-avatar-open="'+escapeHtml(author.avatar_url)+'" data-avatar-name="'+escapeHtml(people[p.author_id]||"Membre de l’établissement")+'" aria-label="Agrandir la photo de '+escapeHtml(people[p.author_id]||"l’auteur")+'">'+blogAvatarMarkup(author,'blog-mini-avatar')+'</button>':blogAvatarMarkup(author))+'<div class="blog-author-identity"><div class="blog-author-name-line"><b>'+escapeHtml(people[p.author_id]||"Membre de l’établissement")+'</b><time class="blog-author-date" datetime="'+escapeHtml(p.created_at)+'">'+escapeHtml(blogPublicationDate(p.created_at))+'</time></div><span class="blog-author-function">'+escapeHtml(blogAuthorFunction(author,authorMeta))+'</span></div></div></div>'+
    '<p>'+escapeHtml(p.caption).replace(/\n/g,"<br>")+'</p>'+
    (signed?.signedUrl?'<img class="blog-card-photo" data-open-photo="'+p.id+'" src="'+escapeHtml(signed.signedUrl)+'" alt="Ouvrir la photo en grand" tabindex="0">':'<p class="sub">Photo non disponible.</p>')+
    '<div class="blog-actions"><button class="btn secondary" data-like="'+p.id+'">'+(myLikes.has(p.id)?"♥ J’aime déjà":"♡ J’aime")+' · '+ownLikes.length+'</button><button class="btn secondary" data-comment-focus="'+p.id+'">Commenter · '+ownComments.length+'</button><button class="btn secondary" data-tag-open="'+p.id+'">Identifier</button></div>'+
@@ -2069,6 +2087,7 @@ async function loadSchoolBlog(schoolId=currentProfile?.school_id||currentSchoolD
    '<form class="blog-comment-form" data-comment="'+p.id+'"><input name="comment" maxlength="2000" required placeholder="Écrire un commentaire…"><button class="btn secondary" type="submit">Envoyer</button></form>';
   const open=()=>showBlogPhoto(p,signed.signedUrl,profiles,ownLikes,ownComments,ownMentions,authorMeta,schoolId,feedId);
   card.querySelector("[data-open-photo]")?.addEventListener("click",open);
+  card.querySelector("[data-avatar-open]")?.addEventListener("click",e=>openBlogAvatarLightbox(e.currentTarget.dataset.avatarOpen,e.currentTarget.dataset.avatarName||"Membre de l’établissement"));
   card.querySelector("[data-open-photo]")?.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
   card.querySelector("[data-like]").addEventListener("click",async()=>{
    if(myLikes.has(p.id)){const {error}=await client.from("blog_likes").delete().eq("post_id",p.id).eq("user_id",currentUser.id);if(error){alert(error.message);return}}
@@ -3847,6 +3866,61 @@ body.dashboard-fixed .app-drawer .quicknav{display:flex!important;visibility:vis
  body.dashboard-fixed #webmasterNav button,body.dashboard-fixed #memberNav button{
   flex:1 1 calc(50% - 6px)!important;min-width:0!important;min-height:42px!important;padding:10px 8px!important;font-size:11px!important;
  }
+}
+</style>
+
+
+<style id="webschool-fixed-nav-content-scroll">
+/* La barre de navigation ne défile jamais : seul le panneau actif défile. */
+html:has(body.dashboard-fixed){height:100%!important;overflow:hidden!important}
+body.dashboard-fixed{height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;overflow:hidden!important}
+body.dashboard-fixed .shell{height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;overflow:hidden!important}
+body.dashboard-fixed .top{position:relative!important;top:auto!important;flex:0 0 auto!important;z-index:100010!important}
+body.dashboard-fixed main{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;height:auto!important;overflow:hidden!important;padding:8px 12px!important}
+body.dashboard-fixed main>#webmasterView:not(.hidden),
+body.dashboard-fixed main>#memberView:not(.hidden){
+ display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+ min-height:0!important;height:100%!important;max-height:none!important;overflow:hidden!important;
+}
+body.dashboard-fixed #webmasterNav,body.dashboard-fixed #memberNav{
+ display:flex!important;position:relative!important;top:auto!important;z-index:30!important;
+ flex:0 0 auto!important;flex-shrink:0!important;max-height:none!important;height:auto!important;
+ overflow:visible!important;overscroll-behavior:none!important;touch-action:pan-y!important;
+ margin:4px 0 10px!important;
+}
+body.dashboard-fixed #webmasterNav button,body.dashboard-fixed #memberNav button{flex-shrink:0!important}
+body.dashboard-fixed #webmasterView>.panel[data-nav-page]:not(.hidden),
+body.dashboard-fixed #memberView>.panel[data-nav-page]:not(.hidden),
+body.dashboard-fixed #schoolBlogPanel:not(.hidden){
+ display:block!important;position:relative!important;flex:1 1 auto!important;
+ min-height:0!important;height:auto!important;max-height:none!important;
+ overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;
+ -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;
+ scrollbar-width:thin;
+}
+body.dashboard-fixed #schoolBlogPanel #blogFeed{min-height:0!important;overflow:visible!important;padding-bottom:32px!important}
+body.dashboard-fixed #webmasterView>.dashhead,body.dashboard-fixed #memberView>.dashhead{flex:0 0 auto!important}
+body.dashboard-fixed #ws-season-layer{position:fixed!important;inset:0!important;pointer-events:none!important;z-index:100005!important}
+.blog-card-head{align-items:flex-start!important}
+.blog-author{align-items:flex-start!important;min-width:0!important;gap:10px!important}
+.blog-author-identity{display:flex;flex-direction:column;min-width:0;gap:3px}
+.blog-author-name-line{display:flex;align-items:center;gap:9px;flex-wrap:nowrap;min-width:0}
+.blog-author-name-line>b{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.blog-author-date{display:block!important;flex:none!important;margin:0!important;white-space:nowrap;font-size:10px!important}
+.blog-author-function{display:block!important;margin:0!important;font-size:11px!important}
+.blog-avatar-open{display:block;flex:0 0 42px;width:42px;height:42px;padding:0;border:2px solid #fff;border-radius:50%;overflow:hidden;background:#e8f1eb;box-shadow:0 1px 6px #10251d25;cursor:zoom-in}
+.blog-avatar-open .blog-mini-avatar{display:block;width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover}
+.blog-avatar-lightbox{position:fixed;inset:0;z-index:200000;background:#07130eeF;display:flex;align-items:center;justify-content:center;padding:18px}
+.blog-avatar-lightbox-panel{position:relative;display:flex;flex-direction:column;align-items:center;gap:13px;width:min(520px,100%);max-height:92dvh;padding:18px;background:#fff;border-radius:18px;overflow:auto}
+.blog-avatar-lightbox-panel img{display:block;width:min(76vw,420px);height:min(76vw,420px);max-height:62dvh;object-fit:contain;border-radius:50%;background:#f1f4f2}
+.blog-avatar-lightbox-name{font-size:16px;font-weight:800;text-align:center}
+.blog-avatar-lightbox-close{position:absolute;right:9px;top:9px;z-index:2;width:36px;height:36px;border:0;border-radius:50%;background:#e9efeb;color:#183528;font-size:25px}
+@media(max-width:640px){
+ body.dashboard-fixed main{padding:6px 9px!important}
+ body.dashboard-fixed #webmasterNav,body.dashboard-fixed #memberNav{margin:3px 0 7px!important}
+ .blog-author-name-line{gap:6px}
+ .blog-author-name-line>b{font-size:12px}
+ .blog-author-date{font-size:9px!important}
 }
 </style>
 
