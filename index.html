@@ -3808,6 +3808,48 @@ body.parent-scroll-mode main,body.parent-scroll-mode main *{scroll-margin-top:76
 }
 </style>
 
+
+<style id="webschool-navigation-visibility-repair">
+/* Navigation toujours visible dans les espaces authentifiés. */
+body.dashboard-fixed #webmasterNav,
+body.dashboard-fixed #memberNav{
+ display:flex!important;position:relative!important;visibility:visible!important;opacity:1!important;
+ width:100%!important;height:auto!important;min-height:44px!important;max-height:none!important;
+ flex:0 0 auto!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;
+ justify-content:flex-start!important;gap:8px!important;margin:10px 0 16px!important;padding:8px!important;
+ overflow:visible!important;clip:auto!important;transform:none!important;
+ background:var(--card,#fff)!important;border:1px solid var(--line,#e5ebe7)!important;
+ border-radius:14px!important;box-shadow:0 3px 12px rgba(20,55,35,.06)!important;z-index:20!important;
+}
+body.dashboard-fixed #webmasterNav button,
+body.dashboard-fixed #memberNav button{
+ display:inline-flex!important;flex:0 1 auto!important;align-items:center!important;justify-content:center!important;
+ min-height:40px!important;width:auto!important;max-width:100%!important;margin:0!important;
+ padding:10px 13px!important;border:1px solid transparent!important;border-radius:10px!important;
+ background:transparent!important;color:var(--ink,#20352a)!important;font:600 12px/1.25 system-ui,sans-serif!important;
+ white-space:normal!important;text-align:center!important;cursor:pointer!important;
+}
+body.dashboard-fixed #webmasterNav button.active,
+body.dashboard-fixed #memberNav button.active{
+ background:#e8f5ec!important;border-color:#cce7d5!important;color:#17633d!important;
+ box-shadow:inset 0 -2px #17633d!important;
+}
+body.dashboard-fixed #webmasterNav button:focus-visible,
+body.dashboard-fixed #memberNav button:focus-visible{outline:3px solid rgba(20,118,75,.35)!important;outline-offset:2px!important}
+body.dashboard-fixed main>section:not(.hidden),
+body.dashboard-fixed main>#webmasterView:not(.hidden),
+body.dashboard-fixed main>#memberView:not(.hidden){min-width:0!important}
+body.dashboard-fixed .app-drawer{z-index:100020!important}
+body.dashboard-fixed .app-drawer #drawerMenu,
+body.dashboard-fixed .app-drawer .quicknav{display:flex!important;visibility:visible!important;opacity:1!important}
+@media(max-width:640px){
+ body.dashboard-fixed #webmasterNav,body.dashboard-fixed #memberNav{gap:6px!important;padding:7px!important;margin:8px 0 13px!important}
+ body.dashboard-fixed #webmasterNav button,body.dashboard-fixed #memberNav button{
+  flex:1 1 calc(50% - 6px)!important;min-width:0!important;min-height:42px!important;padding:10px 8px!important;font-size:11px!important;
+ }
+}
+</style>
+
 </body>
 </html>
 
