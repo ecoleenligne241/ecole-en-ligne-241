@@ -1194,7 +1194,7 @@ async function loadPasswordResetRequests(){
 }
 async function loadSupportRequests(){
  const box=$("supportRequestsList");if(!box)return;box.innerHTML='<div class="empty">Chargement des demandes…</div>';
- const {data,error:err}=await client.from("support_requests").select("id,school_id,requester_name,requester_email,requester_phone,description,fee_cfa,tip_cfa,status,created_at,schools(name,latitude,longitude)").order("created_at",{ascending:false}).limit(50);
+ const {data,error:err}=await client.from("support_requests").select("id,school_id,requester_name,requester_email,requester_phone,description,fee_cfa,tip_cfa,status,created_at,schools(name,latitude,longitude)").eq("request_type","support").order("created_at",{ascending:false}).limit(50);
  if(err){box.innerHTML='<div class="error show">Chargement impossible : '+escapeHtml(err.message)+'</div>';return}
  if(!data||!data.length){box.innerHTML='<div class="empty">Aucune demande de dépannage reçue.</div>';return}
  box.innerHTML="";data.forEach(r=>{const card=document.createElement("div");card.className="rolebox";const date=new Date(r.created_at).toLocaleString("fr-FR");const state=({new:"Nouvelle",accepted:"Prise en charge",en_route:"Technicien en route",arrived:"Technicien arrivé",completed:"Terminée",cancelled:"Annulée"})[r.status]||r.status;
