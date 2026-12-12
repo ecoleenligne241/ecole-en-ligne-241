@@ -703,7 +703,7 @@ body:has(#schoolChoiceView:not(.hidden)) main{height:100dvh!important;overflow-y
 <section id="accountSettingsPanel" class="hidden" data-nav-page="settings">
 <div class="panel" data-nav-page="settings">
 <div class="dashhead"><div><div class="eyebrow">Mon compte</div><h2>Paramètres personnels</h2><p class="sub">Gérez vos informations et la sécurité de votre compte.</p></div></div>
-<div class="account-settings-card"><h3>Photo de profil</h3><p class="sub">Votre photo sera synchronisée avec votre profil.</p><label class="btn secondary" for="profileAvatarInput">Choisir une nouvelle photo</label><p class="sub">Après sélection, confirmez l’enregistrement dans l’espace photo du menu.</p></div>
+<div class="account-settings-card"><h3>Photo de profil</h3><p class="sub">Votre photo sera synchronisée avec votre profil.</p><label class="btn secondary" for="profileAvatarInput">Choisir une nouvelle photo</label><p class="sub">Après sélection, le menu s’ouvrira pour vous permettre de vérifier puis d’enregistrer la photo.</p></div>
 <form id="accountPersonalForm" class="account-settings-card">
 <h3>Informations personnelles</h3><p class="sub">Les changements remplacent immédiatement les anciennes informations.</p>
 <div class="account-settings-grid">
@@ -936,7 +936,7 @@ $("accountPhoneForm").addEventListener("submit",async e=>{
  e.preventDefault();const msg=$("settingsPhoneMessage"),btn=$("requestSettingsPhoneOtp");
  const phone=$("settingsPhone").value.trim(),normalized=phone.replace(/\D/g,"");
  if(!$("settingsPhoneConfirm").checked)return;
- if(normalized.length<8){msg.textContent="Saisis un numéro valide avec son indicatif pays, par exemple +241…";return}
+ if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){msg.textContent="Saisis le numéro au format international, par exemple +241…";return}
  if(normalized===String(currentProfile?.phone_normalized||"").replace(/\D/g,"")){msg.textContent="Ce numéro est déjà associé à ton compte.";return}
  if(!confirm("Un code sera envoyé au nouveau numéro. Après vérification, il remplacera ton identifiant de connexion. Continuer ?"))return;
  btn.disabled=true;msg.textContent="Demande de vérification SMS…";
@@ -961,7 +961,7 @@ $("verifySettingsPhoneOtp").addEventListener("click",async()=>{
 });
 
 let preparedProfilePhoto=null;
-$("profileAvatarInput").addEventListener("change",async()=>{const file=$("profileAvatarInput").files[0],wrap=$("profilePhotoProgress"),bar=$("profilePhotoProgressBar"),msg=$("profilePhotoProgressText"),save=$("saveProfilePhoto");preparedProfilePhoto=null;save.classList.add("hidden");if(!file){wrap.classList.add("hidden");return}wrap.classList.remove("hidden");msg.textContent="Conversion WebP : 0 %";bar.style.width="0%";try{preparedProfilePhoto=await compressPhoto(file,640,350000,p=>{bar.style.width=p+"%";msg.textContent="Conversion WebP : "+p+" %"});msg.textContent="Conversion terminée à 100 %. Appuie sur Enregistrer.";save.classList.remove("hidden")}catch(e){msg.textContent="Conversion impossible : "+e.message;bar.style.width="0%"}});
+$("profileAvatarInput").addEventListener("change",async()=>{const file=$("profileAvatarInput").files[0],wrap=$("profilePhotoProgress"),bar=$("profilePhotoProgressBar"),msg=$("profilePhotoProgressText"),save=$("saveProfilePhoto");preparedProfilePhoto=null;save.classList.add("hidden");if(!file){wrap.classList.add("hidden");return}if(document.body.classList.contains("account-settings-open"))$("menuToggle")?.click();wrap.classList.remove("hidden");msg.textContent="Conversion WebP : 0 %";bar.style.width="0%";try{preparedProfilePhoto=await compressPhoto(file,640,350000,p=>{bar.style.width=p+"%";msg.textContent="Conversion WebP : "+p+" %"});msg.textContent="Conversion terminée à 100 %. Appuie sur Enregistrer.";save.classList.remove("hidden")}catch(e){msg.textContent="Conversion impossible : "+e.message;bar.style.width="0%"}});
 $("saveProfilePhoto").addEventListener("click",async()=>{const save=$("saveProfilePhoto"),msg=$("profilePhotoProgressText");if(!preparedProfilePhoto)return;save.disabled=true;msg.textContent="Enregistrement et synchronisation…";try{await uploadAvatar($("profileAvatarInput").files[0],preparedProfilePhoto);msg.textContent="Photo enregistrée et synchronisée.";preparedProfilePhoto=null;save.classList.add("hidden");$("profileAvatarInput").value=""}catch(e){msg.textContent="Photo non enregistrée : "+e.message}finally{save.disabled=false}});
 function subscribeSchoolBranding(schoolId){if(schoolBrandingChannel)client.removeChannel(schoolBrandingChannel);let q=client.channel("school-branding-"+(schoolId||"all"));q=q.on("postgres_changes",{event:"UPDATE",schema:"public",table:"schools",...(schoolId?{filter:"id=eq."+schoolId}:{})},payload=>{if(schoolId){currentSchoolData=payload.new;$("drawerSchool").textContent=payload.new.name||"";updateSchoolLogoViews(payload.new.logo_url)}else{refreshSchools();if(openedSchoolProfileId&&!$("schoolProfilePanel").classList.contains("hidden"))openSchoolProfile(openedSchoolProfileId)}});schoolBrandingChannel=q.subscribe()}
 function updateSchoolLogoViews(url){const preview=$("schoolBrandingPreview");if(preview){if(url){preview.src=url;preview.classList.remove("hidden")}else{preview.removeAttribute("src");preview.classList.add("hidden")}}}
