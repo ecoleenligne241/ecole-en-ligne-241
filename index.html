@@ -3551,7 +3551,7 @@ function refreshCurrentPage(){
  requestAnimationFrame(function(){requestAnimationFrame(function(){
   scrollPositions.forEach(function(entry){var node=entry[0];if(node.isConnected){node.scrollTop=entry[1];node.scrollLeft=entry[2];}});
   indicator.classList.remove("ws-loading");indicator.querySelector(".ws-pull-icon").textContent="✓";
-  indicator.querySelector(".ws-pull-label").textContent="Page actualisée";
+  indicator.querySelector(".ws-pull-label").textContent="Actualisation lancée";
   setTimeout(reset,650);
  });});
 }
