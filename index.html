@@ -2051,7 +2051,7 @@ async function downloadSchoolBlogArchives(){
  if(!("CompressionStream" in window)){status.textContent="La compression n’est pas prise en charge par ce navigateur.";return}
  button.disabled=true;status.textContent="Récupération des archives et des photos…";
  try{
-  const {data:rows,error}=await client.from("school_blog_archives").select("id,archived_at,period_start,period_end,posts_count,archive_data").eq("school_id",schoolId).order("archived_at",{ascending:false});
+  const {data:rows,error}=await client.rpc("school_blog_archive_directory",{p_school_id:schoolId});
   if(error)throw error;if(!rows?.length){status.textContent="Aucune publication archivée pour le moment. Les publications de plus de 7 jours seront archivées automatiquement.";return}
   const archive={format:"Web School 241 — Archives du blog",version:1,school:{id:schoolId,name:currentSchoolData?.name||""},exported_at:new Date().toISOString(),retention_days:7,archives:rows};
   let imagesIncluded=0,imagesUnavailable=0;
