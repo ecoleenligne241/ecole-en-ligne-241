@@ -1048,7 +1048,7 @@ let parentLinkedRecords=[];
 function fullStudentName(s){return [s?.last_name,s?.first_name].filter(Boolean).join(" ").trim()}
 function parentMatches(s,term){return fullStudentName(s).toLocaleLowerCase("fr-FR").includes(term.toLocaleLowerCase("fr-FR"))}
 async function fetchParentLinks(){
- const {data,error:err}=await client.from("student_guardians").select("id,student_id,school_id,relationship,students(id,student_number,first_name,last_name,birth_date,gender,photo_url),schools(id,name,motto,logo_url,primary_color,secondary_color,status,address,phone,email)").eq("parent_user_id",currentUser.id).eq("is_active",true).order("created_at",{ascending:false});
+ const {data,error:err}=await client.from("student_guardians").select("id,student_id,school_id,relationship,students(id,student_number,first_name,last_name,birth_date,gender,photo_url),schools(id,name,motto,logo_url,primary_color,secondary_color,status,address,phone,email)").eq("parent_user_id",currentUser.id).eq("school_id",currentProfile.school_id).eq("is_active",true).order("created_at",{ascending:false});
  if(err)throw err;parentLinkedRecords=(data||[]).filter(x=>x.students&&x.schools);return parentLinkedRecords;
 }
 function renderParentJSP(term=""){
