@@ -1637,12 +1637,12 @@ async function loadSchoolBlog(schoolId=currentProfile?.school_id,feedId="blogFee
    const btn=card.querySelector("[data-like]");btn.disabled=true;
    if(myLikes.has(p.id)){const {error:e}=await client.from("blog_likes").delete().eq("post_id",p.id).eq("user_id",currentUser.id);if(!e)myLikes.delete(p.id)}
    else{const {error:e}=await client.from("blog_likes").insert({post_id:p.id,user_id:currentUser.id});if(!e)myLikes.add(p.id)}
-   await loadSchoolBlog();
+   await loadSchoolBlog(schoolId,feedId);
   });
   card.querySelector("form").addEventListener("submit",async e=>{
    e.preventDefault();const input=e.currentTarget.elements.comment,body=input.value.trim();if(!body)return;
    const {error:e2}=await client.from("blog_comments").insert({post_id:p.id,user_id:currentUser.id,body});
-   if(e2){alert("Commentaire non envoyé : "+e2.message);return}await loadSchoolBlog();
+   if(e2){alert("Commentaire non envoyé : "+e2.message);return}await loadSchoolBlog(schoolId,feedId);
   });
   feed.append(card);
  }
