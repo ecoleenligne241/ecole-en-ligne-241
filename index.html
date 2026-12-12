@@ -940,7 +940,8 @@ body.webmaster-dashboard #logoutButton,body.member-dashboard #memberLogout{displ
     <div class="field"><label for="messageTargetType">Destinataire</label><select id="messageTargetType"><option value="direction">Direction</option><option value="secretariat">Secrétariat</option><option value="teachers">Enseignants</option><option value="parents">Parents d’élèves</option><option value="all_staff">Services de l’établissement</option><option value="direct">Une personne précise</option></select></div>
     <div class="field hidden" id="messagePersonField"><label for="messagePerson">Choisir le ou les destinataires</label><div class="message-recipient-tools"><button type="button" class="btn secondary" id="selectAllRecipients">Tout sélectionner</button><button type="button" class="btn secondary" id="clearAllRecipients">Tout désélectionner</button></div><select id="messagePerson" multiple size="6" aria-label="Sélection multiple des destinataires"></select><small class="sub" id="messageRecipientHint">Vous pouvez sélectionner plusieurs personnes.</small></div>
     <div class="field"><label for="messageSubject">Objet</label><input id="messageSubject" maxlength="120" placeholder="Objet de votre demande" required></div>
-    <button class="btn primary" type="submit" id="startSchoolConversation">Démarrer</button><p id="messageStartStatus" class="sub" role="status"></p>
+    <div class="field"><label for="messageFirstBody">Votre message</label><textarea id="messageFirstBody" name="first_message" rows="4" maxlength="5000" required placeholder="Écrivez votre message ici…"></textarea></div>
+    <button class="btn primary" type="submit" id="startSchoolConversation">Envoyer le message et démarrer</button><p id="messageStartStatus" class="sub" role="status"></p>
    </form>
    <h3 class="message-list-title">Mes conversations</h3>
    <div id="schoolConversationList"><div class="empty">Chargement des conversations…</div></div>
@@ -1031,7 +1032,7 @@ body.webmaster-dashboard #logoutButton,body.member-dashboard #memberLogout{displ
  <div class="blog-photo-dialog"><button class="blog-photo-close" id="blogPhotoClose" type="button" aria-label="Fermer">×</button><div id="blogPhotoDialogContent"></div></div>
 </div>
 <div class="panel hidden" data-nav-page="messaging-hub" id="messagingHubPanel"><div class="dashhead"><div><div class="eyebrow">Communication</div><h2>Messagerie</h2><p class="sub">Choisissez le type de destinataire : correspondant de l’établissement ou contact officiel de la plateforme.</p></div></div><div class="message-channel-switcher"><button type="button" id="openSchoolMessaging" class="btn primary">Personne de l’établissement</button><button type="button" id="openPlatformMessaging" class="btn secondary">Message officiel</button></div></div><section id="adminManagementPanel" class="panel hidden" data-nav-page="admin">
-<div class="dashhead"><div><div class="eyebrow">Administration de l’établissement</div><h2>Gestion du personnel</h2><p class="sub" id="adminHierarchyHint">La direction gère les équipes de l’établissement.</p></div><button type="button" class="btn secondary" id="refreshAdminClasses">Actualiser</button></div>
+<div class="dashhead"><div><div class="eyebrow">Administration de l’établissement</div><h2>Gestion du personnel</h2><p class="sub" id="adminHierarchyHint">La direction gère les équipes de l’établissement.</p></div><div class="profile-actions"><button type="button" class="btn primary" id="adminJumpAddStaff">＋ Ajouter un travailleur</button><button type="button" class="btn secondary" id="refreshAdminClasses">Actualiser</button></div></div>
 <div class="rolebox"><div class="sectionhead"><h3>Corps administratif et pédagogique</h3><span class="tag" id="adminStaffCount">Chargement…</span></div><p class="sub">Recrutez de nouveaux travailleurs ou promouvez les membres déjà présents : enseignant, personnel administratif, secrétariat, coordination pédagogique, vie scolaire, cantine, comptabilité ou trésorerie. Chaque changement de poste est daté et notifié au membre concerné.</p><div id="adminStaffList"><div class="empty">Chargement du personnel…</div></div><p id="adminStaffMessage" class="sub" role="status"></p></div>
 <div class="admin-actions-grid" style="margin-top:14px">
 <div class="rolebox" id="adminCreateStaffBox"><h3>Ajouter un travailleur / une travailleuse</h3><p class="sub">Créez son compte, attribuez-lui un poste et, si nécessaire, une classe. La fondatrice peut nommer un directeur ; le directeur gère les postes placés sous sa responsabilité.</p><form id="adminAddStaffForm">
@@ -2320,7 +2321,8 @@ async function loadSchoolBlog(schoolId=currentProfile?.school_id||currentSchoolD
   const author=profiles.find(x=>x.user_id===p.author_id);
   const blogExpiryMs=7*24*60*60*1000-(Date.now()-new Date(p.created_at).getTime());
   const expiryReminder=blogExpiryMs>0&&blogExpiryMs<=24*60*60*1000?'<p class="blog-expiry-reminder" role="status">Rappel : cette publication sera archivée dans les prochaines 24 heures.</p>':"";
-  card.innerHTML='<div class="blog-card-head"><div class="blog-author">'+(author?.avatar_url?'<button type="button" class="blog-avatar-open" data-avatar-open="'+escapeHtml(author.avatar_url)+'" data-avatar-name="'+escapeHtml(people[p.author_id]||"Membre de l’établissement")+'" aria-label="Agrandir la photo de '+escapeHtml(people[p.author_id]||"l’auteur")+'">'+blogAvatarMarkup(author,'blog-mini-avatar')+'</button>':blogAvatarMarkup(author))+'<div class="blog-author-identity"><div class="blog-author-name-line"><b>'+escapeHtml(people[p.author_id]||"Membre de l’établissement")+'</b><time class="blog-author-date" datetime="'+escapeHtml(p.created_at)+'">'+escapeHtml(blogPublicationDate(p.created_at))+'</time></div><span class="blog-author-function">'+escapeHtml(blogAuthorFunction(author,authorMeta))+'</span></div></div></div>'+
+  const canDeletePost=p.author_id===currentUser.id||currentProfile?.role==="school_director";
+  card.innerHTML='<div class="blog-card-head"><div class="blog-author">'+(author?.avatar_url?'<button type="button" class="blog-avatar-open" data-avatar-open="'+escapeHtml(author.avatar_url)+'" data-avatar-name="'+escapeHtml(people[p.author_id]||"Membre de l’établissement")+'" aria-label="Agrandir la photo de '+escapeHtml(people[p.author_id]||"l’auteur")+'">'+blogAvatarMarkup(author,'blog-mini-avatar')+'</button>':blogAvatarMarkup(author))+'<div class="blog-author-identity"><div class="blog-author-name-line"><b>'+escapeHtml(people[p.author_id]||"Membre de l’établissement")+'</b><time class="blog-author-date" datetime="'+escapeHtml(p.created_at)+'">'+escapeHtml(blogPublicationDate(p.created_at))+'</time></div><span class="blog-author-function">'+escapeHtml(blogAuthorFunction(author,authorMeta))+'</span></div></div>'+(canDeletePost?'<button type="button" class="btn danger" data-post-delete="'+p.id+'" aria-label="Supprimer cette publication">Supprimer</button>':'')+'</div>'+
    expiryReminder+'<p>'+escapeHtml(p.caption).replace(/\n/g,"<br>")+'</p>'+
    (signed?.signedUrl?'<img class="blog-card-photo" data-open-photo="'+p.id+'" src="'+escapeHtml(signed.signedUrl)+'" alt="Ouvrir la photo en grand" tabindex="0">':'<p class="sub">Photo non disponible.</p>')+
    '<div class="blog-actions"><button class="btn secondary" data-like="'+p.id+'">'+(myLikes.has(p.id)?"♥ J’aime déjà":"♡ J’aime")+' · '+ownLikes.length+'</button><button class="btn secondary" data-comment-focus="'+p.id+'">Commenter · '+ownComments.length+'</button><button class="btn secondary" data-tag-open="'+p.id+'">Identifier</button></div>'+
@@ -2328,6 +2330,14 @@ async function loadSchoolBlog(schoolId=currentProfile?.school_id||currentSchoolD
    '<div class="blog-comments">'+ownComments.slice(-3).map(c=>{const commenter=profiles.find(x=>x.user_id===c.user_id);return '<div class="blog-comment">'+blogAvatarMarkup(commenter)+'<span><b>'+escapeHtml(people[c.user_id]||"Utilisateur")+'</b><small class="blog-author-function">'+escapeHtml(blogAuthorFunction(commenter,authorMeta))+'</small> : '+escapeHtml(c.body)+'</span></div>'}).join("")+'</div>'+
    '<form class="blog-comment-form" data-comment="'+p.id+'"><input name="comment" maxlength="2000" required placeholder="Écrire un commentaire…"><button class="btn secondary" type="submit">Envoyer</button></form>';
   const open=()=>showBlogPhoto(p,signed.signedUrl,profiles,ownLikes,ownComments,ownMentions,authorMeta,schoolId,feedId);
+  card.querySelector("[data-post-delete]")?.addEventListener("click",async()=>{
+   if(!confirm("Supprimer définitivement cette publication ?"))return;
+   const deleteButton=card.querySelector("[data-post-delete]");if(deleteButton)deleteButton.disabled=true;
+   const {error:deleteError}=await client.from("blog_posts").delete().eq("id",p.id).eq("school_id",schoolId);
+   if(deleteError){if(deleteButton)deleteButton.disabled=false;alert("Suppression impossible : "+deleteError.message);return}
+   if(p.image_path){const {error:storageError}=await client.storage.from("school-blog").remove([p.image_path]);if(storageError)console.warn("Publication supprimée, mais photo à nettoyer dans le stockage :",storageError.message)}
+   await loadSchoolBlog(schoolId,feedId);
+  });
   card.querySelector("[data-open-photo]")?.addEventListener("click",open);
   card.querySelector("[data-avatar-open]")?.addEventListener("click",e=>openBlogAvatarLightbox(e.currentTarget.dataset.avatarOpen,e.currentTarget.dataset.avatarName||"Membre de l’établissement"));
   card.querySelector("[data-open-photo]")?.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
@@ -2485,15 +2495,19 @@ $("messageNewForm")?.addEventListener("submit",async e=>{
  if(!schoolId){status.textContent="Aucun établissement sélectionné.";return}
  let recipients=[...$("messagePerson").selectedOptions].filter(o=>!o.disabled).map(o=>o.value);
  recipients=[...new Set(recipients.filter(id=>id&&id!==currentUser.id))];
+ const firstMessage=$("messageFirstBody").value.trim();
  if(!recipients.length){status.textContent="Sélectionnez au moins un destinataire.";return}
- const button=$("startSchoolConversation");button.disabled=true;status.textContent="Création de la conversation…";
+ if(!subject||!firstMessage){status.textContent="Indiquez un objet et rédigez votre message.";return}
+ const button=$("startSchoolConversation");button.disabled=true;status.textContent="Envoi du message…";
  try{
   const {data:conversation,error}=await client.from("school_conversations").insert({school_id:schoolId,subject:subject||"Nouvelle conversation",conversation_type:recipients.length>1?"service":"direct",service_key:kind==="direct"?null:kind,created_by:currentUser.id}).select("id,subject").single();
   if(error)throw error;
   const participants=[currentUser.id,...recipients].map(user_id=>({conversation_id:conversation.id,school_id:schoolId,user_id}));
   const {error:memberError}=await client.from("school_conversation_members").insert(participants);
   if(memberError)throw memberError;
-  $("messageSubject").value="";status.textContent=recipients.length+" destinataire(s) ajouté(s). Conversation créée.";
+  const {error:messageError}=await client.from("school_messages").insert({conversation_id:conversation.id,school_id:schoolId,sender_id:currentUser.id,body:firstMessage});
+  if(messageError)throw messageError;
+  $("messageSubject").value="";$("messageFirstBody").value="";status.textContent="Message envoyé. Conversation créée avec "+recipients.length+" destinataire(s).";
   activeSchoolConversationId=conversation.id;await loadSchoolMessaging();await openSchoolConversation(conversation.id,conversation.subject);
  }catch(err){status.textContent="Impossible de créer la conversation : "+err.message}
  finally{button.disabled=false}
@@ -4345,6 +4359,7 @@ async function loadAdminStaff(){
 }
 $("refreshAdminClasses")?.addEventListener("click",loadAdminClassOptions);
 $("adminStaffRole")?.addEventListener("change",()=>{adminToggleClassField($("adminStaffRole").value,$("adminStaffClassWrap"),$("adminStaffClass"));adminTogglePositionField($("adminStaffRole").value,$("adminStaffPositionWrap"),$("adminStaffPosition"))});
+$("adminJumpAddStaff")?.addEventListener("click",()=>{$("adminCreateStaffBox")?.scrollIntoView({behavior:"smooth",block:"start"});$("adminStaffFirst")?.focus({preventScroll:true})});
 $("adminAddStaffForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("adminCreateStaffBtn"),msg=$("adminStaffCreateMessage"),role=$("adminStaffRole").value;
  if(role==="teacher"&&!$("adminStaffClass").value){msg.textContent="Choisissez une classe pour cet enseignant.";return}
