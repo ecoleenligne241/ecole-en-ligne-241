@@ -773,7 +773,7 @@ body.webmaster-dashboard #logoutButton,body.member-dashboard #memberLogout{displ
 </head>
 <body>
 <div class="shell">
-<header class="top"><button id="installAppBtn" class="btn secondary" type="button" aria-label="Installer Web School 241" title="Installer Web School 241">＋ Installer</button><div class="brand"><img id="brandLogo" class="mark hidden" alt="Logo de l’établissement"><div class="mark" id="brandLogoFallback" aria-hidden="true">241</div><div class="brand-copy"><span id="brandName">WEB SCHOOL 241</span><small id="topAccountLabel">PLATEFORME ÉDUCATIVE</small></div></div><button id="menuToggle" class="btn secondary hidden" type="button" aria-label="Ouvrir le menu">☰</button><button id="globalSearchToggle" class="btn secondary hidden" type="button" aria-label="Rechercher dans l’établissement" title="Recherche">🔍</button><div id="globalSearchPanel" class="hidden" role="search"><input id="globalSearchInput" type="search" placeholder="Rechercher une rubrique ou un élève…" autocomplete="off"><div id="globalSearchResults" role="listbox" aria-label="Résultats de recherche"></div></div><button id="notificationBell" class="btn secondary hidden" type="button" aria-label="Notifications" title="Notifications">🔔 <span id="notificationCount">0</span></button><div id="notificationPanel" class="hidden"></div></header><div id="drawerBackdrop" class="drawer-backdrop hidden"></div><aside id="appDrawer" class="app-drawer" aria-label="Menu principal"><div class="drawer-profile" id="drawerProfile"><div class="drawer-cover" id="drawerCover"></div><div class="drawer-profile-main"><img id="drawerAvatar" alt="Photo de profil" class="drawer-avatar hidden"><div id="drawerAvatarFallback" class="drawer-avatar-fallback">241</div><div class="drawer-identity"><b id="drawerName">Mon espace</b><small id="drawerRole">Utilisateur</small><small id="drawerSchool"></small></div></div></div><input id="profileAvatarInput" type="file" accept="image/*,.heic,.heif" hidden><div id="profilePhotoProgress" class="hidden" style="padding:0 4px"><div style="height:8px;background:#e8eee9;border-radius:20px;overflow:hidden"><div id="profilePhotoProgressBar" style="height:100%;width:0;background:#14764b;transition:width .15s"></div></div><small id="profilePhotoProgressText" class="sub">Conversion WebP : 0 %</small><button id="saveProfilePhoto" class="btn primary hidden" type="button">Enregistrer la photo</button></div><div id="drawerMenu"></div><button id="drawerLogout" class="btn logout" type="button">Se déconnecter</button></aside>
+<header class="top"><button id="installAppBtn" class="btn secondary" type="button" aria-label="Installer Web School 241" title="Installer Web School 241">＋ Installer</button><div class="brand"><img id="brandLogo" class="mark hidden" alt="Logo de l’établissement"><div class="mark" id="brandLogoFallback" aria-hidden="true">241</div><div class="brand-copy"><span id="brandName">WEB SCHOOL 241</span><small id="topAccountLabel">PLATEFORME ÉDUCATIVE</small></div></div><button id="menuToggle" class="btn secondary hidden" type="button" aria-label="Ouvrir le menu">☰</button><button id="globalSearchToggle" class="btn secondary hidden" type="button" aria-label="Rechercher dans l’établissement" title="Recherche">🔍</button><div id="globalSearchPanel" class="hidden" role="search"><input id="globalSearchInput" type="search" placeholder="Rechercher une rubrique ou un élève…" autocomplete="off"><div id="globalSearchResults" role="listbox" aria-label="Résultats de recherche"></div></div><button id="notificationBell" class="btn secondary hidden" type="button" aria-label="Notifications" title="Notifications">🔔 <span id="notificationCount">0</span></button><div id="notificationPanel" class="hidden"></div></header><div id="drawerBackdrop" class="drawer-backdrop hidden"></div><aside id="appDrawer" class="app-drawer" aria-label="Menu principal"><div class="drawer-profile" id="drawerProfile"><div class="drawer-cover" id="drawerCover"><button id="drawerCoverEdit" class="drawer-media-edit drawer-cover-edit" type="button" aria-label="Modifier la photo de couverture">Modifier</button></div><div class="drawer-profile-main"><div class="drawer-avatar-wrap"><img id="drawerAvatar" alt="Photo de profil" class="drawer-avatar hidden"><div id="drawerAvatarFallback" class="drawer-avatar-fallback">241</div><button id="drawerAvatarEdit" class="drawer-media-edit drawer-avatar-edit" type="button" aria-label="Modifier la photo de profil">Modifier</button></div><div class="drawer-identity"><b id="drawerName">Mon espace</b><small id="drawerRole">Utilisateur</small><small id="drawerSchool"></small></div></div></div><input id="profileAvatarInput" type="file" accept="image/*,.heic,.heif" hidden><div id="profilePhotoProgress" class="hidden" style="padding:0 4px"><div style="height:8px;background:#e8eee9;border-radius:20px;overflow:hidden"><div id="profilePhotoProgressBar" style="height:100%;width:0;background:#14764b;transition:width .15s"></div></div><small id="profilePhotoProgressText" class="sub">Conversion WebP : 0 %</small><button id="saveProfilePhoto" class="btn primary hidden" type="button">Enregistrer la photo</button></div><div id="drawerMenu"></div><button id="drawerLogout" class="btn logout" type="button">Se déconnecter</button></aside>
 <main><section id="notificationPage" class="hidden"><div class="notification-page-head"><div><div class="eyebrow">Votre espace</div><h2 style="margin:0">Notifications</h2><p class="sub">Appuyez sur une notification pour consulter son contenu.</p></div><button id="closeNotificationPanel" class="btn secondary" type="button">Retour</button></div><div id="notificationItems" class="panel"></div><button id="enableBrowserAlerts" class="btn secondary" type="button" style="margin-top:10px">Activer les alertes de ce navigateur</button><p id="browserAlertStatus" class="sub"></p></section>
 <section id="parentPublicView" class="hidden"><div class="dashhead"><div><div class="eyebrow">Espace famille</div><h2 id="parentPublicTitle">Espace parent</h2><p id="parentPublicSubtitle">Suivi de votre enfant</p></div><button class="btn secondary" id="closeParentPublicView" type="button">Fermer</button></div><div id="parentPublicContent" class="panel" style="flex:1;min-height:0;overflow:auto"></div></section>
 <section id="loginView" class="login-screen">
@@ -1094,14 +1094,22 @@ $("openPlatformMessaging")?.addEventListener("click",()=>showMessagingChannel("o
 function showMessagingChannel(type){const school=$("schoolMessagingPanel"),official=$("platformMessagingPanel"),schoolBtn=$("openSchoolMessaging"),officialBtn=$("openPlatformMessaging");const isOfficial=type==="official";school?.classList.toggle("hidden",isOfficial);official?.classList.toggle("hidden",!isOfficial);schoolBtn?.classList.toggle("primary",!isOfficial);schoolBtn?.classList.toggle("secondary",isOfficial);officialBtn?.classList.toggle("primary",isOfficial);officialBtn?.classList.toggle("secondary",!isOfficial);if(isOfficial)loadPlatformMessaging();else loadSchoolMessaging();}
 function openNotifications(){dashboardReturnView=currentProfile?.role==="webmaster_admin"?"webmasterView":"memberView";show("notificationPage");refreshNotificationBell()}
 function closeDrawer(){$("appDrawer").classList.remove("open");$("drawerBackdrop").classList.add("hidden");window.wsFx?.drawerClose?.()}
+$("drawerAvatarEdit")?.addEventListener("click",()=>{$("profileAvatarInput")?.click();});
+$("drawerCoverEdit")?.addEventListener("click",()=>{
+ const settingsButton=document.querySelector('#drawerMenu [data-page="settings"]');
+ if(settingsButton){settingsButton.click();setTimeout(()=>$("settingsCoverFile")?.click(),220);}
+ else $("settingsCoverFile")?.click();
+});
 function setupDrawerProfile(){
  if(!currentProfile)return;
  const accountName=parentViewMode?(currentProfile.display_name||"Espace parent"):(currentProfile.display_name||currentUser?.email||"Mon espace");
  const isWebmaster=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id;
  const schoolName=currentSchoolData?.name||"";
- $("drawerName").textContent=accountName;
+ const drawerName=$("drawerName"),lastName=String(currentProfile.last_name||"").trim(),firstName=String(currentProfile.first_name||"").trim();
+ drawerName.innerHTML=lastName&&firstName?'<span>'+escapeHtml(lastName)+'</span><span>'+escapeHtml(firstName)+'</span>':escapeHtml(accountName);
  $("drawerRole").textContent=roleName(currentProfile.role);
  $("drawerSchool").textContent=isWebmaster?"Administration de la plateforme":schoolName;
+ $("drawerSchool").style.color="var(--ws-accent,var(--g))";
  const brandName=$("brandName"),topLabel=$("topAccountLabel");
  if(brandName)brandName.textContent=isWebmaster?"WEB SCHOOL 241":(schoolName||"WEB SCHOOL 241");
  if(topLabel){topLabel.textContent=isWebmaster?"PLATEFORME ÉDUCATIVE":"WEB SCHOOL";topLabel.style.opacity=isWebmaster?".3":".25"}
@@ -1228,7 +1236,7 @@ $("accountPersonalForm").addEventListener("submit",async e=>{
  try{
   const updates={first_name:first,last_name:last,display_name:(first+" "+last).trim(),gender:$("settingsGender").value||null,civility:$("settingsCivility").value||null,birth_date:$("settingsBirthDate").value||null,updated_at:new Date().toISOString()};
   const {error}=await client.from("profiles").update(updates).eq("user_id",currentUser.id);
-  if(error)throw error;Object.assign(currentProfile,updates);$("drawerName").textContent=updates.display_name;msg.textContent="Informations personnelles mises à jour.";
+  if(error)throw error;Object.assign(currentProfile,updates);setupDrawerProfile();msg.textContent="Informations personnelles mises à jour.";
   $("settingsPersonalConfirm").checked=false;
  }catch(err){msg.textContent="Enregistrement impossible : "+err.message}finally{btn.disabled=false}
 });
@@ -4014,6 +4022,34 @@ body.account-settings-open #accountSettingsPanel>.panel{display:block!important;
 #accountSettingsPanel .profile-media-option{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
 #accountSettingsPanel .account-settings-card .field{margin:9px 0!important}
 @media(max-width:640px){body.account-settings-open #accountSettingsPanel>.panel{padding:12px!important}}
+</style>
+
+<style id="webschool-profile-identity-centered-media-2026">
+/* Identité publique : cadrage centré et légèrement rapproché dans toutes les bulles. */
+.blog-mini-avatar,.message-author-avatar,.blog-mention-chip img,.blog-comment img{
+ object-fit:cover!important;object-position:50% 32%!important;overflow:hidden!important;
+ border-radius:50%!important;clip-path:circle(50% at 50% 50%);
+}
+.blog-avatar-open .blog-mini-avatar{transform:scale(1.07);transform-origin:center center}
+.message-bubble .message-author-avatar{transform:scale(1.06);transform-origin:center center}
+.blog-author .blog-mini-avatar,.blog-comment .blog-mini-avatar{flex:0 0 34px;width:34px;height:34px}
+.blog-comment .blog-mini-avatar{width:30px;height:30px;flex-basis:30px}
+/* En-tête de profil du menu : couverture derrière, portrait au premier plan. */
+.drawer-profile{position:relative!important}
+.drawer-cover{position:relative!important;overflow:hidden!important;cursor:pointer!important}
+.drawer-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(8,25,18,.18),rgba(8,25,18,.03));pointer-events:none}
+.drawer-profile-main{align-items:center!important}
+.drawer-avatar-wrap{position:relative;z-index:2;flex:0 0 52px;width:52px;height:52px;margin-top:0}
+.drawer-avatar-wrap .drawer-avatar,.drawer-avatar-wrap .drawer-avatar-fallback{position:absolute;inset:0;width:52px!important;height:52px!important;object-fit:cover!important;object-position:50% 32%!important;border-radius:50%!important;overflow:hidden!important}
+.drawer-avatar-wrap .drawer-avatar-edit{position:absolute;z-index:4;right:-7px;bottom:-5px}
+.drawer-media-edit{border:1px solid rgba(255,255,255,.9)!important;border-radius:999px!important;background:rgba(13,45,32,.78)!important;color:#fff!important;font-size:9px!important;font-weight:850!important;line-height:1!important;padding:5px 8px!important;box-shadow:0 2px 8px rgba(0,0,0,.2)!important;cursor:pointer!important}
+.drawer-cover-edit{position:absolute!important;z-index:3!important;right:8px!important;bottom:7px!important}
+.drawer-identity{display:flex!important;flex-direction:column!important;gap:3px!important;min-width:0!important}
+.drawer-identity #drawerName{display:flex!important;align-items:baseline!important;gap:7px!important;flex-wrap:wrap!important;font-size:13px!important;font-weight:900!important;line-height:1.2!important;color:var(--ink)!important}
+.drawer-identity #drawerName span:first-child{font-weight:950!important}
+.drawer-identity #drawerRole{display:block!important;font-size:10px!important;font-weight:750!important;color:var(--muted)!important}
+.drawer-identity #drawerSchool{display:block!important;font-size:10px!important;font-weight:900!important;line-height:1.25!important;color:var(--ws-accent,var(--g))!important}
+@media(max-width:640px){.drawer-media-edit{font-size:8px!important;padding:5px 7px!important}.drawer-identity #drawerName{gap:5px!important;font-size:12px!important}}
 </style>
 </body>
 </html>
