@@ -1436,8 +1436,9 @@ async function runAdminSearch(raw){
   students.forEach(s=>addAdminSearchResult([s.last_name,s.first_name].filter(Boolean).join(" "),(s.student_enrollments||[]).find(e=>e.school_id===schoolId)?.classrooms?.name||"Classe non renseignée",async()=>{dashboardSchoolId=schoolId;const studentNav=nav?.querySelector('[data-page="students"]');if(studentNav)studentNav.click();closeGlobalSearch();await openStudentDetail(s.id)}));
  }else if(!pages.length){renderAdminSearchEmpty(term?"Aucun résultat dans les rubriques.":"Tape un nom d’élève ou une rubrique, par exemple « Cathy » ou « Comptabilité ».")}
 }
-function openGlobalSearch(){const panel=$("globalSearchPanel"),toggle=$("globalSearchToggle");if(!panel||!toggle)return;panel.classList.remove("hidden");toggle.classList.add("ws-search-toggle-hidden");$("globalSearchInput").focus();runAdminSearch("")}
-function closeGlobalSearch(){const panel=$("globalSearchPanel"),toggle=$("globalSearchToggle");panel?.classList.add("hidden");toggle?.classList.remove("ws-search-toggle-hidden");if($("globalSearchInput"))$("globalSearchInput").value="";$("globalSearchResults")?.replaceChildren()}
+let wsSearchCloseTimer=0;
+function openGlobalSearch(){const panel=$("globalSearchPanel"),toggle=$("globalSearchToggle");if(!panel||!toggle)return;clearTimeout(wsSearchCloseTimer);panel.classList.remove("hidden","ws-search-closing");panel.classList.add("ws-search-opening");toggle.classList.add("ws-search-toggle-hidden");$("globalSearchInput").focus();runAdminSearch("")}
+function closeGlobalSearch(){const panel=$("globalSearchPanel"),toggle=$("globalSearchToggle");if(panel&&!panel.classList.contains("hidden")){panel.classList.remove("ws-search-opening");panel.classList.add("ws-search-closing");clearTimeout(wsSearchCloseTimer);wsSearchCloseTimer=setTimeout(()=>{panel.classList.add("hidden");panel.classList.remove("ws-search-closing")},190)}else panel?.classList.add("hidden");toggle?.classList.remove("ws-search-toggle-hidden");if($("globalSearchInput"))$("globalSearchInput").value="";$("globalSearchResults")?.replaceChildren()}
 $("globalSearchToggle")?.addEventListener("click",openGlobalSearch);
 $("globalSearchInput")?.addEventListener("input",()=>runAdminSearch($("globalSearchInput").value));
 $("globalSearchInput")?.addEventListener("keydown",async e=>{if(e.key==="Escape"){e.preventDefault();closeGlobalSearch()}if(e.key==="Enter"){e.preventDefault();await runAdminSearch($("globalSearchInput").value);const first=$("globalSearchResults").querySelector(".ws-search-result");if(first)first.click()}});
@@ -2648,12 +2649,16 @@ body.ws-fx-snowy .ws-fxbtn.ws-cracked{
 
 <style id="webschool-search-inline-and-keyboard-snow">
 /* Recherche intégrée dans la navbar, sans bouton loupe qui chevauche les commandes. */
-#globalSearchPanel{position:absolute!important;left:clamp(132px,34%,300px)!important;right:52px!important;top:50%!important;transform:translateY(-50%)!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;z-index:120!important}
-#globalSearchInput{display:block!important;width:100%!important;height:34px!important;min-width:0!important;padding:6px 11px!important;border:1px solid #b9cbbf!important;border-radius:9px!important;background:#fff!important;color:#18332a!important;font-size:13px!important;box-shadow:inset 0 1px 2px #173b2810,0 1px 4px #173b2810!important;outline:none!important}
-#globalSearchInput:focus{border-color:#39845e!important;box-shadow:0 0 0 2px #39845e20!important}
+#globalSearchPanel{position:absolute!important;left:46px!important;right:46px!important;top:50%!important;transform:translateY(-50%)!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;z-index:100!important;transform-origin:center}
+#globalSearchPanel.ws-search-opening{animation:wsSearchAppear .22s cubic-bezier(.2,.8,.2,1) both}
+#globalSearchPanel.ws-search-closing{animation:wsSearchDisappear .18s ease-in both;pointer-events:none}
+@keyframes wsSearchAppear{from{opacity:0;transform:translateY(-50%) scale(.94);filter:blur(3px)}to{opacity:1;transform:translateY(-50%) scale(1);filter:blur(0)}}
+@keyframes wsSearchDisappear{from{opacity:1;transform:translateY(-50%) scale(1);filter:blur(0)}to{opacity:0;transform:translateY(-50%) scale(.96);filter:blur(2px)}}
+#globalSearchInput{display:block!important;width:100%!important;height:36px!important;min-width:0!important;padding:6px 12px!important;border:1px solid #9db8a7!important;border-radius:10px!important;background:rgba(255,255,255,.98)!important;color:#18332a!important;font-size:13px!important;box-shadow:0 3px 14px rgba(12,42,25,.18),inset 0 1px 2px #173b2810!important;outline:none!important}
+#globalSearchInput:focus{border-color:#39845e!important;box-shadow:0 0 0 2px #39845e25,0 4px 16px #173b2825!important}
 #globalSearchToggle.ws-search-toggle-hidden{display:none!important}
 #globalSearchResults{position:absolute!important;left:0!important;right:0!important;top:calc(100% + 7px)!important;max-height:min(48vh,340px)!important;overflow:auto!important;background:#fff!important;border:1px solid #dce7df!important;border-radius:10px!important;box-shadow:0 8px 24px #102d1c25!important}
-@media(max-width:640px){#globalSearchPanel{left:clamp(112px,34%,190px)!important;right:45px!important}#globalSearchInput{height:32px!important;font-size:12px!important;padding:5px 8px!important}}
+@media(max-width:640px){#globalSearchPanel{left:40px!important;right:42px!important}#globalSearchInput{height:34px!important;font-size:12px!important;padding:5px 9px!important}}
 </style>
 </body>
 </html>
