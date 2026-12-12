@@ -1081,13 +1081,13 @@ function setupQuickNav(view){
   if(seenPages.has(key)){button.remove();return;}
   seenPages.add(key);
  });
- const webmasterOrder=["schools","create","support","students","accounting","platform-opening","jsp","messaging-hub","settings"];
- const memberOrder=["home","blog","establishments","parent-school","students","services","canteen","messaging-hub","jsp","parent-password","contract","admin","platform-opening","settings"];
- const order=wm?webmasterOrder:memberOrder;
- const rank=key=>{const i=order.indexOf(key);return i<0?999:i};
+ // Classement alphabétique français; Paramètres reste toujours en dernière position.
  [...nav.querySelectorAll("button[data-page]")].sort((a,b)=>{
-  const ra=rank(a.dataset.page),rb=rank(b.dataset.page);
-  return ra-rb || a.textContent.trim().localeCompare(b.textContent.trim(),"fr",{sensitivity:"base"});
+  const aSettings=a.dataset.page==="settings",bSettings=b.dataset.page==="settings";
+  if(aSettings!==bSettings)return aSettings?1:-1;
+  const labelA=a.textContent.replace(/^\\s*[⚙️🔧🛠️📚🏫👥📨📊🧾]+\\s*/u,"").trim();
+  const labelB=b.textContent.replace(/^\\s*[⚙️🔧🛠️📚🏫👥📨📊🧾]+\\s*/u,"").trim();
+  return labelA.localeCompare(labelB,"fr",{sensitivity:"base",ignorePunctuation:true});
  }).forEach(button=>nav.appendChild(button));
  const hub=$("messagingHubPanel");if(hub){const schoolPanel=$("schoolMessagingPanel"),officialPanel=$("platformMessagingPanel");if(schoolPanel&&schoolPanel.parentElement!==hub)hub.appendChild(schoolPanel);if(officialPanel&&officialPanel.parentElement!==hub)hub.appendChild(officialPanel);}
  const jspPanel=$("parentJspPanel");
