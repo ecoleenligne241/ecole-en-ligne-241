@@ -793,7 +793,7 @@ body.webmaster-dashboard #logoutButton,body.member-dashboard #memberLogout{displ
  <div id="parentChildDetail" class="hidden"></div>
 </div>
 
-<section id="studentWorkspace" class="hidden"><div id="webmasterGlobalStats" class="panel hidden" style="margin-bottom:14px"><div class="dashhead"><div><div class="eyebrow">Pilotage global</div><h2>Statistiques des classes et des élèves</h2><p class="sub">Effectifs réels de tous les établissements, pour suivre leur évolution et anticiper le stockage.</p></div><button id="refreshGlobalStats" class="btn secondary" type="button">Actualiser</button></div><div class="metrics"><div class="metric"><span>Établissements gérés</span><strong id="globalSchoolCount">—</strong></div><div class="metric"><span>Total des classes</span><strong id="globalClassCount">—</strong></div><div class="metric"><span>Élèves inscrits cette année</span><strong id="globalStudentCount">—</strong></div></div><div class="rolebox" id="webmasterAdminStructureSummary"><h3>Structure administrative de tous les établissements</h3><p class="sub">Les fonctions sont comptées selon les postes réellement attribués par chaque établissement. Les écoles peuvent avoir des organisations différentes.</p><div id="webmasterRoleTotals" class="metrics"><div class="empty">Chargement des fonctions…</div></div><div id="webmasterRoleBySchool"></div></div><div class="rolebox"><h3>Projection de capacité de stockage</h3><p class="sub">Estimation fondée sur le stockage réellement utilisé et le nombre d’élèves comptés.</p><div class="field"><label for="globalStudentTarget">Nombre total d’élèves à prévoir</label><input id="globalStudentTarget" type="number" min="0" step="10" value="1000"></div><p id="globalStorageProjection" class="sub">Calcul en attente des statistiques.</p></div><h3 style="margin-top:18px">Totaux globaux de la plateforme</h3><div id="globalSchoolStatsRows"><div class="empty">Chargement des statistiques…</div></div></div>
+<section id="studentWorkspace" class="hidden"><div id="webmasterGlobalStats" class="panel hidden" style="margin-bottom:14px"><div class="dashhead"><div><div class="eyebrow">Pilotage global</div><h2>Statistiques des classes et des élèves</h2><p class="sub">Effectifs réels de tous les établissements, pour suivre leur évolution et anticiper le stockage.</p></div><button id="refreshGlobalStats" class="btn secondary" type="button">Actualiser</button></div><div class="metrics"><div class="metric"><span>Établissements gérés</span><strong id="globalSchoolCount">—</strong></div><div class="metric"><span>Total des classes</span><strong id="globalClassCount">—</strong></div><div class="metric"><span>Élèves inscrits cette année</span><strong id="globalStudentCount">—</strong></div></div><div class="rolebox" id="webmasterAdminStructureSummary"><h3>Structure administrative de tous les établissements</h3><p class="sub">Comptage global et par établissement : fondateurs, directeurs et personnel administratif, ainsi que les comptes parents rattachés à chaque école.</p><div id="webmasterRoleTotals" class="metrics"><div class="empty">Chargement des administrateurs et parents…</div></div><div id="webmasterRoleBySchool"></div></div><div class="rolebox"><h3>Projection de capacité de stockage</h3><p class="sub">Estimation fondée sur le stockage réellement utilisé et le nombre d’élèves comptés.</p><div class="field"><label for="globalStudentTarget">Nombre total d’élèves à prévoir</label><input id="globalStudentTarget" type="number" min="0" step="10" value="1000"></div><p id="globalStorageProjection" class="sub">Calcul en attente des statistiques.</p></div><h3 style="margin-top:18px">Totaux globaux de la plateforme</h3><div id="globalSchoolStatsRows"><div class="empty">Chargement des statistiques…</div></div></div>
 <div class="panel"><div class="eyebrow">Vue d'ensemble</div><h2>Tableau de bord</h2><p class="sub">Les chiffres et les dossiers affichés sont chargés depuis la base de données, selon vos autorisations.</p>
 <div class="metrics">
 <button class="metric" id="studentsMetric" type="button"><span>Total des élèves</span><strong id="studentsTotal">—</strong><small>Cliquer pour afficher la liste des élèves</small></button>
@@ -1154,8 +1154,9 @@ async function refreshWebmasterGlobalStats(){
  $("webmasterGlobalStats").classList.remove("hidden");
  box.innerHTML='<div class="empty">Calcul des totaux de la plateforme…</div>';
  const year=currentAcademicYear();
- const [totalsRes,storage]=await Promise.all([
+ const [totalsRes,peopleRes,storage]=await Promise.all([
   client.rpc("webmaster_platform_totals",{p_academic_year:year}),
+  client.rpc("webmaster_school_people_totals",{p_academic_year:year}),
   loadStorageUsage()
  ]);
  if(totalsRes.error){
@@ -1171,6 +1172,23 @@ async function refreshWebmasterGlobalStats(){
  $("globalStudentCount").textContent=String(totalStudents);
  $("studentsTotal").textContent=String(totalStudents);
  $("classesTotal").textContent=String(totalClasses);
+
+ const people=peopleRes.data||[];
+ if(peopleRes.error){
+  $("webmasterRoleTotals").innerHTML='<div class="empty">Comptage des administrateurs et parents indisponible : '+escapeHtml(peopleRes.error.message)+'</div>';
+  $("webmasterRoleBySchool").innerHTML="";
+ }else{
+  const adminTotal=people.reduce((n,r)=>n+Number(r.administrator_count||0),0);
+  const parentTotal=people.reduce((n,r)=>n+Number(r.parent_count||0),0);
+  $("webmasterRoleTotals").innerHTML=
+   '<div class="metric"><span>Total des administrateurs scolaires</span><strong>'+adminTotal.toLocaleString("fr-FR")+'</strong><small>Fondateurs, directeurs et personnel administratif</small></div>'+
+   '<div class="metric"><span>Total des parents</span><strong>'+parentTotal.toLocaleString("fr-FR")+'</strong><small>Comptes parents rattachés à une école</small></div>';
+  $("webmasterRoleBySchool").innerHTML=people.length?
+   '<h4 style="margin:14px 0 8px">Détail par établissement</h4>'+
+   people.map(r=>'<div class="detailitem" style="margin:7px 0"><strong>'+escapeHtml(r.school_name||"Établissement")+'</strong><div class="sub">'+Number(r.classroom_count||0).toLocaleString("fr-FR")+' classe(s) · '+Number(r.student_count||0).toLocaleString("fr-FR")+' élève(s) actif(s) · '+Number(r.administrator_count||0).toLocaleString("fr-FR")+' administrateur(s) · '+Number(r.parent_count||0).toLocaleString("fr-FR")+' parent(s).</div></div>').join(""):
+   '<div class="empty">Aucun établissement actif à compter.</div>';
+ }
+
  const usage=storage?.usage||{};
  const storageMeasured=!!storage?.usage;
  const totalBytes=Object.values(usage).reduce((n,x)=>n+(Number(x?.bytes)||0),0);
@@ -1183,9 +1201,7 @@ async function refreshWebmasterGlobalStats(){
  };
  project();
  webmasterGlobalStatsCache={totalBytes,bytesPerStudent,storage};
- $("webmasterRoleTotals")?.classList.add("hidden");
- $("webmasterRoleBySchool")?.classList.add("hidden");
- box.innerHTML='<div class="detailitem" style="margin:8px 0"><strong>Totaux de tous les établissements</strong><div class="sub">'+schools+' établissement(s) · '+totalClasses+' salle(s) de classe · '+totalStudents+' élève(s) actif(s) en '+escapeHtml(year)+'.</div><div class="sub">Aucun nom, aucune photo, aucun numéro de salle ni effectif par classe n’est affiché dans cet espace Webmaster.</div></div>';
+ box.innerHTML='<div class="detailitem" style="margin:8px 0"><strong>Totaux de tous les établissements</strong><div class="sub">'+schools+' établissement(s) · '+totalClasses+' salle(s) de classe · '+totalStudents+' élève(s) actif(s) en '+escapeHtml(year)+'.</div><div class="sub">Les effectifs administratifs et les parents sont détaillés par établissement dans la section ci-dessus.</div></div>';
  const searchBar=$("studentSearch")?.closest(".searchbar");
  if(searchBar)searchBar.classList.add("hidden");
  const searchHeading=searchBar?.previousElementSibling;
