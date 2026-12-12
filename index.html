@@ -3928,3 +3928,87 @@ body.dashboard-fixed #ws-season-layer{position:fixed!important;inset:0!important
 </html>
 
 
+
+
+<!-- Web School 241: finition de la barre, pleine hauteur et copyright unique -->
+<style id="webschool-full-height-navbar-glow-footer-fix">
+/* Barre compacte et fixe : trait lumineux fin immédiatement sous la navigation. */
+body.dashboard-fixed .top{
+  position:sticky!important;top:0!important;z-index:100010!important;
+  flex:0 0 var(--ws-top-height,62px)!important;
+  isolation:isolate!important;
+}
+body.dashboard-fixed .top::after{
+  content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;
+  pointer-events:none;z-index:100011;
+  background:linear-gradient(90deg,#14764b 0%,#f3c623 48%,#1769a6 100%);
+  background-size:220% 100%;
+  animation:ws-navbar-tricolor-shimmer 3.8s linear infinite;
+  box-shadow:0 1px 5px rgba(20,118,75,.2),0 0 7px rgba(243,198,35,.18);
+}
+@keyframes ws-navbar-tricolor-shimmer{
+  0%{background-position:100% 0;filter:brightness(.95)}
+  50%{background-position:0 0;filter:brightness(1.3)}
+  100%{background-position:-100% 0;filter:brightness(.95)}
+}
+/* Restaurer une page pleine hauteur avec défilement naturel du document.
+   La navbar reste fixe/sticky; les panneaux ne sont plus enfermés dans une petite fenêtre interne. */
+html:has(body.dashboard-fixed){
+  height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;
+}
+body.dashboard-fixed{
+  display:block!important;width:100%!important;height:auto!important;min-height:100vh!important;
+  max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:auto!important;
+}
+body.dashboard-fixed .shell{
+  display:flex!important;flex-direction:column!important;width:100%!important;
+  height:auto!important;min-height:100vh!important;max-height:none!important;overflow:visible!important;
+  background:#fff!important;
+}
+body.dashboard-fixed main{
+  display:block!important;position:relative!important;flex:1 0 auto!important;
+  width:100%!important;height:auto!important;min-height:calc(100vh - var(--ws-top-height,62px))!important;
+  max-height:none!important;margin:0!important;
+  padding:12px 14px calc(30px + env(safe-area-inset-bottom))!important;
+  overflow:visible!important;background:#fff!important;touch-action:pan-y!important;
+}
+body.dashboard-fixed main>#webmasterView:not(.hidden),
+body.dashboard-fixed main>#memberView:not(.hidden),
+body.dashboard-fixed main>#notificationPage:not(.hidden),
+body.dashboard-fixed main>#parentPublicView:not(.hidden){
+  display:block!important;position:relative!important;inset:auto!important;
+  width:100%!important;height:auto!important;min-height:calc(100vh - var(--ws-top-height,62px))!important;
+  max-height:none!important;margin:0!important;padding:10px 0 28px!important;
+  overflow:visible!important;background:transparent!important;
+}
+body.dashboard-fixed #webmasterView>.panel[data-nav-page]:not(.hidden),
+body.dashboard-fixed #memberView>.panel[data-nav-page]:not(.hidden),
+body.dashboard-fixed #schoolBlogPanel:not(.hidden),
+body.dashboard-fixed main>#studentWorkspace:not(.hidden){
+  display:block!important;position:relative!important;flex:none!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;overscroll-behavior:auto!important;
+}
+body.dashboard-fixed #webmasterNav,body.dashboard-fixed #memberNav{
+  position:relative!important;top:auto!important;flex:0 0 auto!important;
+  overflow:visible!important;margin:4px 0 10px!important;
+}
+body.dashboard-fixed .foot{display:none!important}
+/* Une seule mention du copyright : centrée, discrète, dans le décor bas. */
+#ws-festive-stage .ws-copyright{
+  left:50%!important;right:auto!important;bottom:5px!important;
+  transform:translateX(-50%)!important;text-align:center!important;
+  font-size:9px!important;font-weight:600!important;opacity:.82!important;
+  white-space:nowrap!important;
+}
+@media(max-width:600px){
+  body.dashboard-fixed main{padding:8px 9px calc(24px + env(safe-area-inset-bottom))!important}
+  body.dashboard-fixed main>#webmasterView:not(.hidden),
+  body.dashboard-fixed main>#memberView:not(.hidden){padding:8px 0 24px!important}
+  #ws-festive-stage .ws-copyright{left:50%!important;right:auto!important;bottom:4px!important;font-size:8px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  body.dashboard-fixed .top::after{animation:none!important;background-position:50% 0}
+}
+</style>
