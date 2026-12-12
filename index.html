@@ -1136,7 +1136,7 @@ function setupQuickNav(view){
  if(!wm&&["parent","school_founder","school_director","school_staff","teacher"].includes(role)&&!nav.querySelector('[data-page="students"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="students">Élèves & classes</button>');
  if(!wm&&["school_founder","school_director","school_staff"].includes(role)){let b=nav.querySelector('[data-page="services"]');if(!b){nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="services">Mes services</button>');b=nav.querySelector('[data-page="services"]')}if(b)b.textContent="Mes services";}
  if(!wm&&["school_founder","school_director"].includes(role)&&!nav.querySelector('[data-page="contract"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="contract">Contrat</button>');
- if(!wm&&["school_founder","school_director"].includes(role)&&!nav.querySelector('[data-page="admin"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="admin">Admin</button>');
+ if(!wm&&(["school_founder","school_director"].includes(role)||(role==="school_staff"&&/secr[ée]tariat|secr[ée]taire/i.test(currentProfile?.position_title||"")))&&!nav.querySelector('[data-page="admin"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="admin">Administration du personnel</button>');
  const financeAccess=!wm&&(["school_founder","school_director"].includes(role)||(role==="school_staff"&&/(comptab|tr[eé]sor)/i.test(currentProfile?.position_title||"")));
  if(financeAccess&&!nav.querySelector('[data-page="accounting-school"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="accounting-school">Comptabilité & trésorerie</button>');
  if(!wm&&role==="teacher"&&!nav.querySelector('[data-page="parent-password"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="parent-password">Mot de passe d’un parent</button>');
@@ -4352,16 +4352,18 @@ $("schoolCashEntryForm")?.addEventListener("submit",async e=>{
 <script id="admin-management-script">
 let adminClassOptions=[];
 const adminRoleLabels={school_director:"Directeur / Directrice",school_staff:"Personnel administratif",teacher:"Enseignant(e)"};
+function adminIsSecretary(){return currentProfile?.role==="school_staff"&&/secr[ée]tariat|secr[ée]taire/i.test(String(currentProfile?.position_title||""))}
+function adminCanManageStaff(){return ["school_founder","school_director"].includes(currentProfile?.role)||adminIsSecretary()}
 function adminAllowedRoles(){return currentProfile?.role==="school_founder"?["school_director","school_staff","teacher"]:["school_staff","teacher"]}
 function adminClassSelectOptions(selected=""){return '<option value="">'+(selected?"Aucune classe":"Choisir une classe")+'</option>'+adminClassOptions.map(c=>'<option value="'+escapeHtml(c.id)+'" '+(c.id===selected?"selected":"")+'>'+escapeHtml(c.name)+(c.grade_level?' — '+escapeHtml(c.grade_level):'')+'</option>').join("")}
 function adminToggleClassField(role,wrap,select){if(wrap)wrap.classList.toggle("hidden",role!=="teacher");if(select)select.required=role==="teacher"}
 function adminTogglePositionField(role,wrap,select){if(wrap)wrap.classList.toggle("hidden",role!=="school_staff");if(select)select.required=role==="school_staff"}
 function adminPositionSelect(selected="Personnel administratif"){const options=[["Personnel administratif","Personnel administratif"],["Secrétariat","Responsable du secrétariat"],["Coordination pédagogique","Coordinateur / Coordinatrice pédagogique"],["Vie scolaire","Responsable de vie scolaire"],["Cantine","Responsable de cantine"],["Comptabilité","Responsable de la comptabilité"],["Trésorerie","Responsable de la trésorerie"]];return options.map(([value,label])=>'<option value="'+value+'" '+(selected===value?"selected":"")+'>'+label+'</option>').join("")}
 async function loadAdminClassOptions(){
- const allowed=["school_founder","school_director"].includes(currentProfile?.role);
+ const allowed=adminCanManageStaff();
  if(!allowed||!currentProfile?.school_id)return;
- const founder=currentProfile.role==="school_founder";
- $("adminHierarchyHint").textContent=founder?"La fondatrice dispose de l’autorité complète : direction, personnel administratif et enseignants.":"Le directeur gère les membres placés sous son autorité. La fondatrice reste seule habilitée à nommer ou remplacer un directeur.";
+ const founder=currentProfile.role==="school_founder",secretary=adminIsSecretary();
+ $("adminHierarchyHint").textContent=founder?"La fondatrice dispose de l’autorité complète : direction, personnel administratif et enseignants.":secretary?"Le secrétariat autorisé peut ajouter et gérer les membres du personnel et leurs affectations. La nomination du directeur reste réservée à la fondatrice.":"Le directeur gère les membres placés sous son autorité. La fondatrice reste seule habilitée à nommer ou remplacer un directeur.";
  $("adminCreateStaffBox")?.classList.toggle("hidden",!allowed);
  $("adminAddStudentBox")?.classList.toggle("hidden",!founder);
  const roles=adminAllowedRoles();
