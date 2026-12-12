@@ -2217,7 +2217,7 @@ function tapEffect(x,y,btn){
 function crack(btn){btn.classList.add("ws-cracked");clearTimeout(btn.__wsT);btn.__wsT=setTimeout(()=>btn.classList.remove("ws-cracked"),2800)}
 
 /* ---------- Neige accumulée sous la navbar et les éléments fixes ---------- */
-let acc=0,depth=0,maxD=22,ledge=0,ledgeL=0,ledgeR=0,ledgeOK=false;
+let acc=0,depth=0,maxD=22,ledge=0,ledgeL=0,ledgeR=0,ledgeOK=false,snowHoldUntil=0;
 function visible(el){if(!el||el.classList.contains("hidden"))return false;const r=el.getBoundingClientRect();return r.width>40&&r.height>8&&r.bottom>0&&r.top<H&&getComputedStyle(el).visibility!=="hidden"}
 function findLedge(){
   const top=document.querySelector(".top");let bottom=0,hmain=0;
@@ -2232,8 +2232,14 @@ function onScroll(e){
   if(RM||!snowy())return;let el=e.target;if(el===document)el=document.scrollingElement;if(!(el instanceof Element))return;
   if(el.clientHeight<120)return;const now=el.scrollTop||0,prev=lastTop.has(el)?lastTop.get(el):now,d=now-prev;lastTop.set(el,now);
   if(Math.abs(d)<.3)return;
-  if(d>0){acc=Math.min(maxD,acc+d*.35);if(ledgeOK&&Math.random()<.5)add({k:"dot",x:rnd(ledgeL+10,Math.max(ledgeL+11,ledgeR-10)),y:ledge+rnd(2,8),vx:rnd(-14,14),vy:rnd(25,60),gy:60,drag:.98,life:rnd(.7,1.2),max:1.2,r:rnd(1.8,3.2),rot:0,vr:0})}
-  else acc=Math.max(0,acc+d*.6)}
+  if(d>0){acc=Math.min(maxD,acc+d*.35);snowHoldUntil=performance.now()+20000;if(ledgeOK&&Math.random()<.5)add({k:"dot",x:rnd(ledgeL+10,Math.max(ledgeL+11,ledgeR-10)),y:ledge+rnd(2,8),vx:rnd(-14,14),vy:rnd(25,60),gy:60,drag:.98,life:rnd(.7,1.2),max:1.2,r:rnd(1.8,3.2),rot:0,vr:0})}
+  else releaseSnow()}
+function releaseSnow(){
+  if(acc<.5&&depth<.5){snowHoldUntil=0;return}
+  const amount=Math.max(acc,depth),count=Math.max(24,Math.min(110,Math.round((ledgeR-ledgeL)/9)));
+  if(ledgeOK){for(let i=0;i<count;i++){const x=rnd(ledgeL,Math.max(ledgeL+1,ledgeR)),y=ledge-1+rnd(0,amount+3);add({k:"shard",x,y,vx:rnd(-105,105),vy:rnd(35,145),gy:rnd(260,520),drag:rnd(.975,.992),life:rnd(1.1,2.2),max:2.2,r:rnd(3,9),rot:rnd(0,6.28),vr:rnd(-9,9),col:"225,244,255"})}
+    for(let i=0;i<Math.round(count*.55);i++){const x=rnd(ledgeL,Math.max(ledgeL+1,ledgeR)),y=ledge+rnd(0,amount+5);add({k:"dot",x,y,vx:rnd(-75,75),vy:rnd(45,125),gy:rnd(180,360),drag:.985,life:rnd(.7,1.5),max:1.5,r:rnd(1.5,3.5),rot:0,vr:0})}}
+  acc=0;snowHoldUntil=0}
 function topCheck(){if(RM||!snowy())return;let mx=0;const list=[document.scrollingElement,...document.querySelectorAll(SCROLLERS)];for(const el of list){if(el&&el.clientHeight>120)mx=Math.max(mx,el.scrollTop||0)}if(mx<=2)acc=0}
 document.addEventListener("scroll",onScroll,{capture:true,passive:true});
 setInterval(()=>{findLedge();topCheck()},220);
@@ -2254,7 +2260,9 @@ function update(dt,t){
   for(let i=P.length-1;i>=0;i--){const p=P[i];p.life-=dt;if(p.life<=0){P.splice(i,1);continue}
     if(p.k==="ring"){p.r+=((p.grow||60)/p.max)*dt;continue}
     const dr=Math.pow(p.drag||1,dt*60);p.vx=(p.vx||0)*dr;p.vy=((p.vy||0)+(p.gy||0)*dt)*dr;p.x+=(p.vx+wd*.25)*dt;p.y+=p.vy*dt;p.rot=(p.rot||0)+(p.vr||0)*dt;if(p.fl!==undefined)p.fl+=dt*7}
-  /* fonte : gouttes sous la neige quand elle diminue */
+  /* Le manteau de neige tient 20 secondes, puis tombe en bloc s'il n'est pas libéré avant. */
+  if(snowHoldUntil&&performance.now()>=snowHoldUntil)releaseSnow();
+  /* Fonte : gouttes sous la neige quand elle diminue */
   const prev=depth;depth+=(acc-depth)*Math.min(1,dt*7);if(Math.abs(acc-depth)<.05)depth=acc;
   if(ledgeOK&&prev-depth>.04&&Math.random()<.5)add({k:"drop",x:rnd(ledgeL,Math.max(ledgeL+1,ledgeR)),y:ledge+depth*.7,vx:0,vy:20,gy:700,drag:1,life:.9,max:.9,r:rnd(1.2,2.2)});
   if(mode==="newyear"||mode==="gabon"){autoT-=dt;if(autoT<=0){autoT=rnd(2.6,5);firework(rnd(W*.15,W*.85),rnd(H*.12,H*.4),mode==="gabon"?GAB:NY,38)}}}
@@ -2306,7 +2314,7 @@ function applyMode(){
   document.body.classList.toggle("ws-valentine",mode==="valentine");
   garland.style.display=mode!=="none"&&(snowy())?"block":"none";tree.style.display="block";ground.style.display=snowy()?"block":"none";renderFestiveStage();
   document.querySelectorAll(".ws-fxbtn").forEach(b=>{b.classList.remove("ws-fxbtn","ws-fxtex","ws-cracked");b.__wsFx=0});
-  acc=0;depth=0;P.length=0;fillAmbient();dress(document.body)}
+  acc=0;depth=0;snowHoldUntil=0;P.length=0;fillAmbient();dress(document.body)}
 function banner(){if(document.querySelector(".ws-newyear-banner"))return;const b=document.createElement("div");b.className="ws-newyear-banner";b.textContent="🎉 Bonne année ! 🎆";document.body.appendChild(b);setTimeout(()=>b.remove(),6500);for(let i=0;i<5;i++)setTimeout(()=>firework(W*(.15+Math.random()*.7),H*(.2+Math.random()*.3),NY,44),i*450)}
 setInterval(()=>{const d=localParts();if(!forcedMode()&&!window.__wsFxManual){const m=dateMode();if(m!==mode){mode=m;applyMode()}}
   if(mode==="newyear"&&d.month===12&&d.day===28&&d.hour===0){let seen=false;try{seen=localStorage.getItem("webschool-newyear-"+d.year)==="shown"}catch(_){}if(!seen){banner();try{localStorage.setItem("webschool-newyear-"+d.year,"shown")}catch(_){}}}},60000);
