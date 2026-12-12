@@ -1932,7 +1932,7 @@ function renderBlogPhotoModal(){
   const already=activeBlogPhoto.likes.some(x=>x.user_id===currentUser.id);
   if(already){const {error}=await client.from("blog_likes").delete().eq("post_id",p.id).eq("user_id",currentUser.id);if(error){alert(error.message);return}activeBlogPhoto.likes=activeBlogPhoto.likes.filter(x=>x.user_id!==currentUser.id)}
   else{const {error}=await client.from("blog_likes").insert({post_id:p.id,user_id:currentUser.id});if(error){alert(error.message);return}activeBlogPhoto.likes.push({post_id:p.id,user_id:currentUser.id})}
-  renderBlogPhotoModal();loadSchoolBlog(data.schoolId,data.feedId);
+  renderBlogPhotoModal();loadSchoolBlog(activeBlogPhoto?.schoolId,activeBlogPhoto?.feedId||"blogFeed");
  });
  $("blogPhotoCommentFocus").addEventListener("click",()=>$("blogPhotoCommentForm")?.elements.comment.focus());
  $("blogPhotoTagFocus").addEventListener("click",()=>$("blogPhotoTagInput")?.focus());
@@ -1951,7 +1951,7 @@ function renderBlogPhotoModal(){
    const userId=btn.dataset.tagUser;btn.disabled=true;
    const {error}=await client.from("blog_mentions").insert({post_id:p.id,mentioned_user_id:userId,created_by:currentUser.id});
    if(error){alert("Identification impossible : "+error.message);btn.disabled=false;return}
-   activeBlogPhoto.mentions.push({mentioned_user_id:userId});tagInput.value="";results.classList.add("hidden");renderBlogPhotoModal();loadSchoolBlog(data.schoolId,data.feedId);
+   activeBlogPhoto.mentions.push({mentioned_user_id:userId});tagInput.value="";results.classList.add("hidden");renderBlogPhotoModal();loadSchoolBlog(activeBlogPhoto?.schoolId,activeBlogPhoto?.feedId||"blogFeed");
   }));
  });
  $("blogPhotoCommentForm").addEventListener("submit",async e=>{
@@ -1960,7 +1960,7 @@ function renderBlogPhotoModal(){
   if(error){alert("Commentaire non envoyé : "+error.message);return}
   e.currentTarget.reset();
   const {data}=await client.from("blog_comments").select("id,post_id,user_id,body,created_at").eq("post_id",p.id).order("created_at");
-  activeBlogPhoto.comments=data||[];renderBlogPhotoModal();loadSchoolBlog(data.schoolId,data.feedId);
+  activeBlogPhoto.comments=data||[];renderBlogPhotoModal();loadSchoolBlog(activeBlogPhoto?.schoolId,activeBlogPhoto?.feedId||"blogFeed");
  });
 }
 function showBlogPhoto(post,signedUrl,profiles,likes,comments,mentions,authorMeta=[],schoolId=null,feedId="blogFeed"){
