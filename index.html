@@ -674,7 +674,7 @@ body.webmaster-dashboard #logoutButton,body.member-dashboard #memberLogout{displ
 /* Une seule rubrique visible à la fois, pour tous les rôles et tous les espaces. */
 .ws-page-hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 </style>
-</head>
+<style id="profile-media-settings-styles">.profile-media-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}.profile-media-option{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fbfcfb}.profile-media-option>strong{font-size:13px}.profile-media-avatar-preview{width:104px;height:104px;object-fit:cover;border-radius:50%;background:#e8eee9;border:2px solid #fff;box-shadow:0 1px 7px rgba(0,0,0,.12)}.profile-media-cover-preview{width:100%;height:112px;object-fit:cover;border-radius:10px;background:linear-gradient(115deg,#14764b,#1769a6)}.profile-media-option .btn{width:100%;text-align:center}.profile-media-option button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:620px){.profile-media-settings-grid{grid-template-columns:1fr}.profile-media-cover-preview{height:130px}}</style></head>
 <body>
 <div class="shell">
 <header class="top"><button id="installAppBtn" class="btn secondary" type="button" aria-label="Installer Web School 241" title="Installer Web School 241">＋ Installer</button><div class="brand"><img id="brandLogo" class="mark hidden" alt="Logo de l’établissement"><div class="mark" id="brandLogoFallback" aria-hidden="true">241</div><div class="brand-copy"><span id="brandName">WEB SCHOOL 241</span><small id="topAccountLabel">PLATEFORME ÉDUCATIVE</small></div></div><button id="menuToggle" class="btn secondary hidden" type="button" aria-label="Ouvrir le menu">☰</button><button id="globalSearchToggle" class="btn secondary hidden" type="button" aria-label="Rechercher dans l’établissement" title="Recherche">🔍</button><div id="globalSearchPanel" class="hidden" role="search"><input id="globalSearchInput" type="search" placeholder="Rechercher une rubrique ou un élève…" autocomplete="off"><div id="globalSearchResults" role="listbox" aria-label="Résultats de recherche"></div></div><button id="notificationBell" class="btn secondary hidden" type="button" aria-label="Notifications" title="Notifications">🔔 <span id="notificationCount">0</span></button><div id="notificationPanel" class="hidden"></div></header><div id="drawerBackdrop" class="drawer-backdrop hidden"></div><aside id="appDrawer" class="app-drawer" aria-label="Menu principal"><div class="drawer-profile" id="drawerProfile"><div class="drawer-cover" id="drawerCover"></div><div class="drawer-profile-main"><img id="drawerAvatar" alt="Photo de profil" class="drawer-avatar hidden"><div id="drawerAvatarFallback" class="drawer-avatar-fallback">241</div><div class="drawer-identity"><b id="drawerName">Mon espace</b><small id="drawerRole">Utilisateur</small><small id="drawerSchool"></small></div></div></div><label class="drawer-photo-action" for="profileAvatarInput">Changer ma photo de profil</label><input id="profileAvatarInput" type="file" accept="image/*,.heic,.heif" hidden><div id="profilePhotoProgress" class="hidden" style="padding:0 4px"><div style="height:8px;background:#e8eee9;border-radius:20px;overflow:hidden"><div id="profilePhotoProgressBar" style="height:100%;width:0;background:#14764b;transition:width .15s"></div></div><small id="profilePhotoProgressText" class="sub">Conversion WebP : 0 %</small><button id="saveProfilePhoto" class="btn primary hidden" type="button">Enregistrer la photo</button></div><div id="drawerMenu"></div><button id="drawerLogout" class="btn logout" type="button">Se déconnecter</button></aside>
@@ -825,7 +825,7 @@ body.webmaster-dashboard #logoutButton,body.member-dashboard #memberLogout{displ
 <section id="schoolContractPanel" class="hidden" data-nav-page="contract"><div class="panel"><div class="dashhead"><div><div class="eyebrow">Web School 241</div><h2>Contrat et accompagnement</h2><p class="sub">Comprendre les frais, les services inclus et l’évolution de l’abonnement.</p></div></div><div class="contract-price-grid"><article class="contract-price"><span>Inscription de l’établissement</span><strong>100 000 FCFA</strong><small>Payée une seule fois, à l’inscription de l’école.</small></article><article class="contract-price"><span>Abonnement mensuel — première année</span><strong>25 000 FCFA / mois</strong><small>Mensualité prévue pendant la première année.</small></article></div><section class="contract-section"><h3>Que couvre votre mensualité ?</h3><p>Votre abonnement contribue au fonctionnement technique de votre espace : hébergement des services, stockage des données, entretien et maintenance de la plateforme, mises à jour, amélioration de la sécurité, surveillance technique et assistance liée à l’utilisation de Web School 241. Ces opérations nécessitent des ressources informatiques et du travail technique continu pour maintenir un service fiable et améliorer progressivement sa qualité.</p></section><section class="contract-section"><h3>Pourquoi le tarif peut-il évoluer ?</h3><p>Le volume de données et le nombre d’utilisateurs sollicitent des capacités de stockage, de mémoire et de traitement. Lorsque l’effectif et l’utilisation augmentent sensiblement, les ressources nécessaires peuvent également augmenter.</p><p>Après la première année, toute évolution de la mensualité doit être expliquée au dirigeant, justifiée par les besoins réels de l’établissement et communiquée avant son application. Aucun supplément lié à l’espace utilisé ne doit être présenté comme une pénalité automatique ou appliqué sans information préalable.</p></section><section class="contract-section"><h3>Notre engagement</h3><ul><li>Préserver la confidentialité des informations de votre établissement.</li><li>Entretenir et améliorer les services techniques.</li><li>Renforcer les protections contre les accès non autorisés.</li><li>Accompagner les dirigeants dans l’utilisation de la plateforme.</li></ul></section><section class="contract-section"><h3>Questions fréquentes</h3><details><summary>Les 100 000 FCFA sont-ils à payer chaque année ?</summary><p>Non. Les frais d’inscription de 100 000 FCFA sont payés une seule fois.</p></details><details><summary>Les 25 000 FCFA sont-ils mensuels ?</summary><p>Oui. Le montant indiqué correspond à la mensualité prévue pendant la première année.</p></details><details><summary>Pourquoi Web School 241 facture-t-elle un abonnement ?</summary><p>L’abonnement contribue à financer l’hébergement, le stockage, la maintenance, les mises à jour, la sécurité et l’assistance technique.</p></details><details><summary>Une augmentation est-elle automatique lorsque l’effectif grandit ?</summary><p>Non. Une évolution doit être évaluée, expliquée et communiquée au dirigeant avant toute application.</p></details><details><summary>Que faire en cas de difficulté ?</summary><p>Utilisez les moyens d’assistance prévus dans votre espace ou contactez le support Web School 241. Ne communiquez jamais votre mot de passe ni un code de vérification.</p></details></section><p class="contract-note">Cette page présente les conditions tarifaires et les principes d’accompagnement communiqués par Web School 241. Les conditions définitives applicables à votre établissement doivent figurer dans votre contrat ou votre document d’adhésion.</p></div></section><section id="accountSettingsPanel" class="hidden" data-nav-page="settings">
 <div class="panel" data-nav-page="settings">
 <div class="dashhead"><div><div class="eyebrow">Mon compte</div><h2>Paramètres personnels</h2><p class="sub">Gérez vos informations et la sécurité de votre compte.</p></div></div>
-<div class="account-settings-card"><h3>Photo de profil</h3><p class="sub">Votre photo sera synchronisée avec votre profil.</p><label class="btn secondary" for="profileAvatarInput">Choisir une nouvelle photo</label><p class="sub">Après sélection, le menu s’ouvrira pour vous permettre de vérifier puis d’enregistrer la photo.</p></div>
+<div class="account-settings-card"><h3>Mon profil visuel</h3><p class="sub">Chaque utilisateur, y compris le Webmaster, peut personnaliser sa photo de profil et sa photo de couverture personnelle. Il ne s’agit pas de la couverture de l’établissement.</p><div class="profile-media-settings-grid"><div class="profile-media-option"><strong>Photo de profil</strong><img id="settingsAvatarPreview" class="profile-media-avatar-preview" alt="Aperçu de ma photo de profil"><label class="btn secondary" for="settingsAvatarFile">Choisir une photo de profil</label><input id="settingsAvatarFile" type="file" accept="image/*,.heic,.heif" hidden><button id="saveSettingsAvatar" class="btn primary" type="button" disabled>Enregistrer la photo</button><p id="settingsAvatarMessage" class="sub" role="status"></p></div><div class="profile-media-option"><strong>Photo de couverture</strong><img id="settingsCoverPreview" class="profile-media-cover-preview" alt="Aperçu de ma photo de couverture"><label class="btn secondary" for="settingsCoverFile">Choisir une couverture</label><input id="settingsCoverFile" type="file" accept="image/*,.heic,.heif" hidden><button id="saveSettingsCover" class="btn primary" type="button" disabled>Enregistrer la couverture</button><p id="settingsCoverMessage" class="sub" role="status"></p></div></div></div>
 <form id="accountPersonalForm" class="account-settings-card">
 <h3>Informations personnelles</h3><p class="sub">Les changements remplacent immédiatement les anciennes informations.</p>
 <div class="account-settings-grid">
@@ -959,10 +959,9 @@ function setupDrawerProfile(){
  else{$("drawerAvatar").removeAttribute("src");$("drawerAvatar").classList.add("hidden");$("drawerAvatarFallback").classList.remove("hidden")}
  const cover=$("drawerCover");
  if(cover){
-  const p=currentSchoolData?.primary_color||"#14764b",q=currentSchoolData?.secondary_color||"#1769a6";
-  const safeColor=v=>/^#[0-9a-f]{3,8}$/i.test(v)?v:"#14764b";
-  const c1=safeColor(p),c2=safeColor(q),image=currentSchoolData?.logo_url;
-  cover.style.backgroundImage=image?"linear-gradient(115deg,rgba(12,48,31,.76),rgba(12,48,31,.3)),url('"+image.replace(/['\\()]/g,"")+"')":"linear-gradient(115deg,"+c1+","+c2+")";
+  const image=currentProfile.cover_url||"";
+  cover.style.backgroundImage=image?"linear-gradient(115deg,rgba(12,32,48,.38),rgba(12,32,48,.12)),url('"+image.replace(/['\\()]/g,"")+"')":"linear-gradient(115deg,#14764b,#1769a6)";
+  cover.style.backgroundSize="cover";cover.style.backgroundPosition="center";
  }
 }
 $("menuToggle").addEventListener("click",()=>{$("appDrawer").classList.add("open");$("drawerBackdrop").classList.remove("hidden");const r=$("appDrawer").getBoundingClientRect();if(window.wsFx?.drawerOpen)window.wsFx.drawerOpen({left:r.left,right:r.right,top:r.top,bottom:r.bottom});});
@@ -1018,6 +1017,10 @@ async function uploadAvatar(file,preparedBlob=null){
 function loadAccountSettings(){
  if(!currentProfile||!currentUser)return;
  $("settingsBirthDate").max=new Date().toISOString().slice(0,10);
+ $("settingsAvatarPreview").src=currentProfile.avatar_url||"";
+ $("settingsCoverPreview").src=currentProfile.cover_url||"";
+ $("settingsAvatarMessage").textContent="";$("settingsCoverMessage").textContent="";
+ $("saveSettingsAvatar").disabled=true;$("saveSettingsCover").disabled=true;
  $("settingsFirstName").value=currentProfile.first_name||"";
  $("settingsLastName").value=currentProfile.last_name||"";
  $("settingsGender").value=currentProfile.gender||"";
@@ -1030,6 +1033,34 @@ function loadAccountSettings(){
  $("settingsPhoneConfirm").checked=false;
  $("settingsPasswordConfirm").checked=false;
 }
+let preparedSettingsAvatar=null,preparedSettingsCover=null;
+$("settingsAvatarFile").addEventListener("change",async()=>{
+ const file=$("settingsAvatarFile").files[0],msg=$("settingsAvatarMessage"),btn=$("saveSettingsAvatar");preparedSettingsAvatar=null;btn.disabled=true;
+ if(!file){$("settingsAvatarPreview").src=currentProfile?.avatar_url||"";return}
+ try{preparedSettingsAvatar=await compressPhoto(file,640,350000);$("settingsAvatarPreview").src=URL.createObjectURL(preparedSettingsAvatar);msg.textContent="Aperçu prêt. Enregistre pour appliquer la nouvelle photo.";btn.disabled=false}catch(err){msg.textContent="Impossible de préparer la photo : "+err.message}
+});
+$("saveSettingsAvatar").addEventListener("click",async()=>{
+ const btn=$("saveSettingsAvatar"),msg=$("settingsAvatarMessage"),file=$("settingsAvatarFile").files[0];if(!file||!preparedSettingsAvatar)return;
+ btn.disabled=true;msg.textContent="Enregistrement de la photo de profil…";
+ try{await uploadAvatar(file,preparedSettingsAvatar);$("settingsAvatarPreview").src=currentProfile.avatar_url;msg.textContent="Photo de profil enregistrée.";preparedSettingsAvatar=null;$("settingsAvatarFile").value=""}
+ catch(err){msg.textContent="Enregistrement impossible : "+err.message}finally{btn.disabled=false}
+});
+$("settingsCoverFile").addEventListener("change",async()=>{
+ const file=$("settingsCoverFile").files[0],msg=$("settingsCoverMessage"),btn=$("saveSettingsCover");preparedSettingsCover=null;btn.disabled=true;
+ if(!file){$("settingsCoverPreview").src=currentProfile?.cover_url||"";return}
+ try{preparedSettingsCover=await compressPhoto(file,1500,900000);$("settingsCoverPreview").src=URL.createObjectURL(preparedSettingsCover);msg.textContent="Aperçu prêt. Enregistre pour appliquer ta couverture.";btn.disabled=false}catch(err){msg.textContent="Impossible de préparer la couverture : "+err.message}
+});
+$("saveSettingsCover").addEventListener("click",async()=>{
+ const btn=$("saveSettingsCover"),msg=$("settingsCoverMessage");if(!preparedSettingsCover)return;
+ btn.disabled=true;msg.textContent="Enregistrement de la couverture…";
+ try{
+  const stamp=Date.now(),path=currentUser.id+"/cover-"+stamp+".webp",bucket=client.storage.from("profile-avatars");
+  const {error:upError}=await bucket.upload(path,preparedSettingsCover,{contentType:"image/webp",upsert:false});if(upError)throw upError;
+  const url=bucket.getPublicUrl(path).data.publicUrl+"?v="+stamp;
+  const {error:dbError}=await client.from("profiles").update({cover_url:url,updated_at:new Date().toISOString()}).eq("user_id",currentUser.id);if(dbError)throw dbError;
+  currentProfile.cover_url=url;$("settingsCoverPreview").src=url;setupDrawerProfile();msg.textContent="Photo de couverture enregistrée et affichée sur ton profil.";preparedSettingsCover=null;$("settingsCoverFile").value="";
+ }catch(err){msg.textContent="Enregistrement impossible : "+err.message}finally{btn.disabled=false}
+});
 $("accountPersonalForm").addEventListener("submit",async e=>{
  e.preventDefault();const msg=$("settingsPersonalMessage"),btn=e.submitter||e.currentTarget.querySelector('button[type="submit"]');
  if(!$("settingsPersonalConfirm").checked)return;
