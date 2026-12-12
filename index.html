@@ -1890,7 +1890,7 @@ $("enableBrowserAlerts").addEventListener("click",async()=>{
  status.textContent=permission==="granted"?"Alertes autorisées lorsque Web School 241 est ouvert dans ce navigateur.":"Autorisation non accordée.";
 });
 function blogPersonName(p){return p?.display_name||[p?.first_name,p?.last_name].filter(Boolean).join(" ")||"Membre de l’établissement"}
-function blogAuthorFunction(p,staffRows,guardianRows,teacherRows,genderRows){const genderRow=genderRows.find(x=>x.user_id===p?.user_id),gender=genderRow?.gender||genderRow?.civility||"";const female=/female|femme|madame|mme|^f$/i.test(gender);if(p?.role==="school_founder")return female?"Madame la fondatrice":"Fondateur de l’établissement";if(p?.role==="school_director")return female?"Madame la directrice":"Directeur de l’établissement";const staff=staffRows.find(x=>x.user_id===p?.user_id&&(x.position_title||x.position_code));if(staff){const title=String(staff.position_title||staff.position_code).trim();if(/^(madame|monsieur|mme|m\.)\b/i.test(title))return title;const feminine=female||/secr[ée]taire|coordinatrice|directrice|fondatrice|diaconesse|ma[iî]tresse|assistante|infirmi[eè]re/i.test(title);if(/^(la|le)\s/i.test(title))return (feminine?"Madame ":"Monsieur ")+title;return feminine?"Madame la "+title.toLocaleLowerCase("fr-FR"):"Monsieur le "+title.toLocaleLowerCase("fr-FR")}if(p?.role==="teacher"){const levels=[...new Set(teacherRows.filter(x=>x.teacher_user_id===p.user_id).map(x=>x.classrooms?.grade_level||x.classrooms?.name).filter(Boolean))];return female?"Madame la maîtresse"+(levels.length?" de "+levels.join(", "):""):"Maître"+(levels.length?" de "+levels.join(", "):"")}if(p?.role==="parent"){const links=guardianRows.filter(x=>x.parent_user_id===p.user_id);if(!links.length)return female?"Maman d’élève":"Papa d’élève";const rel=String(links[0].relationship||"").toLowerCase(),mother=/m[eè]re|mother|maman|tutrice|guardian_female/.test(rel)||female;const children=[...new Set(links.map(x=>[x.students?.first_name,x.students?.last_name].filter(Boolean).join(" ").trim()).filter(Boolean))];return (mother?"Maman de ":"Papa de ")+(children.join(", ")||"son enfant")}return p?.role==="school_staff"?"Personnel de l’établissement":"Membre de l’établissement"}
+function blogAuthorFunction(p,authorRows){const meta=authorRows.find(x=>x.user_id===p?.user_id)||{},gender=meta.gender||meta.civility||"",female=/female|femme|madame|mme|^f$/i.test(gender);if(p?.role==="school_founder")return female?"Madame la fondatrice":"Fondateur de l’établissement";if(p?.role==="school_director")return female?"Madame la directrice":"Directeur de l’établissement";if(meta.position_title){const title=String(meta.position_title).trim();if(/^(madame|monsieur|mme|m\.)\b/i.test(title))return title;const feminine=female||/secr[ée]taire|coordinatrice|directrice|fondatrice|diaconesse|ma[iî]tresse|assistante|infirmi[eè]re/i.test(title);if(/^(la|le)\s/i.test(title))return (feminine?"Madame ":"Monsieur ")+title;return feminine?"Madame la "+title.toLocaleLowerCase("fr-FR"):"Monsieur le "+title.toLocaleLowerCase("fr-FR")}if(p?.role==="teacher"){const levels=meta.class_levels||[];return female?"Madame la maîtresse"+(levels.length?" de "+levels.join(", "):""):"Maître"+(levels.length?" de "+levels.join(", "):"")}if(p?.role==="parent"){const rel=String(meta.parent_relationship||"").toLowerCase(),mother=/m[eè]re|mother|maman|tutrice|guardian_female/.test(rel)||female,children=meta.children_names||[];return (mother?"Maman de ":"Papa de ")+(children.join(", ")||"son enfant")}return p?.role==="school_staff"?"Personnel de l’établissement":"Membre de l’établissement"}
 function blogPublicationDate(value){const d=new Date(value);return d.toLocaleDateString("fr-FR",{weekday:"short",day:"2-digit",month:"short",year:"numeric"}).toUpperCase()+" · "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",hour12:false})}
 function blogAvatarMarkup(p,sizeClass="blog-mini-avatar"){
  const name=blogPersonName(p),url=p?.avatar_url;
@@ -1914,12 +1914,12 @@ async function downloadBlogPhoto(){
 }
 function renderBlogPhotoModal(){
  const data=activeBlogPhoto;if(!data)return;
- const {post:p,signedUrl,profiles,likes,comments,mentions}=data;const staffMeta=data.staffMeta||[],guardianMeta=data.guardianMeta||[],teacherMeta=data.teacherMeta||[],genderMeta=data.genderMeta||[];
+ const {post:p,signedUrl,profiles,likes,comments,mentions}=data;const authorMeta=data.authorMeta||[];
  const author=profiles.find(x=>x.user_id===p.author_id);
  const count=likes.length,liked=likes.some(x=>x.user_id===currentUser.id);
  const mentionHtml=mentions.map(m=>{const person=profiles.find(x=>x.user_id===m.mentioned_user_id);return person?'<span class="blog-mention-chip">'+blogAvatarMarkup(person)+'<span>'+escapeHtml(blogPersonName(person))+'</span></span>':''}).join("");
  $("blogPhotoDialogContent").innerHTML=
- '<div class="blog-photo-top"><div class="blog-author">'+blogAvatarMarkup(author)+'<div><b>'+escapeHtml(blogPersonName(author))+'</b><span class="blog-author-function">'+escapeHtml(blogAuthorFunction(author,staffMeta,guardianMeta,teacherMeta,genderMeta))+'</span><div class="blog-author-date">'+escapeHtml(blogPublicationDate(p.created_at))+'</div></div></div><details class="blog-image-menu" id="blogPhotoOptions"><summary aria-label="Options de la photo">⋮</summary><div style="position:absolute;right:12px;top:43px;z-index:8;background:#fff;border:1px solid var(--line);border-radius:9px;padding:5px;box-shadow:0 8px 24px #0002"><button type="button" class="btn secondary" id="blogPhotoDownload">Télécharger</button></div></details></div>'+
+ '<div class="blog-photo-top"><div class="blog-author">'+blogAvatarMarkup(author)+'<div><b>'+escapeHtml(blogPersonName(author))+'</b><span class="blog-author-function">'+escapeHtml(blogAuthorFunction(author,authorMeta))+'</span><div class="blog-author-date">'+escapeHtml(blogPublicationDate(p.created_at))+'</div></div></div><details class="blog-image-menu" id="blogPhotoOptions"><summary aria-label="Options de la photo">⋮</summary><div style="position:absolute;right:12px;top:43px;z-index:8;background:#fff;border:1px solid var(--line);border-radius:9px;padding:5px;box-shadow:0 8px 24px #0002"><button type="button" class="btn secondary" id="blogPhotoDownload">Télécharger</button></div></details></div>'+
  '<div class="blog-photo-stage"><img src="'+escapeHtml(signedUrl)+'" alt="Photo publiée dans le blog"></div>'+
  '<p class="blog-photo-caption">'+escapeHtml(p.caption).replace(/\n/g,"<br>")+'</p>'+
  '<div class="blog-photo-tools"><button type="button" class="btn secondary" id="blogPhotoLike">'+(liked?'♥ J’aime':'♡ J’aime')+' · '+count+'</button><button type="button" class="btn secondary" id="blogPhotoCommentFocus">Commenter · '+comments.length+'</button><button type="button" class="btn secondary" id="blogPhotoTagFocus">Identifier</button><button type="button" class="btn secondary" id="blogPhotoShare">Partager par messagerie</button></div>'+
@@ -1963,8 +1963,8 @@ function renderBlogPhotoModal(){
   activeBlogPhoto.comments=data||[];renderBlogPhotoModal();loadSchoolBlog();
  });
 }
-function showBlogPhoto(post,signedUrl,profiles,likes,comments,mentions,staffMeta=[],guardianMeta=[],teacherMeta=[],genderMeta=[]){
- activeBlogPhoto={post,signedUrl,profiles,likes,comments,mentions,staffMeta,guardianMeta,teacherMeta,genderMeta};
+function showBlogPhoto(post,signedUrl,profiles,likes,comments,mentions,authorMeta=[]){
+ activeBlogPhoto={post,signedUrl,profiles,likes,comments,mentions,authorMeta};
  $("blogPhotoLightbox").classList.remove("hidden");renderBlogPhotoModal();
 }
 async function loadSchoolBlog(schoolId=currentProfile?.school_id||currentSchoolData?.id,feedId="blogFeed"){
@@ -1981,9 +1981,8 @@ async function loadSchoolBlog(schoolId=currentProfile?.school_id||currentSchoolD
   client.from("blog_likes").select("post_id").eq("user_id",currentUser.id).in("post_id",ids),
   client.from("blog_mentions").select("id,post_id,mentioned_user_id,created_by").in("post_id",ids)
  ]);
- const profiles=profilesRes.data||[],people=Object.fromEntries(profiles.map(p=>[p.user_id,blogPersonName(p)])),userIds=profiles.map(p=>p.user_id);
- const [staffMetaRes,guardianMetaRes,teacherMetaRes,genderMetaRes]=await Promise.all([client.from("staff_assignments").select("user_id,position_title,position_code").eq("school_id",schoolId).eq("is_active",true).in("user_id",userIds),client.from("student_guardians").select("parent_user_id,relationship,students(first_name,last_name)").eq("school_id",schoolId).eq("is_active",true).in("parent_user_id",userIds),client.from("classroom_teachers").select("teacher_user_id,classrooms(grade_level,name)").eq("school_id",schoolId).in("teacher_user_id",userIds),client.from("profiles").select("user_id,gender,civility").in("user_id",userIds)]);
- const staffMeta=staffMetaRes.data||[],guardianMeta=guardianMetaRes.data||[],teacherMeta=teacherMetaRes.data||[],genderMeta=genderMetaRes.data||[];
+ const profiles=profilesRes.data||[],people=Object.fromEntries(profiles.map(p=>[p.user_id,blogPersonName(p)]));
+ const {data:authorMetaRows}=await client.rpc("school_blog_author_directory",{p_school_id:schoolId});const authorMeta=authorMetaRows||[];
  const myLikes=new Set((myLikesRes.data||[]).map(x=>x.post_id)),likes=likesRes.data||[],comments=commentsRes.data||[],mentions=mentionsRes.data||[];
  feed.innerHTML="";
  for(const p of posts){
@@ -1998,7 +1997,7 @@ async function loadSchoolBlog(schoolId=currentProfile?.school_id||currentSchoolD
    '<div class="blog-photo-mentions">'+ownMentions.map(m=>{const person=profiles.find(x=>x.user_id===m.mentioned_user_id);return person?'<span class="blog-mention-chip">'+blogAvatarMarkup(person)+'<span>'+escapeHtml(blogPersonName(person))+'</span></span>':''}).join("")+'</div>'+
    '<div class="blog-comments">'+ownComments.slice(-3).map(c=>'<div class="blog-comment">'+blogAvatarMarkup(profiles.find(x=>x.user_id===c.user_id))+'<span><b>'+escapeHtml(people[c.user_id]||"Utilisateur")+'</b> : '+escapeHtml(c.body)+'</span></div>').join("")+'</div>'+
    '<form class="blog-comment-form" data-comment="'+p.id+'"><input name="comment" maxlength="2000" required placeholder="Écrire un commentaire…"><button class="btn secondary" type="submit">Envoyer</button></form>';
-  const open=()=>showBlogPhoto(p,signed.signedUrl,profiles,ownLikes,ownComments,ownMentions,staffMeta,guardianMeta,teacherMeta,genderMeta);
+  const open=()=>showBlogPhoto(p,signed.signedUrl,profiles,ownLikes,ownComments,ownMentions,authorMeta);
   card.querySelector("[data-open-photo]")?.addEventListener("click",open);
   card.querySelector("[data-open-photo]")?.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}});
   card.querySelector("[data-like]").addEventListener("click",async()=>{
