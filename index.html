@@ -678,12 +678,12 @@ body.webmaster-dashboard #logoutButton,body.member-dashboard #memberLogout{displ
 <section id="loginView" class="login-screen">
 <div class="hero"><div class="eyebrow">Bienvenue sur Web School 241</div><h1>Votre école, connectée.</h1><p>Un seul accès pour les équipes éducatives, les directions et les familles.</p></div>
 <div class="columns"><div class="panel login-panel">
-<h2>Connectez-vous à votre espace</h2>
+<h2>Connexion à votre espace</h2>
 <form id="loginForm">
-<div class="field"><label for="identifier">Téléphone personnel ou e-mail Webmaster</label><input id="identifier" type="text" inputmode="tel" autocomplete="username" placeholder="Votre téléphone personnel ou e-mail Webmaster" required></div>
+<div class="field"><label for="identifier">Identifiant</label><input id="identifier" type="text" inputmode="text" autocomplete="username" placeholder="Votre identifiant" required></div>
 <div class="field"><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe" required></div>
 <div id="loginError" class="error" role="alert"></div>
-<button class="btn primary" id="loginButton" type="submit">Se connecter</button>
+<button class="btn primary" id="loginButton" type="submit">Connexion</button>
 </form>
 <button class="login-forgot-link" id="forgotPasswordBtn" type="button">Mot de passe oublié ?</button>
 <div id="forgotSupportPanel" class="rolebox hidden"><h3>Demander un mot de passe temporaire</h3><p>Indique tes informations personnelles pour que le Webmaster puisse vérifier ta demande.</p><form id="forgotSupportForm"><div class="field"><label for="forgotSchool">Établissement</label><select id="forgotSchool" required></select></div><div class="field"><label for="forgotName">Ton nom complet</label><input id="forgotName" required placeholder="Nom et prénom"></div><div class="field"><label for="forgotPhone">Ton numéro de téléphone personnel</label><input id="forgotPhone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+241 …"></div><div id="forgotSupportMessage" class="sub" role="status"></div><button class="btn primary" id="sendForgotSupport" type="submit">Envoyer la demande</button></form></div>
