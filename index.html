@@ -1436,10 +1436,12 @@ async function runAdminSearch(raw){
   students.forEach(s=>addAdminSearchResult([s.last_name,s.first_name].filter(Boolean).join(" "),(s.student_enrollments||[]).find(e=>e.school_id===schoolId)?.classrooms?.name||"Classe non renseignée",async()=>{dashboardSchoolId=schoolId;const studentNav=nav?.querySelector('[data-page="students"]');if(studentNav)studentNav.click();closeGlobalSearch();await openStudentDetail(s.id)}));
  }else if(!pages.length){renderAdminSearchEmpty(term?"Aucun résultat dans les rubriques.":"Tape un nom d’élève ou une rubrique, par exemple « Cathy » ou « Comptabilité ».")}
 }
-$("globalSearchToggle")?.addEventListener("click",()=>{const panel=$("globalSearchPanel");panel.classList.toggle("hidden");if(!panel.classList.contains("hidden")){$("globalSearchInput").focus();runAdminSearch("")}});
+function openGlobalSearch(){const panel=$("globalSearchPanel"),toggle=$("globalSearchToggle");if(!panel||!toggle)return;panel.classList.remove("hidden");toggle.classList.add("ws-search-toggle-hidden");$("globalSearchInput").focus();runAdminSearch("")}
+function closeGlobalSearch(){const panel=$("globalSearchPanel"),toggle=$("globalSearchToggle");panel?.classList.add("hidden");toggle?.classList.remove("ws-search-toggle-hidden")}
+$("globalSearchToggle")?.addEventListener("click",openGlobalSearch);
 $("globalSearchInput")?.addEventListener("input",()=>runAdminSearch($("globalSearchInput").value));
-$("globalSearchInput")?.addEventListener("keydown",e=>{if(e.key==="Escape")closeGlobalSearch();if(e.key==="Enter"){const first=$("globalSearchResults").querySelector(".ws-search-result");if(first)first.click()}});
-document.addEventListener("click",e=>{if(!$("globalSearchPanel")?.contains(e.target)&&e.target!==$("globalSearchToggle"))$("globalSearchPanel")?.classList.add("hidden")});
+$("globalSearchInput")?.addEventListener("keydown",async e=>{if(e.key==="Escape"){e.preventDefault();closeGlobalSearch()}if(e.key==="Enter"){e.preventDefault();await runAdminSearch($("globalSearchInput").value);const first=$("globalSearchResults").querySelector(".ws-search-result");if(first)first.click()}});
+document.addEventListener("click",e=>{if(!$("globalSearchPanel")?.contains(e.target)&&e.target!==$("globalSearchToggle"))closeGlobalSearch()});
 
 $("notificationBell").addEventListener("click",openNotifications);
 $("closeNotificationPanel").addEventListener("click",()=>{show(dashboardReturnView);setupQuickNav(dashboardReturnView)});
@@ -2321,6 +2323,11 @@ setInterval(()=>{const d=localParts();if(!forcedMode()&&!window.__wsFxManual){co
 
 window.wsFx={mode:()=>mode,setMode(m){if(!VALID.includes(m))return;window.__wsFxManual=true;mode=m;applyMode()},tap(x,y,el){tapEffect(x,y,el)},drawerOpen(rect){if(!snowy()||RM)return;document.body.classList.add("ws-drawer-open");const x=Math.max(0,Math.min(W,rect.right));for(let y=Math.max(8,rect.top+12);y<Math.min(H,rect.bottom);y+=Math.max(24,H/18))snowPuff(x,y)},banner};
 resize();applyMode();
+/* Quand le clavier mobile apparaît, le manteau de neige du bas est balayé vers le haut puis retombe. */
+let wsKeyboardOpen=false,wsLastViewport=window.innerHeight;
+function wsKeyboardSnowSweep(){if(RM||!snowy())return;const n=Math.max(28,Math.min(90,Math.round(W/8)));for(let i=0;i<n;i++){const x=rnd(0,W),y=H-rnd(0,34);add({k:i%3===0?"shard":"dot",x,y,vx:rnd(-95,95),vy:-rnd(100,260),gy:rnd(300,520),drag:rnd(.978,.993),life:rnd(1.2,2.3),max:2.3,r:i%3===0?rnd(3,8):rnd(1.8,3.8),rot:rnd(0,6.28),vr:rnd(-8,8),col:"225,244,255"})}}
+function wsCheckKeyboard(){const h=window.visualViewport?window.visualViewport.height:window.innerHeight;const open=window.innerHeight-h>120||wsLastViewport-h>120;if(open&&!wsKeyboardOpen)wsKeyboardSnowSweep();wsKeyboardOpen=open;wsLastViewport=h}
+if(window.visualViewport)window.visualViewport.addEventListener("resize",wsCheckKeyboard);window.addEventListener("resize",wsCheckKeyboard);
 if(!RM)requestAnimationFrame(frame);
 })();
 
@@ -2637,6 +2644,16 @@ body.ws-fx-snowy .ws-fxbtn.ws-cracked{
   box-shadow:none!important;
   filter:brightness(1.12)!important;
 }
+</style>
+
+<style id="webschool-search-inline-and-keyboard-snow">
+/* Recherche intégrée dans la navbar, sans bouton loupe qui chevauche les commandes. */
+#globalSearchPanel{position:absolute!important;left:clamp(132px,34%,300px)!important;right:52px!important;top:50%!important;transform:translateY(-50%)!important;width:auto!important;max-width:none!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;z-index:120!important}
+#globalSearchInput{display:block!important;width:100%!important;height:34px!important;min-width:0!important;padding:6px 11px!important;border:1px solid #b9cbbf!important;border-radius:9px!important;background:#fff!important;color:#18332a!important;font-size:13px!important;box-shadow:inset 0 1px 2px #173b2810,0 1px 4px #173b2810!important;outline:none!important}
+#globalSearchInput:focus{border-color:#39845e!important;box-shadow:0 0 0 2px #39845e20!important}
+#globalSearchToggle.ws-search-toggle-hidden{display:none!important}
+#globalSearchResults{position:absolute!important;left:0!important;right:0!important;top:calc(100% + 7px)!important;max-height:min(48vh,340px)!important;overflow:auto!important;background:#fff!important;border:1px solid #dce7df!important;border-radius:10px!important;box-shadow:0 8px 24px #102d1c25!important}
+@media(max-width:640px){#globalSearchPanel{left:clamp(112px,34%,190px)!important;right:45px!important}#globalSearchInput{height:32px!important;font-size:12px!important;padding:5px 8px!important}}
 </style>
 </body>
 </html>
