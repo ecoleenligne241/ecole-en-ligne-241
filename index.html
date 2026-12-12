@@ -2284,7 +2284,7 @@ let last=performance.now(),running=false;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt,now/1000);draw();requestAnimationFrame(frame)}
 
 /* ---------- Boutons givrés ---------- */
-const BTN="button,.btn,[role=button]";
+const BTN="button,.btn,[role=button],input[type=button],input[type=submit],input[type=reset],a[role=button],summary[role=button]";
 function dress(root){
   if(mode==="none")return;const list=root.matches&&root.matches(BTN)?[root]:[];root.querySelectorAll&&root.querySelectorAll(BTN).forEach(b=>list.push(b));
   for(const b of list){if(b.__wsFx||b.closest("#platformOpeningSplash"))continue;b.__wsFx=1;b.classList.add("ws-fxbtn");let bi="none";try{bi=getComputedStyle(b).backgroundImage}catch(_){}if(bi==="none")b.classList.add("ws-fxtex")}}
@@ -2601,6 +2601,33 @@ body.member-dashboard .app-drawer #drawerLogout{
   border:1px solid rgba(40,75,55,.10)!important;border-radius:5px!important;
   font-size:13px!important;font-weight:600!important;line-height:1.2!important;
   box-shadow:none!important;
+}
+</style>
+<style id="webschool-frost-all-controls">
+/* Givre visible sur tous les contrôles cliquables, y compris les options du menu. */
+body.ws-fx-snowy button.ws-fxbtn,
+body.ws-fx-snowy .btn.ws-fxbtn,
+body.ws-fx-snowy [role="button"].ws-fxbtn,
+body.ws-fx-snowy input.ws-fxbtn,
+body.ws-fx-snowy a[role="button"].ws-fxbtn,
+body.ws-fx-snowy summary.ws-fxbtn{
+  position:relative!important;
+  background-color:rgba(226,244,255,.22)!important;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.92),inset 0 -3px 7px rgba(160,215,248,.34),0 0 0 1px rgba(230,247,255,.92),0 0 5px 1px rgba(145,205,245,.42)!important;
+  -webkit-backdrop-filter:blur(1px);
+  backdrop-filter:blur(1px);
+  transition:box-shadow .16s ease,filter .16s ease!important;
+}
+body.ws-fx-snowy .app-drawer .quicknav button.ws-fxbtn,
+body.ws-fx-snowy .app-drawer #drawerLogout.ws-fxbtn{
+  background-color:rgba(225,243,255,.30)!important;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.95),inset 0 -2px 5px rgba(155,211,247,.36),0 0 0 1px rgba(218,242,255,.95),0 0 5px rgba(137,198,239,.48)!important;
+}
+body.ws-fx-snowy .ws-fxbtn.ws-cracked{
+  background-image:none!important;
+  background-color:rgba(230,245,255,.08)!important;
+  box-shadow:none!important;
+  filter:brightness(1.12)!important;
 }
 </style>
 </body>
