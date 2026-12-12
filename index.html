@@ -980,8 +980,8 @@ async function loadSchoolServiceSchedules(){
  list.querySelectorAll("[data-service-delete]").forEach(b=>b.onclick=async()=>{const x=data.find(y=>y.id===b.dataset.serviceDelete);if(!x||!confirm("Supprimer l’horaire « "+x.service_name+" » ?"))return;const {error}=await client.from("school_service_schedules").delete().eq("id",x.id).eq("school_id",currentProfile.school_id);if(error){$("schoolServiceScheduleMessage").textContent="Suppression impossible : "+error.message;return}if(editingSchoolServiceScheduleId===x.id)resetSchoolServiceForm();loadSchoolServiceSchedules();});
 }
 
-async function loadSchoolHome(schoolId=currentProfile?.school_id){
- const host=$("schoolHomeContent");if(!host)return;
+async function loadSchoolHome(schoolId=currentProfile?.school_id,hostId="schoolHomeContent"){
+ const host=$(hostId);if(!host)return;
  if(!schoolId){host.innerHTML='<div class="empty">Sélectionne un établissement pour consulter ses services, ses horaires et ses actualités.</div>';return}
  let school=currentSchoolData;
  if(!school||school.id!==schoolId){const {data}=await client.from("schools").select("id,name,motto,address,phone,email,logo_url").eq("id",schoolId).maybeSingle();school=data||null}
@@ -1293,9 +1293,12 @@ async function openParentSchool(school){
  const secondary=/^#[0-9a-f]{6}$/i.test(school.secondary_color||"")?school.secondary_color:"#f3c623";
  document.documentElement.style.setProperty("--g",primary);document.documentElement.style.setProperty("--gd",primary);document.documentElement.style.setProperty("--y",secondary);
  const related=parentLinkedRecords.filter(x=>x.school_id===school.id);
- $("parentSchoolContent").innerHTML='<div class="parent-theme-banner" style="background:'+escapeHtml(primary)+'"><img src="'+escapeHtml(school.logo_url||"")+'" alt=""><h2>'+escapeHtml(school.name)+'</h2><div>'+escapeHtml(school.motto||"Bienvenue dans votre établissement")+'</div></div><h3>Espace famille</h3><p class="sub">Vous consultez l’espace parent de cet établissement.</p><div id="parentSchoolChildren"></div><button class="btn secondary" id="backParentSchools" type="button">Retour aux établissements</button>';
+ $("parentSchoolContent").innerHTML='<div class="parent-theme-banner" style="background:'+escapeHtml(primary)+'"><img src="'+escapeHtml(school.logo_url||"")+'" alt=""><h2>'+escapeHtml(school.name)+'</h2><div>'+escapeHtml(school.motto||"Bienvenue dans votre établissement")+'</div></div><h3>Espace famille</h3><p class="sub">Vous consultez l’espace parent de cet établissement.</p><div id="parentSchoolChildren"></div><div id="parentSchoolPublicInfo" style="margin-top:18px"></div><div class="panel" style="margin-top:18px"><h3>Blog de l’établissement</h3><p class="sub">Publiez un message, partagez une photo ou prenez-en une avec votre téléphone. Les membres de cet établissement pourront aimer et commenter.</p><form id="parentSchoolBlogPostForm"><div class="field"><label for="parentSchoolBlogCaption">Votre texte</label><textarea id="parentSchoolBlogCaption" rows="3" maxlength="3000" required placeholder="Écrivez votre publication…"></textarea></div><div class="field"><label for="parentSchoolBlogImage">Choisir une photo (facultatif)</label><input id="parentSchoolBlogImage" type="file" accept="image/*,.heic,.heif"></div><div class="field"><label for="parentSchoolBlogCamera">Ou prendre une photo avec la caméra</label><input id="parentSchoolBlogCamera" type="file" accept="image/*" capture="environment"></div><button class="btn primary" id="parentSchoolBlogPublish" type="submit">Publier</button><p id="parentSchoolBlogStatus" class="sub" role="status"></p></form><button class="btn secondary" id="parentSchoolBlogRefresh" type="button">Actualiser le blog</button><div id="parentSchoolBlogFeed" style="margin-top:12px"><div class="empty">Chargement du blog…</div></div></div><button class="btn secondary" id="backParentSchools" type="button">Retour aux établissements</button>';
  const list=$("parentSchoolChildren");related.forEach(x=>{const row=document.createElement("div");row.className="parent-school-card";const s=x.students;const name=document.createElement("strong");name.textContent=fullStudentName(s);const number=document.createElement("small");number.textContent=s.student_number||"Élève";const wrap=document.createElement("div");wrap.append(name,number);row.append(wrap);list.append(row)});if(!related.length)list.innerHTML='<div class="empty">Aucun enfant rattaché à cet établissement.</div>';
  $("backParentSchools").addEventListener("click",()=> $("memberNav").querySelector('[data-page="establishments"]').click());
+ loadSchoolHome(school.id,"parentSchoolPublicInfo");loadSchoolBlog(school.id,"parentSchoolBlogFeed");
+ $("parentSchoolBlogPostForm").addEventListener("submit",async e=>{e.preventDefault();const btn=$("parentSchoolBlogPublish"),status=$("parentSchoolBlogStatus"),caption=$("parentSchoolBlogCaption").value.trim(),file=$("parentSchoolBlogCamera").files[0]||$("parentSchoolBlogImage").files[0];if(!caption){status.textContent="Écris un message avant de publier.";return}if(file&&file.size>15*1024*1024){status.textContent="La photo ne doit pas dépasser 15 Mo.";return}btn.disabled=true;status.textContent="Publication en cours…";let path=null;try{if(file){const blob=await compressPhoto(file,1600,1200000);path=school.id+"/"+currentUser.id+"/"+crypto.randomUUID()+".webp";const {error}=await client.storage.from("school-blog").upload(path,blob,{contentType:"image/webp",upsert:false});if(error)throw error}const {error}=await client.from("blog_posts").insert({school_id:school.id,author_id:currentUser.id,caption,image_path:path});if(error)throw error;$("parentSchoolBlogPostForm").reset();status.textContent="Votre publication est visible dans le blog de l’établissement.";await loadSchoolBlog(school.id,"parentSchoolBlogFeed")}catch(err){status.textContent="Publication impossible : "+err.message}finally{btn.disabled=false}});
+ $("parentSchoolBlogRefresh").addEventListener("click",()=>loadSchoolBlog(school.id,"parentSchoolBlogFeed"));
  $("memberNav").querySelector('[data-page="parent-school"]').click();
 }
 
@@ -1602,17 +1605,17 @@ async function loadBlogPeople(){
  const {data,error:err}=await client.from("profiles").select("user_id,display_name,first_name,last_name,role").eq("school_id",currentProfile.school_id).eq("role","parent").order("display_name");
  select.innerHTML=(data||[]).map(p=>'<option value="'+p.user_id+'">'+escapeHtml(p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Parent")+'</option>').join("")||'<option disabled>Aucun parent enregistré</option>';
 }
-async function loadSchoolBlog(){
- const feed=$("blogFeed");if(!feed||!currentProfile?.school_id)return;
+async function loadSchoolBlog(schoolId=currentProfile?.school_id,feedId="blogFeed"){
+ const feed=$(feedId);if(!feed||!schoolId)return;
  feed.innerHTML='<div class="empty">Chargement…</div>';
- const {data:posts,error:err}=await client.from("blog_posts").select("id,author_id,caption,image_path,created_at").eq("school_id",currentProfile.school_id).order("created_at",{ascending:false}).limit(30);
+ const {data:posts,error:err}=await client.from("blog_posts").select("id,author_id,caption,image_path,created_at").eq("school_id",schoolId).order("created_at",{ascending:false}).limit(30);
  if(err){feed.textContent="Impossible de charger le blog : "+err.message;return}
  if(!posts?.length){feed.innerHTML='<div class="empty">Aucune publication pour le moment.</div>';return}
  const ids=posts.map(p=>p.id);
  const [likesRes,commentsRes,profilesRes,myLikesRes]=await Promise.all([
   client.from("blog_likes").select("post_id,user_id").in("post_id",ids),
   client.from("blog_comments").select("id,post_id,user_id,body,created_at").in("post_id",ids).order("created_at"),
-  client.from("profiles").select("user_id,display_name,first_name,last_name,role").eq("school_id",currentProfile.school_id),
+  client.from("profiles").select("user_id,display_name,first_name,last_name,role").eq("school_id",schoolId),
   client.from("blog_likes").select("post_id").eq("user_id",currentUser.id).in("post_id",ids)
  ]);
  const people=Object.fromEntries((profilesRes.data||[]).map(p=>[p.user_id,p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Utilisateur"]));
