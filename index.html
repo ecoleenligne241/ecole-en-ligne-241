@@ -1549,6 +1549,7 @@ async function loadParentStudentDashboard(link){
 }
 async function openParentPublicSpace(school,selectedLink){
  if(!school||school.status!=="active"){alert("Cet établissement n’est pas actuellement accessible.");return}
+ applySchoolTheme(school);
  const related=parentLinkedRecords.filter(x=>x.school_id===school.id);
  const selected=selectedLink||related[0]||null;
  const primary=/^#[0-9a-f]{6}$/i.test(school.primary_color||"")?school.primary_color:"#14764b";
@@ -1572,7 +1573,7 @@ async function openParentPublicSpace(school,selectedLink){
  show("parentPublicView");
  if(selected)await loadParentStudentDashboard(selected);
 }
-function closeParentPublicSpace(){const isWebmaster=currentProfile?.role==="webmaster_admin";parentViewMode=false;show(isWebmaster?"webmasterView":"memberView");if(isWebmaster)setupQuickNav("webmasterView");else setupQuickNav("memberView")}
+function closeParentPublicSpace(){const isWebmaster=currentProfile?.role==="webmaster_admin";parentViewMode=false;if(currentSchoolData)applySchoolTheme(currentSchoolData);show(isWebmaster?"webmasterView":"memberView");if(isWebmaster)setupQuickNav("webmasterView");else setupQuickNav("memberView")}
 $("closeParentPublicView").addEventListener("click",closeParentPublicSpace);
 async function openParentSchool(school){
  if(school.status!=="active"){alert("Cet établissement n’est pas actuellement accessible.");return}
