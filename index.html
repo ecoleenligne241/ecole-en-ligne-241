@@ -1906,9 +1906,12 @@ function dateMode(){const d=localParts();
   if(d.month===12&&d.day>=1&&d.day<28)return "christmas";
   if((d.month===12&&d.day>=28)||d.month===1)return "newyear";
   if(d.month===2&&(d.day===13||d.day===14||(d.day===15&&d.hour<12)))return "valentine";
+  if(d.month===5&&d.day===1)return "labour";
+  if(d.month===11&&d.day===1)return "allsaints";
+  const e=easter(d.year),asc=plus(d.year,e[0],e[1],39);if(d.month===asc[0]&&d.day===asc[1])return "ascension";
   if(isGabonDay(d))return "gabon";
   return "none"}
-const VALID=["christmas","newyear","valentine","gabon","none"];
+const VALID=["christmas","newyear","valentine","labour","allsaints","ascension","gabon","none"];
 function forcedMode(){try{const q=new URLSearchParams(location.search).get("fete");if(q&&VALID.includes(q))return q}catch(_){}return null}
 let mode=forcedMode()||dateMode();
 const snowy=()=>mode==="christmas"||mode==="newyear";
@@ -1923,7 +1926,19 @@ body.ws-season-active .field input,body.ws-season-active .field select{backgroun
 #ws-fx-canvas{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483000;pointer-events:none;display:block}
 #ws-snow-ground{position:fixed;z-index:34;left:0;right:0;bottom:0;height:18px;pointer-events:none;background:linear-gradient(to top,rgba(255,255,255,.82),rgba(255,255,255,0));filter:drop-shadow(0 -2px 5px rgba(100,155,190,.18))}
 #ws-festive-garland{position:fixed;z-index:39;top:0;left:0;right:0;height:17px;pointer-events:none;background:radial-gradient(ellipse at 8px 8px,#ffdc72 0 3px,transparent 4px),radial-gradient(ellipse at 28px 8px,#ff6b6b 0 3px,transparent 4px),radial-gradient(ellipse at 48px 8px,#75d6a2 0 3px,transparent 4px);background-size:60px 17px;filter:drop-shadow(0 1px 3px #80602a66)}
-#ws-festive-tree{position:fixed;z-index:34;right:12px;bottom:18px;font-size:58px;line-height:1;filter:drop-shadow(0 4px 8px #173d2833);pointer-events:none;opacity:.92}
+#ws-festive-tree{position:relative;z-index:1;font-size:64px;line-height:1;filter:drop-shadow(0 4px 8px #173d2833);pointer-events:none;opacity:.98}
+#ws-festive-stage{position:fixed;left:0;right:0;bottom:0;height:112px;z-index:29;display:flex;align-items:flex-end;justify-content:center;gap:10px;padding:0 16px 8px;pointer-events:none;overflow:hidden;background:linear-gradient(to top,rgba(255,255,255,.78),rgba(255,255,255,0) 78%)}
+#ws-festive-stage .ws-santa{font-size:42px;align-self:flex-end;animation:ws-santa-walk 4s ease-in-out infinite}
+#ws-festive-stage .ws-gifts{font-size:22px;max-width:180px;line-height:1.2;animation:ws-gifts-drop 2.8s steps(1,end) infinite}
+#ws-festive-stage .ws-scene{font-size:38px;white-space:nowrap;animation:ws-scene-float 3s ease-in-out infinite}
+#ws-festive-stage .ws-scene-caption{font-size:11px;font-weight:800;color:#6b5360;align-self:center}
+@keyframes ws-santa-walk{0%,100%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
+@keyframes ws-gifts-drop{0%,100%{opacity:1;transform:translateY(0)}50%{opacity:.45;transform:translateY(-5px)}}
+@keyframes ws-scene-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+body.dashboard-fixed main{padding-bottom:120px!important}
+body.dashboard-fixed main>section>.panel[data-nav-page]{padding-bottom:120px!important}
+@media(max-width:600px){#ws-festive-stage{height:92px;gap:5px;padding-bottom:5px}#ws-festive-tree{font-size:52px}#ws-festive-stage .ws-santa{font-size:32px}#ws-festive-stage .ws-gifts{font-size:17px;max-width:130px}#ws-festive-stage .ws-scene{font-size:29px}body.dashboard-fixed main{padding-bottom:100px!important}}
+@media(prefers-reduced-motion:reduce){#ws-festive-stage *{animation:none!important}}
 .ws-newyear-banner{position:fixed;z-index:88;left:50%;top:16%;transform:translateX(-50%);max-width:90vw;padding:16px 24px;border-radius:18px;background:linear-gradient(120deg,#fff8df,#fff);border:1px solid #e9ce75;box-shadow:0 12px 45px #4b351c30;text-align:center;color:#765500;font:900 clamp(20px,4vw,32px) system-ui;animation:ws-banner 1s ease both;pointer-events:none}
 @keyframes ws-banner{from{opacity:0;translate:0 -18px}to{opacity:1;translate:0 0}}
 body.ws-valentine #ws-festive-tree{display:none}
@@ -1941,7 +1956,38 @@ const canvas=document.createElement("canvas");canvas.id="ws-fx-canvas";canvas.se
 const g=canvas.getContext("2d");
 const garland=document.createElement("div");garland.id="ws-festive-garland";garland.setAttribute("aria-hidden","true");document.body.appendChild(garland);
 const ground=document.createElement("div");ground.id="ws-snow-ground";ground.setAttribute("aria-hidden","true");document.body.appendChild(ground);
-const tree=document.createElement("div");tree.id="ws-festive-tree";tree.textContent="🎄";tree.setAttribute("aria-hidden","true");document.body.appendChild(tree);
+const stage=document.createElement("div");stage.id="ws-festive-stage";stage.setAttribute("aria-hidden","true");document.body.appendChild(stage);
+const tree=document.createElement("div");tree.id="ws-festive-tree";tree.textContent="🎄";tree.setAttribute("aria-hidden","true");
+let giftTimer=null;
+function renderFestiveStage(){
+  stage.replaceChildren();if(giftTimer){clearInterval(giftTimer);giftTimer=null}
+  if(mode==="christmas"){
+    const santa=document.createElement("div");santa.className="ws-santa";santa.textContent="🎅";
+    const gifts=document.createElement("div");gifts.className="ws-gifts";
+    const putGifts=()=>{const n=5+Math.floor(Math.random()*6);gifts.textContent=Array.from({length:n},(_,i)=>["🎁","🧸","🎀","🎁"][i%4]).join(" ");};
+    putGifts();giftTimer=setInterval(putGifts,5200);stage.append(santa,tree,gifts);
+  }else if(mode==="valentine"){
+    const scene=document.createElement("div");scene.className="ws-scene";scene.textContent="🧎‍♂️💐  👩";
+    const caption=document.createElement("div");caption.className="ws-scene-caption";caption.textContent="Un geste d’amour";
+    stage.append(scene,caption);
+  }else if(mode==="labour"){
+    const scene=document.createElement("div");scene.className="ws-scene";scene.textContent="👷‍♂️ 🤝 👔 💵 🎁";
+    const caption=document.createElement("div");caption.className="ws-scene-caption";caption.textContent="Hommage au travail et aux travailleurs";
+    stage.append(scene,caption);
+  }else if(mode==="allsaints"){
+    const scene=document.createElement("div");scene.className="ws-scene";scene.textContent="🙏 🕯️ ✨";
+    const caption=document.createElement("div");caption.className="ws-scene-caption";caption.textContent="Mémoire et gratitude";
+    stage.append(scene,caption);
+  }else if(mode==="ascension"){
+    const scene=document.createElement("div");scene.className="ws-scene";scene.textContent="🕊️ ☁️ ✨";
+    const caption=document.createElement("div");caption.className="ws-scene-caption";caption.textContent="Ascension";
+    stage.append(scene,caption);
+  }else if(mode==="newyear"||mode==="gabon"){
+    const scene=document.createElement("div");scene.className="ws-scene";scene.textContent=mode==="newyear"?"🎆 ✨ 🎉":"🇬🇦 🎊 ✨";
+    stage.append(scene);
+  }else{stage.style.display="none";return}
+  stage.style.display="flex";
+}
 
 let W=0,H=0,dpr=1;
 function resize(){dpr=Math.min(window.devicePixelRatio||1,2);W=canvas.clientWidth||innerWidth;H=canvas.clientHeight||innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);g.setTransform(dpr,0,0,dpr,0,0);fillAmbient()}
@@ -2088,7 +2134,7 @@ function applyMode(){
   ["snowy","valentine","gabon"].forEach(c=>document.body.classList.remove("ws-fx-"+c));
   if(snowy())document.body.classList.add("ws-fx-snowy");else if(mode==="valentine"||mode==="gabon")document.body.classList.add("ws-fx-"+mode);
   document.body.classList.toggle("ws-valentine",mode==="valentine");
-  garland.style.display=mode!=="none"&&(snowy())?"block":"none";tree.style.display=snowy()?"block":"none";ground.style.display=snowy()?"block":"none";
+  garland.style.display=mode!=="none"&&(snowy())?"block":"none";tree.style.display="none";ground.style.display=snowy()?"block":"none";renderFestiveStage();
   document.querySelectorAll(".ws-fxbtn").forEach(b=>{b.classList.remove("ws-fxbtn","ws-fxtex","ws-cracked");b.__wsFx=0});
   acc=0;depth=0;P.length=0;fillAmbient();dress(document.body)}
 function banner(){if(document.querySelector(".ws-newyear-banner"))return;const b=document.createElement("div");b.className="ws-newyear-banner";b.textContent="🎉 Bonne année ! 🎆";document.body.appendChild(b);setTimeout(()=>b.remove(),6500);for(let i=0;i<5;i++)setTimeout(()=>firework(W*(.15+Math.random()*.7),H*(.2+Math.random()*.3),NY,44),i*450)}
