@@ -682,7 +682,7 @@ body.webmaster-dashboard #logoutButton,body.member-dashboard #memberLogout{displ
 .blog-mini-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#e8f1eb;flex:none}
 .blog-mini-fallback{display:grid;place-items:center;color:var(--g);font-size:12px;font-weight:900}
 .blog-card-photo{display:block;width:100%;max-height:390px;object-fit:cover;border-radius:12px;margin:10px 0;cursor:zoom-in;background:#f3f6f4}
-.blog-image-menu summary{list-style:none;cursor:pointer;font-size:23px;line-height:1;padding:2px 8px}
+.blog-image-menu{position:relative}.blog-image-menu summary{list-style:none;cursor:pointer;font-size:23px;line-height:1;padding:2px 8px}
 .blog-image-menu summary::-webkit-details-marker{display:none}
 .blog-image-menu button{font-size:12px;padding:7px 12px;white-space:nowrap}
 .blog-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -2083,7 +2083,7 @@ $("messageNewForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const schoolId=messagingSchoolId(),status=$("messageStartStatus"),kind=$("messageTargetType").value,subject=$("messageSubject").value.trim();
  if(!schoolId){status.textContent="Aucun établissement sélectionné.";return}
  let recipients=[];
- const people=blogPeopleCache.length?blogPeopleCache:(await client.from("profiles").select("user_id,display_name,first_name,last_name,role,avatar_url").eq("school_id",schoolId)).data||[];
+ const {data:peopleData}=await client.from("profiles").select("user_id,display_name,first_name,last_name,role,avatar_url").eq("school_id",schoolId);const people=peopleData||[];
  const roleMap={direction:["school_founder","school_director"],secretariat:["school_staff"],teachers:["teacher"],parents:["parent"],all_staff:["school_founder","school_director","school_staff","teacher"]};
  if(kind==="direct"){const id=$("messagePerson").value;if(id)recipients=[id]}
  else recipients=people.filter(p=>roleMap[kind]?.includes(p.role)&&p.user_id!==currentUser.id).map(p=>p.user_id);
