@@ -663,7 +663,7 @@ body:has(#schoolChoiceView:not(.hidden)) main{height:100dvh!important;overflow-y
 </section>
 <section id="memberView" class="hidden">
 <div class="dashhead"><div><div class="eyebrow">Espace personnel</div><h2 id="memberTitle">Bienvenue</h2><p id="memberDescription">Votre compte est authentifié.</p></div><button class="btn logout" id="memberLogout">Se déconnecter</button></div>
-<nav class="quicknav" id="memberNav"><button type="button" data-page="home" class="active">Accueil</button><button type="button" data-page="blog">Publications</button></nav>
+<nav class="quicknav" id="memberNav"><button type="button" data-page="home" class="active">Accueil</button><button type="button" data-page="blog">Blog</button></nav>
 <div class="panel hidden" data-nav-page="establishments" id="parentEstablishmentsPanel">
  <h2>Mes établissements</h2><p class="sub">Les établissements associés à vos enfants apparaissent ici. Sélectionnez-en un pour ouvrir l’espace famille avec son identité visuelle.</p>
  <div id="parentEstablishmentsList"><div class="empty">Chargement des établissements…</div></div>
@@ -979,6 +979,41 @@ async function loadSchoolServiceSchedules(){
  list.querySelectorAll("[data-service-edit]").forEach(b=>b.onclick=()=>{const x=data.find(y=>y.id===b.dataset.serviceEdit);if(!x)return;editingSchoolServiceScheduleId=x.id;$("schoolServiceType").value=x.service_type;$("schoolServiceName").value=x.service_name;$("schoolServiceOpen").value=String(x.opens_at).slice(0,5);$("schoolServiceClose").value=String(x.closes_at).slice(0,5);$("schoolServiceNotes").value=x.notes||"";document.querySelectorAll('input[name="serviceDay"]').forEach(c=>c.checked=(x.days_of_week||[]).includes(Number(c.value)));$("saveSchoolServiceSchedule").textContent="Enregistrer les modifications";$("schoolServiceScheduleMessage").textContent="Modification de : "+x.service_name;});
  list.querySelectorAll("[data-service-delete]").forEach(b=>b.onclick=async()=>{const x=data.find(y=>y.id===b.dataset.serviceDelete);if(!x||!confirm("Supprimer l’horaire « "+x.service_name+" » ?"))return;const {error}=await client.from("school_service_schedules").delete().eq("id",x.id).eq("school_id",currentProfile.school_id);if(error){$("schoolServiceScheduleMessage").textContent="Suppression impossible : "+error.message;return}if(editingSchoolServiceScheduleId===x.id)resetSchoolServiceForm();loadSchoolServiceSchedules();});
 }
+
+async function loadSchoolHome(schoolId=currentProfile?.school_id){
+ const host=$("schoolHomeContent");if(!host)return;
+ if(!schoolId){host.innerHTML='<div class="empty">Sélectionne un établissement pour consulter ses services, ses horaires et ses actualités.</div>';return}
+ let school=currentSchoolData;
+ if(!school||school.id!==schoolId){const {data}=await client.from("schools").select("id,name,motto,address,phone,email,logo_url").eq("id",schoolId).maybeSingle();school=data||null}
+ const [{data:services,error:serviceError},{data:announcements,error:announcementError}]=await Promise.all([
+  client.from("school_service_schedules").select("id,service_name,service_type,days_of_week,opens_at,closes_at,is_active,notes").eq("school_id",schoolId).eq("is_active",true).order("service_name"),
+  client.from("school_public_announcements").select("id,title,body,category,starts_at,ends_at,created_at").eq("school_id",schoolId).eq("is_active",true).order("created_at",{ascending:false}).limit(30)
+ ]);
+ const now=Date.now(),visible=(announcements||[]).filter(a=>(!a.starts_at||new Date(a.starts_at).getTime()<=now)&&(!a.ends_at||new Date(a.ends_at).getTime()>=now));
+ const days={0:"Dimanche",1:"Lundi",2:"Mardi",3:"Mercredi",4:"Jeudi",5:"Vendredi",6:"Samedi"};
+ const type={classes:"Cours",daycare:"Garderie",canteen:"Cantine",reception:"Accueil",study:"Étude / soutien",other:"Autre"};
+ host.innerHTML='<div class="parent-theme-banner" style="background:'+escapeHtml(school?.primary_color||"#14764b")+'">'+(school?.logo_url?'<img src="'+escapeHtml(school.logo_url)+'" alt="">':'')+'<h2>'+escapeHtml(school?.name||"Mon établissement")+'</h2><div>'+escapeHtml(school?.motto||"Bienvenue dans notre établissement")+'</div></div>'+
+ '<div class="rolebox"><h3>Informations pratiques</h3><p>'+escapeHtml(school?.address||"Adresse non renseignée")+'</p><p>'+escapeHtml(school?.phone||"Téléphone non renseigné")+(school?.email?" · "+escapeHtml(school.email):"")+'</p></div>'+
+ '<h3 style="margin-top:18px">Nos services et horaires</h3>'+(serviceError?'<p class="sub">Horaires indisponibles : '+escapeHtml(serviceError.message)+'</p>':services?.length?services.map(x=>'<article class="rolebox"><b>'+escapeHtml(x.service_name)+'</b><p class="sub">'+escapeHtml(type[x.service_type]||"Service")+' · '+(x.days_of_week||[]).slice().sort((a,b)=>a-b).map(d=>days[d]).join(", ")+' · '+String(x.opens_at).slice(0,5)+'–'+String(x.closes_at).slice(0,5)+'</p>'+(x.notes?'<p>'+escapeHtml(x.notes)+'</p>':'')+'</article>').join(""):'<p class="empty">Les horaires des services seront affichés ici dès qu’ils auront été renseignés par l’administration.</p>')+
+ '<h3 style="margin-top:18px">Actualités et promotions</h3>'+(announcementError?'<p class="sub">Actualités indisponibles : '+escapeHtml(announcementError.message)+'</p>':visible.length?visible.map(a=>'<article class="rolebox"><small class="eyebrow">'+({promotion:"Promotion",event:"Événement",information:"Information"}[a.category]||"Information")+'</small><h3>'+escapeHtml(a.title)+'</h3><p>'+escapeHtml(a.body).replace(/\n/g,"<br>")+'</p></article>').join(""):'<p class="empty">Aucune actualité ou promotion publiée pour le moment.</p>');
+}
+async function loadSchoolAnnouncementsAdmin(){
+ const host=$("schoolAnnouncementAdminList");if(!host||!currentProfile?.school_id)return;
+ const {data,error}=await client.from("school_public_announcements").select("id,title,category,is_active,created_at").eq("school_id",currentProfile.school_id).order("created_at",{ascending:false}).limit(30);
+ if(error){host.textContent="Impossible de charger les publications : "+error.message;return}
+ host.innerHTML=(data||[]).map(a=>'<div class="blog-card"><b>'+escapeHtml(a.title)+'</b><p class="sub">'+({promotion:"Promotion",event:"Événement",information:"Information"}[a.category]||"Information")+' · '+(a.is_active?"Visible":"Masquée")+'</p><button type="button" class="btn secondary" data-announcement-delete="'+a.id+'">Supprimer</button></div>').join("")||'<p class="empty">Aucune information publiée.</p>';
+ host.querySelectorAll("[data-announcement-delete]").forEach(btn=>btn.addEventListener("click",async()=>{if(!confirm("Supprimer cette information de l’accueil ?"))return;const {error}=await client.from("school_public_announcements").delete().eq("id",btn.dataset.announcementDelete).eq("school_id",currentProfile.school_id);if(error){alert("Suppression impossible : "+error.message);return}await loadSchoolAnnouncementsAdmin();await loadSchoolHome()}));
+}
+$("schoolAnnouncementForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const btn=$("publishSchoolAnnouncement"),msg=$("schoolAnnouncementMessage");if(!currentProfile?.school_id){msg.textContent="Aucun établissement associé.";return}
+ btn.disabled=true;msg.textContent="Publication en cours…";
+ const end=$("schoolAnnouncementEnd").value;
+ const payload={school_id:currentProfile.school_id,category:$("schoolAnnouncementCategory").value,title:$("schoolAnnouncementTitle").value.trim(),body:$("schoolAnnouncementBody").value.trim(),starts_at:new Date().toISOString(),ends_at:end?new Date(end+"T23:59:59").toISOString():null,created_by:currentUser.id};
+ const {error}=await client.from("school_public_announcements").insert(payload);
+ if(error)msg.textContent="Publication impossible : "+error.message;
+ else{$("schoolAnnouncementForm").reset();msg.textContent="Information publiée sur l’accueil de l’établissement.";await loadSchoolAnnouncementsAdmin();await loadSchoolHome()}
+ btn.disabled=false;
+});
 function resetSchoolServiceForm(){editingSchoolServiceScheduleId=null;$("schoolServiceScheduleForm").reset();$("schoolServiceScheduleId").value="";$("schoolServiceType").value="classes";$("schoolServiceOpen").value="07:30";$("schoolServiceClose").value="17:00";document.querySelectorAll('input[name="serviceDay"]').forEach(c=>c.checked=Number(c.value)>=1&&Number(c.value)<=5);$("saveSchoolServiceSchedule").textContent="Enregistrer le service";$("schoolServiceScheduleMessage").textContent="";}
 $("schoolServiceScheduleForm")?.addEventListener("submit",async e=>{e.preventDefault();const days=[...document.querySelectorAll('input[name="serviceDay"]:checked')].map(c=>Number(c.value));if(!days.length){$("schoolServiceScheduleMessage").textContent="Choisis au moins un jour.";return}const payload={school_id:currentProfile.school_id,service_type:$("schoolServiceType").value,service_name:$("schoolServiceName").value.trim(),days_of_week:days,opens_at:$("schoolServiceOpen").value,closes_at:$("schoolServiceClose").value,notes:$("schoolServiceNotes").value.trim()||null,created_by:currentUser.id,updated_at:new Date().toISOString()};if(payload.closes_at<=payload.opens_at){$("schoolServiceScheduleMessage").textContent="L’heure de fermeture doit être après l’heure d’ouverture.";return}const btn=$("saveSchoolServiceSchedule");btn.disabled=true;$("schoolServiceScheduleMessage").textContent="Enregistrement…";const result=editingSchoolServiceScheduleId?await client.from("school_service_schedules").update(payload).eq("id",editingSchoolServiceScheduleId).eq("school_id",currentProfile.school_id):await client.from("school_service_schedules").insert(payload);btn.disabled=false;if(result.error){$("schoolServiceScheduleMessage").textContent="Erreur : "+result.error.message;return}resetSchoolServiceForm();$("schoolServiceScheduleMessage").textContent="Horaires enregistrés.";loadSchoolServiceSchedules();});
 $("cancelSchoolServiceEdit")?.addEventListener("click",resetSchoolServiceForm);
