@@ -1936,13 +1936,13 @@ body.ws-season-active .field input,body.ws-season-active .field select{backgroun
 #ws-festive-stage .ws-copyright{position:absolute;right:108px;bottom:5px;z-index:5;color:#65736b;font:700 9px/1.2 system-ui,sans-serif;white-space:nowrap;text-shadow:0 1px 2px #fff,0 0 4px #fff}
 #ws-festive-stage .ws-scene{position:absolute;left:50%;bottom:18px;font-size:38px;white-space:nowrap;animation:ws-scene-float 3s ease-in-out infinite}
 #ws-festive-stage .ws-scene-caption{position:absolute;left:50%;bottom:7px;font-size:11px;font-weight:800;color:#6b5360;white-space:nowrap}
-@keyframes ws-santa-delivery{0%,8%{transform:translateX(0) scaleX(1)}42%,54%{transform:translateX(38vw) scaleX(1)}60%{transform:translateX(38vw) scaleX(1)}90%,100%{transform:translateX(0) scaleX(1)}}
+@keyframes ws-santa-delivery{0%,8%{transform:translateX(0) scaleX(1)}42%,54%{transform:translateX(48vw) scaleX(1)}60%{transform:translateX(38vw) scaleX(1)}90%,100%{transform:translateX(0) scaleX(1)}}
 @keyframes ws-carry-gift{0%,10%{opacity:0;transform:translateY(5px)}18%,48%{opacity:1;transform:translateY(0)}56%,100%{opacity:0;transform:translateY(7px)}}
 @keyframes ws-sleigh-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes ws-scene-float{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-9px)}}
 body.dashboard-fixed main{padding-bottom:148px!important}
 body.dashboard-fixed main>section>.panel[data-nav-page]{padding-bottom:148px!important}
-body:not(.dashboard-fixed) .foot{position:fixed;left:0;right:0;bottom:2px;z-index:36;padding:4px 8px;text-align:center;pointer-events:none}
+body.ws-christmas .foot{display:none!important}\nbody:not(.dashboard-fixed) .foot{position:fixed;left:0;right:0;bottom:2px;z-index:36;padding:4px 8px;text-align:center;pointer-events:none}
 @media(max-width:600px){#ws-festive-stage{height:112px}#ws-festive-tree{font-size:64px;right:8px;bottom:20px}#ws-festive-stage .ws-sleigh{font-size:32px;left:25%;bottom:11px}#ws-festive-stage .ws-santa{font-size:32px;left:31%;bottom:15px}#ws-festive-stage .ws-carry{font-size:14px;right:-10px}#ws-festive-stage .ws-gifts{font-size:14px;right:15px;max-width:76px}#ws-festive-stage .ws-earth{right:5px;width:75px}#ws-festive-stage .ws-copyright{right:83px;bottom:4px;font-size:7px}#ws-festive-stage .ws-scene{font-size:29px}body.dashboard-fixed main{padding-bottom:122px!important}body.dashboard-fixed main>section>.panel[data-nav-page]{padding-bottom:122px!important}}
 @media(prefers-reduced-motion:reduce){#ws-festive-stage *{animation:none!important}}
 .ws-newyear-banner{position:fixed;z-index:88;left:50%;top:16%;transform:translateX(-50%);max-width:90vw;padding:16px 24px;border-radius:18px;background:linear-gradient(120deg,#fff8df,#fff);border:1px solid #e9ce75;box-shadow:0 12px 45px #4b351c30;text-align:center;color:#765500;font:900 clamp(20px,4vw,32px) system-ui;animation:ws-banner 1s ease both;pointer-events:none}
@@ -2140,7 +2140,7 @@ document.addEventListener("pointerdown",e=>{
 
 /* ---------- Saison ---------- */
 function applyMode(){
-  document.body.classList.toggle("ws-season-active",mode!=="none");
+  document.body.classList.toggle("ws-season-active",mode!=="none");\n  document.body.classList.toggle("ws-christmas",mode==="christmas");
   ["snowy","valentine","gabon"].forEach(c=>document.body.classList.remove("ws-fx-"+c));
   if(snowy())document.body.classList.add("ws-fx-snowy");else if(mode==="valentine"||mode==="gabon")document.body.classList.add("ws-fx-"+mode);
   document.body.classList.toggle("ws-valentine",mode==="valentine");
