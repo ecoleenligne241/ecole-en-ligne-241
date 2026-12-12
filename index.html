@@ -460,7 +460,7 @@ body.parent-scroll-mode .detailgrid {
 <div class="wide"><div id="schoolError" class="error" role="alert"></div><button class="btn primary" id="createSchoolButton" type="submit">Créer l’établissement et le compte</button></div>
 </form>
 </div>
-<div class="panel schoollist" data-nav-page="schools"><div class="dashhead"><div><h2>Établissements enregistrés</h2><p>Liste issue de la base Supabase.</p></div><button class="btn secondary" id="refreshSchools">Actualiser</button></div><div id="schoolsList"><div class="empty">Chargement…</div></div></div>
+<div class="panel schoollist" data-nav-page="schools"><div class="dashhead"><div><h2>Établissements enregistrés</h2><p>Liste issue de la base Supabase.</p></div><div class="profile-actions"><button class="btn secondary" id="refreshSchools">Actualiser</button><button class="btn secondary" id="cleanupOrphanedStorage" type="button">Nettoyer les fichiers orphelins</button></div></div><p id="storageCleanupMessage" class="sub" role="status"></p><div id="schoolsList"><div class="empty">Chargement…</div></div></div>
 <div id="schoolProfilePanel" class="panel school-profile hidden" data-nav-page="schools"></div>
 
 <div class="panel hidden" data-nav-page="accounting" id="accountingPanel">
@@ -1409,6 +1409,8 @@ $("schoolForm").addEventListener("submit",async e=>{
 $("activationForm").addEventListener("submit",async e=>{e.preventDefault();clearError("activationError");const p=$("activationPassword").value,c=$("activationPasswordConfirm").value;if(p.length<8){error("activationError","Le mot de passe doit contenir au moins 8 caractères.");return}if(p!==c){error("activationError","Les deux mots de passe ne correspondent pas.");return}const button=$("activateAccountButton");button.disabled=true;button.textContent="Activation…";try{const {error:upError}=await client.auth.updateUser({password:p});if(upError)throw upError;window.history.replaceState({},document.title,window.location.pathname);$("activationPassword").value="";$("activationPasswordConfirm").value="";await renderSession(currentUser)}catch(err){error("activationError","Activation impossible : "+err.message)}finally{button.disabled=false;button.textContent="Activer mon compte"}});
 
 $("refreshSchools").addEventListener("click",refreshSchools);
+$("cleanupOrphanedStorage")?.addEventListener("click",async()=>{const msg=$("storageCleanupMessage"),btn=$("cleanupOrphanedStorage");if(!confirm("Nettoyer les fichiers appartenant aux établissements, élèves et comptes supprimés ? Le logo de l’application et ton avatar Webmaster seront conservés."))return;btn.disabled=true;msg.textContent="Nettoyage du stockage en cours…";try{const {data,error}=await client.functions.invoke("webmaster-cleanup-orphaned-storage",{body:{}});if(error||data?.error||!data?.success)throw new Error(data?.error||error?.message||data?.message||"Nettoyage incomplet.");msg.textContent=data.message+" Fichiers supprimés : "+data.removed_files;}catch(err){msg.textContent="Échec : "+(err.message||String(err));}finally{btn.disabled=false;}});
+
 $("platformOpeningShortcut").addEventListener("click",()=>{$('webmasterNav').querySelector('[data-page="platform-opening"]')?.click()});
 
 const accountingMoney=n=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:0}).format(Number(n)||0)+" FCFA";
