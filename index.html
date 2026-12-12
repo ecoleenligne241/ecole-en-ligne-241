@@ -563,6 +563,112 @@ body:has(#schoolChoiceView:not(.hidden)) main{height:100dvh!important;overflow-y
 }
 @media(min-width:601px){#ws-festive-stage{bottom:0!important}#ws-snow-ground{bottom:0!important}}
 </style>
+
+<style id="webschool-one-shared-workspace-shell">
+/* Une seule présentation pour tous les espaces connectés. Seules les rubriques du menu varient selon le rôle. */
+body.webmaster-dashboard,body.member-dashboard{--ws-top-height:50px!important}
+body.webmaster-dashboard .top,body.member-dashboard .top{
+ height:50px!important;min-height:50px!important;max-height:50px!important;
+ display:block!important;position:sticky!important;top:0!important;padding:0!important;
+ overflow:visible!important;z-index:100010!important;
+}
+body.webmaster-dashboard .top .brand,body.member-dashboard .top .brand{
+ position:absolute!important;left:40px!important;right:76px!important;top:50%!important;
+ bottom:auto!important;transform:translateY(-50%)!important;display:flex!important;
+ align-items:center!important;justify-content:flex-start!important;gap:6px!important;
+ height:30px!important;margin:0!important;min-width:0!important;
+}
+body.webmaster-dashboard .top .brand .mark,body.member-dashboard .top .brand .mark{
+ width:26px!important;height:26px!important;min-width:26px!important;flex:0 0 26px!important;
+}
+body.webmaster-dashboard #menuToggle,body.member-dashboard #menuToggle{
+ position:absolute!important;left:5px!important;right:auto!important;top:50%!important;
+ bottom:auto!important;transform:translateY(-50%)!important;width:29px!important;
+ height:29px!important;min-width:29px!important;min-height:29px!important;max-height:29px!important;
+ margin:0!important;padding:0!important;display:grid!important;place-items:center!important;
+ border:0!important;border-radius:7px!important;background:transparent!important;
+ box-shadow:none!important;color:#294b3a!important;font-size:20px!important;line-height:1!important;
+}
+body.webmaster-dashboard #globalSearchToggle,body.member-dashboard #globalSearchToggle{
+ position:absolute!important;right:39px!important;top:50%!important;transform:translateY(-50%)!important;
+ width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;
+ background:transparent!important;box-shadow:none!important;
+}
+body.webmaster-dashboard #notificationBell,body.member-dashboard #notificationBell{
+ position:absolute!important;right:4px!important;top:50%!important;transform:translateY(-50%)!important;
+ width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;
+ background:transparent!important;box-shadow:none!important;
+}
+body.webmaster-dashboard .app-drawer,body.member-dashboard .app-drawer{
+ width:max-content!important;min-width:min(240px,50vw)!important;max-width:50vw!important;
+ padding:0 10px 9px!important;gap:5px!important;overflow:hidden!important;
+}
+body.webmaster-dashboard #drawerProfile,body.member-dashboard #drawerProfile{
+ display:block!important;flex:none!important;padding:0!important;margin:0 -10px 4px!important;
+ border:0!important;border-radius:0!important;background:#fff!important;overflow:hidden!important;
+ cursor:pointer!important;
+}
+body.webmaster-dashboard #drawerCover,body.member-dashboard #drawerCover{
+ height:82px!important;width:100%!important;
+}
+body.webmaster-dashboard #drawerProfile .drawer-profile-main,
+body.member-dashboard #drawerProfile .drawer-profile-main{
+ display:flex!important;align-items:center!important;gap:9px!important;
+ padding:0 12px 12px!important;margin-top:-27px!important;position:relative!important;
+}
+body.webmaster-dashboard #drawerAvatar,body.webmaster-dashboard #drawerAvatarFallback,
+body.member-dashboard #drawerAvatar,body.member-dashboard #drawerAvatarFallback{
+ width:60px!important;height:60px!important;flex:0 0 60px!important;
+}
+body.webmaster-dashboard .drawer-identity,body.member-dashboard .drawer-identity{
+ min-width:0!important;max-width:calc(50vw - 96px)!important;
+}
+body.webmaster-dashboard .drawer-identity b,body.member-dashboard .drawer-identity b{
+ font-size:13px!important;overflow-wrap:anywhere!important;white-space:normal!important;
+}
+body.webmaster-dashboard .drawer-identity small,body.member-dashboard .drawer-identity small{
+ font-size:10px!important;overflow-wrap:anywhere!important;white-space:normal!important;
+}
+body.webmaster-dashboard .drawer-photo-action,body.member-dashboard .drawer-photo-action{
+ display:block!important;padding:2px 4px 8px!important;font-size:11px!important;
+}
+body.webmaster-dashboard #drawerMenu,body.member-dashboard #drawerMenu{
+ flex:1!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+ padding-bottom:8px!important;overscroll-behavior:contain!important;
+}
+body.webmaster-dashboard .app-drawer .quicknav,body.member-dashboard .app-drawer .quicknav{
+ display:flex!important;flex-direction:column!important;gap:3px!important;width:100%!important;
+}
+body.webmaster-dashboard .app-drawer .quicknav button,
+body.member-dashboard .app-drawer .quicknav button{
+ width:100%!important;min-height:27px!important;height:auto!important;padding:4px 9px!important;
+ margin:0!important;border:1px solid rgba(40,75,55,.10)!important;border-radius:5px!important;
+ background:transparent!important;color:var(--ink)!important;box-shadow:none!important;
+ font-size:13px!important;font-weight:600!important;line-height:1.2!important;text-align:left!important;
+}
+body.webmaster-dashboard .app-drawer .quicknav button.active,
+body.member-dashboard .app-drawer .quicknav button.active{
+ background:#fff8df!important;color:#765900!important;border-color:rgba(217,185,77,.30)!important;
+ box-shadow:inset 2px 0 rgba(217,185,77,.65)!important;
+}
+body.webmaster-dashboard #drawerLogout,body.member-dashboard #drawerLogout{
+ width:100%!important;min-height:29px!important;height:auto!important;padding:4px 9px!important;
+ margin-top:4px!important;border:1px solid rgba(40,75,55,.10)!important;border-radius:5px!important;
+ font-size:13px!important;font-weight:600!important;line-height:1.2!important;box-shadow:none!important;
+}
+body.webmaster-dashboard #webmasterView>.dashhead,body.member-dashboard #memberView>.dashhead,
+body.webmaster-dashboard #logoutButton,body.member-dashboard #memberLogout{display:none!important}
+@media(max-width:640px){
+ body.webmaster-dashboard,body.member-dashboard{--ws-top-height:50px!important}
+ body.webmaster-dashboard .top,body.member-dashboard .top{height:50px!important;min-height:50px!important;max-height:50px!important}
+ body.webmaster-dashboard .top .brand,body.member-dashboard .top .brand{left:40px!important;right:76px!important;height:30px!important}
+ body.webmaster-dashboard .top .brand .mark,body.member-dashboard .top .brand .mark{width:26px!important;height:26px!important;flex-basis:26px!important}
+ body.webmaster-dashboard #menuToggle,body.member-dashboard #menuToggle{left:5px!important;width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important}
+}
+</style>
+
 </head>
 <body>
 <div class="shell">
