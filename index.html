@@ -2034,7 +2034,7 @@ async function loadSchoolMessaging(){
  const contacts=people||[];
  $("messagePerson").innerHTML=contacts.filter(p=>p.user_id!==currentUser.id).map(p=>'<option value="'+p.user_id+'">'+escapeHtml(blogPersonName(p))+' — '+escapeHtml(roleName(p.role))+'</option>').join("")||'<option value="">Aucun autre membre</option>';
  $("messageTargetType").onchange=()=>{$("messagePersonField").classList.toggle("hidden",$("messageTargetType").value!=="direct")};
- const {data:members,error:memberError}=await client.from("school_conversation_members").select("conversation_id").eq("user_id",currentUser.id).eq("school_id",schoolId);
+ const {data:members,error:memberError}=await client.from("school_conversation_members").select("conversation_id,last_read_at").eq("user_id",currentUser.id).eq("school_id",schoolId);
  if(memberError){$("schoolConversationList").textContent="Conversations indisponibles : "+memberError.message;return}
  const ids=(members||[]).map(x=>x.conversation_id);
  if(!ids.length){$("schoolConversationList").innerHTML='<div class="empty">Aucune conversation. Démarrez un échange avec un service ou une personne.</div>';return}
@@ -2042,13 +2042,14 @@ async function loadSchoolMessaging(){
  if(convError){$("schoolConversationList").textContent="Conversations indisponibles : "+convError.message;return}
  $("schoolConversationList").innerHTML="";
  (conversations||[]).forEach(c=>{
-  const button=document.createElement("button");button.type="button";button.className="message-conversation-row"+(activeSchoolConversationId===c.id?" active":"");button.innerHTML="<b>"+escapeHtml(c.subject||"Conversation")+"</b><small>"+new Date(c.last_message_at).toLocaleString("fr-FR")+"</small>";
+  const button=document.createElement("button");button.type="button";button.className="message-conversation-row"+(activeSchoolConversationId===c.id?" active":"");const membership=(members||[]).find(m=>m.conversation_id===c.id);const unread=!membership?.last_read_at||new Date(c.last_message_at)>new Date(membership.last_read_at);button.innerHTML="<b>"+escapeHtml(c.subject||"Conversation")+(unread?' <span style="color:var(--g)">• Nouveau</span>':"")+"</b><small>"+new Date(c.last_message_at).toLocaleString("fr-FR")+"</small>";
   button.addEventListener("click",()=>openSchoolConversation(c.id,c.subject));$("schoolConversationList").append(button);
  });
  if(activeSchoolConversationId&&ids.includes(activeSchoolConversationId))await openSchoolConversation(activeSchoolConversationId,(conversations||[]).find(c=>c.id===activeSchoolConversationId)?.subject);
 }
 async function openSchoolConversation(conversationId,subject){
  activeSchoolConversationId=conversationId;
+ await client.from("school_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",conversationId).eq("user_id",currentUser.id);
  const {data:members}=await client.from("school_conversation_members").select("user_id").eq("conversation_id",conversationId);
  const ids=(members||[]).map(x=>x.user_id);
  const {data:profiles}=await client.from("profiles").select("user_id,display_name,first_name,last_name,role,avatar_url").in("user_id",ids);
