@@ -1930,6 +1930,7 @@ $("logoutButton").addEventListener("click",logout);$("memberLogout").addEventLis
     if (drawer && drawer.classList.contains('open') && !drawer.contains(e.target) && e.target !== $('menuToggle')) {
       drawer.classList.remove('open');
       $('drawerBackdrop')?.classList.add('hidden');
+      window.wsFx?.drawerClose?.();
     }
   }, true);
   // Aucun bouton « Réduire » n'est ajouté aux panneaux, y compris à la connexion.
