@@ -2134,7 +2134,7 @@ function applyMode(){
   ["snowy","valentine","gabon"].forEach(c=>document.body.classList.remove("ws-fx-"+c));
   if(snowy())document.body.classList.add("ws-fx-snowy");else if(mode==="valentine"||mode==="gabon")document.body.classList.add("ws-fx-"+mode);
   document.body.classList.toggle("ws-valentine",mode==="valentine");
-  garland.style.display=mode!=="none"&&(snowy())?"block":"none";tree.style.display="none";ground.style.display=snowy()?"block":"none";renderFestiveStage();
+  garland.style.display=mode!=="none"&&(snowy())?"block":"none";tree.style.display="block";ground.style.display=snowy()?"block":"none";renderFestiveStage();
   document.querySelectorAll(".ws-fxbtn").forEach(b=>{b.classList.remove("ws-fxbtn","ws-fxtex","ws-cracked");b.__wsFx=0});
   acc=0;depth=0;P.length=0;fillAmbient();dress(document.body)}
 function banner(){if(document.querySelector(".ws-newyear-banner"))return;const b=document.createElement("div");b.className="ws-newyear-banner";b.textContent="🎉 Bonne année ! 🎆";document.body.appendChild(b);setTimeout(()=>b.remove(),6500);for(let i=0;i<5;i++)setTimeout(()=>firework(W*(.15+Math.random()*.7),H*(.2+Math.random()*.3),NY,44),i*450)}
