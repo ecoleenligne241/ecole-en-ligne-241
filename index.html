@@ -149,14 +149,6 @@ body.dashboard-fixed .app-drawer .quicknav { overflow:hidden !important; }
 #menuToggle { flex:none; }
 
 .panel { position:relative; }
-.panel .panel-collapse-toggle {
-  position:absolute; z-index:4; top:12px; right:12px;
-  border:1px solid var(--line); border-radius:9px; padding:5px 9px;
-  background:#f5f8f6; color:var(--g); font-size:11px; font-weight:800;
-}
-.panel.compact-collapsed { min-height:0 !important; height:auto !important; flex:none !important; padding-top:14px !important; padding-bottom:14px !important; }
-.panel.compact-collapsed > :not(.panel-collapse-toggle):not(:first-child) { display:none !important; }
-.panel.compact-collapsed > :first-child { margin:0 !important; }
 body.compact-layout .panel { padding:14px !important; border-radius:14px !important; }
 body.compact-layout .profile-metric,
 body.compact-layout .metric,
@@ -1827,36 +1819,7 @@ $("logoutButton").addEventListener("click",logout);$("memberLogout").addEventLis
       $('drawerBackdrop')?.classList.add('hidden');
     }
   }, true);
-  // Réduire / développer l'identité du compte dans le menu.
-  // L'identité et la photo restent visibles dans le menu latéral.
-  // Le bouton de vue compacte a été retiré de la barre supérieure.
-  // Chaque panneau peut être replié indépendamment pour ne garder que son titre.
-  function addPanelControls(){
-    document.querySelectorAll('.panel:not([data-no-collapse])').forEach(panel => {
-      if (panel.querySelector(':scope > .panel-collapse-toggle')) return;
-      const heading = panel.querySelector(':scope > .dashhead, :scope > h2, :scope > h3');
-      if (!heading) return;
-      const btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'panel-collapse-toggle'; btn.textContent = 'Réduire';
-      btn.setAttribute('aria-expanded','true');
-      btn.addEventListener('click', () => {
-        const collapsed = panel.classList.toggle('compact-collapsed');
-        btn.textContent = collapsed ? 'Agrandir' : 'Réduire';
-        btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-      });
-      panel.appendChild(btn);
-    });
-  }
-  addPanelControls();
-  const observer = new MutationObserver(addPanelControls);
-  observer.observe(document.body,{childList:true,subtree:true});
-  // Le bouton compact n'est visible que dans les espaces connectés.
-  const visibilityObserver = new MutationObserver(() => {
-    const visible = document.body.classList.contains('dashboard-fixed');
-    compact?.classList.toggle('hidden', !visible);
-  });
-  visibilityObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
-  compact?.classList.toggle('hidden', !document.body.classList.contains('dashboard-fixed'));
+  // Aucun bouton « Réduire » n'est ajouté aux panneaux, y compris à la connexion.
 })();
 </script>
 
@@ -2600,41 +2563,47 @@ body.dashboard-fixed #menuToggle,body.webmaster-dashboard #menuToggle,body.membe
 }
 </style>
 
-</body>
-</html>
-
 <style id="webschool-unified-menu-fine-lines">
-/* Même présentation de la barre et du menu pour tous les profils connectés. */
+/* Menu identique pour tous les profils : texte inchangé, cadres et hauteur affinés. */
 body.dashboard-fixed .app-drawer,
 body.webmaster-dashboard .app-drawer,
 body.member-dashboard .app-drawer{
   width:max-content!important;min-width:min(240px,50vw)!important;max-width:50vw!important;
-  padding:0 10px 10px!important;gap:7px!important;
+  padding:0 10px 9px!important;gap:5px!important;
 }
 body.dashboard-fixed .app-drawer .quicknav,
 body.webmaster-dashboard .app-drawer .quicknav,
 body.member-dashboard .app-drawer .quicknav{
-  display:flex!important;flex-direction:column!important;gap:4px!important;width:100%!important;
+  display:flex!important;flex-direction:column!important;gap:3px!important;width:100%!important;
 }
 body.dashboard-fixed .app-drawer .quicknav button,
 body.webmaster-dashboard .app-drawer .quicknav button,
 body.member-dashboard .app-drawer .quicknav button{
-  width:100%!important;min-height:34px!important;padding:8px 9px!important;
-  border:0.5px solid #e7eee9!important;border-radius:7px!important;
+  width:100%!important;min-height:27px!important;height:auto!important;
+  padding:4px 9px!important;margin:0!important;
+  border:1px solid rgba(40,75,55,.10)!important;border-radius:5px!important;
   background:transparent!important;color:var(--ink)!important;
-  box-shadow:none!important;font-size:12px!important;font-weight:650!important;
-  line-height:1.25!important;text-align:left!important;
+  box-shadow:none!important;font-size:13px!important;font-weight:600!important;
+  line-height:1.2!important;text-align:left!important;
 }
 body.dashboard-fixed .app-drawer .quicknav button.active,
 body.webmaster-dashboard .app-drawer .quicknav button.active,
 body.member-dashboard .app-drawer .quicknav button.active{
   background:#fff8df!important;color:#765900!important;
-  border-color:#eadfb9!important;box-shadow:inset 1.5px 0 #d9b94d!important;
+  border-color:rgba(217,185,77,.30)!important;
+  box-shadow:inset 2px 0 rgba(217,185,77,.65)!important;
 }
 body.dashboard-fixed .app-drawer #drawerLogout,
 body.webmaster-dashboard .app-drawer #drawerLogout,
 body.member-dashboard .app-drawer #drawerLogout{
-  min-height:36px!important;padding:8px 9px!important;
-  border:0.5px solid #e7eee9!important;border-radius:7px!important;
+  width:100%!important;min-height:29px!important;height:auto!important;
+  padding:4px 9px!important;margin-top:4px!important;
+  border:1px solid rgba(40,75,55,.10)!important;border-radius:5px!important;
+  font-size:13px!important;font-weight:600!important;line-height:1.2!important;
+  box-shadow:none!important;
 }
 </style>
+</body>
+</html>
+
+
