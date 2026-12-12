@@ -1004,6 +1004,22 @@ function setupQuickNav(view){
  if(!wm&&["school_founder","school_director"].includes(role)&&!nav.querySelector('[data-page="places"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="places">Places</button>');
  if(!nav.querySelector('[data-page="settings"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="settings">⚙ Paramètres</button>');
  if(!wm&&["parent","teacher","school_founder","school_director","school_staff"].includes(role)&&!nav.querySelector('[data-page="attendance"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="attendance">Présences & sorties</button>');
+ // Nettoyage des doublons et ordre stable du menu latéral.
+ const seenPages=new Set();
+ [...nav.querySelectorAll("button[data-page]")].forEach(button=>{
+  const key=(button.dataset.page||"").trim();
+  if(!key)return;
+  if(seenPages.has(key)){button.remove();return;}
+  seenPages.add(key);
+ });
+ const webmasterOrder=["schools","create","support","students","accounting","platform-opening","jsp","messaging-hub","settings"];
+ const memberOrder=["home","blog","establishments","parent-school","students","attendance","places","branding","my-services","canteen","messaging-hub","jsp","parent-password","contract","platform-opening","platform-messaging","messaging","settings"];
+ const order=wm?webmasterOrder:memberOrder;
+ const rank=key=>{const i=order.indexOf(key);return i<0?999:i};
+ [...nav.querySelectorAll("button[data-page]")].sort((a,b)=>{
+  const ra=rank(a.dataset.page),rb=rank(b.dataset.page);
+  return ra-rb || a.textContent.trim().localeCompare(b.textContent.trim(),"fr",{sensitivity:"base"});
+ }).forEach(button=>nav.appendChild(button));
  const jspPanel=$("parentJspPanel");
  /* Sécuriser la position du panneau : il doit être enfant direct de main, jamais enfermé dans une vue masquée. */
  const mainRoot=document.querySelector("main");
@@ -3624,6 +3640,27 @@ body.webmaster-dashboard .quicknav button:active,body.member-dashboard .quicknav
  body.webmaster-dashboard .settings-shortcut,body.member-dashboard .settings-shortcut{transition:none!important}
 }
 </style>
+
+<style id="webschool-universal-button-feedback">
+button,.btn,[role="button"]{transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
+button.ws-button-pressed,.btn.ws-button-pressed,[role="button"].ws-button-pressed{transform:scale(.975);filter:brightness(.94);box-shadow:0 0 0 3px rgba(20,118,75,.16)!important}
+button:focus-visible,.btn:focus-visible,[role="button"]:focus-visible{outline:3px solid rgba(20,118,75,.42)!important;outline-offset:2px}
+</style>
+<script id="webschool-universal-button-feedback-script">(function(){
+ if(window.__wsButtonFeedbackInstalled)return;window.__wsButtonFeedbackInstalled=true;
+ document.addEventListener("pointerdown",function(e){
+  var b=e.target.closest("button,.btn,[role=button]");if(!b||b.disabled||b.getAttribute("aria-disabled")==="true")return;
+  b.classList.add("ws-button-pressed");
+  clearTimeout(b.__wsPressedTimer);
+  b.__wsPressedTimer=setTimeout(function(){b.classList.remove("ws-button-pressed")},220);
+ },true);
+ document.addEventListener("click",function(e){
+  var b=e.target.closest("button,.btn,[role=button]");if(!b||b.disabled||b.getAttribute("aria-disabled")==="true")return;
+  b.classList.add("ws-button-pressed");
+  clearTimeout(b.__wsPressedTimer);
+  b.__wsPressedTimer=setTimeout(function(){b.classList.remove("ws-button-pressed")},180);
+ },true);
+})();</script>
 </body>
 </html>
 
