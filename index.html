@@ -713,7 +713,7 @@ body.webmaster-dashboard #logoutButton,body.member-dashboard #memberLogout{displ
 .message-new-form h3,.message-list-title{font-size:14px;margin:0 0 9px}
 .message-new-form .field{margin:8px 0}
 .message-new-form input,.message-new-form select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff}
-.message-new-form .primary{margin-top:4px}
+.message-new-form .primary{margin-top:4px}.message-recipient-tools{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}.message-recipient-tools .btn{font-size:10px;padding:5px 8px}.message-new-form select[multiple]{width:100%;min-height:130px;border:1px solid var(--line);border-radius:8px;padding:5px;background:#fff}.message-emoji-tools{display:flex;gap:4px;flex-wrap:wrap;padding:5px 0}.message-emoji-tools button{border:0;background:#f0f5f1;border-radius:8px;padding:5px 8px;font-size:17px}.message-compose{flex-wrap:wrap}.message-compose input{flex-basis:100%}
 .message-list-title{margin-top:16px}
 .message-conversation-row{display:flex;flex-direction:column;gap:3px;width:100%;padding:10px;border:0;border-bottom:1px solid #edf1ee;background:#fff;text-align:left;color:var(--ink);border-radius:8px}
 .message-conversation-row.active,.message-conversation-row:hover{background:#edf6f0}
@@ -865,7 +865,7 @@ body.webmaster-dashboard #logoutButton,body.member-dashboard #memberLogout{displ
    <form id="messageNewForm" class="message-new-form">
     <h3>Nouveau message</h3>
     <div class="field"><label for="messageTargetType">Destinataire</label><select id="messageTargetType"><option value="direction">Direction</option><option value="secretariat">Secrétariat</option><option value="teachers">Enseignants</option><option value="parents">Parents d’élèves</option><option value="all_staff">Services de l’établissement</option><option value="direct">Une personne précise</option></select></div>
-    <div class="field hidden" id="messagePersonField"><label for="messagePerson">Choisir une personne</label><select id="messagePerson"></select></div>
+    <div class="field hidden" id="messagePersonField"><label for="messagePerson">Choisir le ou les destinataires</label><div class="message-recipient-tools"><button type="button" class="btn secondary" id="selectAllRecipients">Tout sélectionner</button><button type="button" class="btn secondary" id="clearAllRecipients">Tout désélectionner</button></div><select id="messagePerson" multiple size="6" aria-label="Sélection multiple des destinataires"></select><small class="sub" id="messageRecipientHint">Vous pouvez sélectionner plusieurs personnes.</small></div>
     <div class="field"><label for="messageSubject">Objet</label><input id="messageSubject" maxlength="120" placeholder="Objet de votre demande" required></div>
     <button class="btn primary" type="submit" id="startSchoolConversation">Démarrer</button><p id="messageStartStatus" class="sub" role="status"></p>
    </form>
@@ -2026,14 +2026,39 @@ function startSchoolBlog(){
  blogLiveChannel=client.channel("school-blog-"+schoolId).on("postgres_changes",{event:"*",schema:"public",table:"blog_posts",filter:"school_id=eq."+schoolId},()=>loadSchoolBlog(schoolId)).on("postgres_changes",{event:"*",schema:"public",table:"blog_comments"},loadSchoolBlog).on("postgres_changes",{event:"*",schema:"public",table:"blog_likes"},loadSchoolBlog).subscribe();
 }
 function messagingSchoolId(){return currentProfile?.school_id||currentSchoolData?.id||null}
+let schoolMessageContacts=[];
+function messageContactLabel(p){
+ const name=p.display_name||"Membre";
+ const role=p.role==="teacher"?"Enseignant":p.role==="parent"?"Parent":p.role==="school_founder"?"Fondateur":p.role==="school_director"?"Directeur":"Personnel";
+ const extra=p.role==="teacher"?(p.class_levels||[]).join(", "):p.service_title||"";
+ return name+" — "+role+(extra?" · "+extra:"");
+}
+function populateMessageRecipients(kind){
+ const field=$("messagePersonField"),select=$("messagePerson"),hint=$("messageRecipientHint");
+ const self=currentUser.id;
+ let candidates=schoolMessageContacts.filter(p=>p.user_id!==self);
+ if(kind==="direction")candidates=candidates.filter(p=>["school_founder","school_director"].includes(p.role));
+ else if(kind==="secretariat")candidates=candidates.filter(p=>p.role==="school_staff"&&/secr[ée]tariat|secr[ée]taire/i.test(p.service_title||""));
+ else if(kind==="teachers")candidates=candidates.filter(p=>p.role==="teacher");
+ else if(kind==="parents")candidates=candidates.filter(p=>p.role==="parent");
+ else if(kind==="all_staff")candidates=candidates.filter(p=>["school_staff"].includes(p.role)&&!/secr[ée]tariat|secr[ée]taire/i.test(p.service_title||""));
+ else if(kind==="direct")candidates=schoolMessageContacts.filter(p=>p.user_id!==self);
+ candidates.sort((a,b)=>messageContactLabel(a).localeCompare(messageContactLabel(b),"fr"));
+ select.innerHTML=candidates.map(p=>'<option value="'+p.user_id+'">'+escapeHtml(messageContactLabel(p))+'</option>').join("")||'<option disabled value="">Aucun destinataire disponible</option>';
+ field.classList.toggle("hidden",!["direction","secretariat","teachers","parents","all_staff","direct"].includes(kind));
+ hint.textContent=candidates.length?candidates.length+" personne(s) disponibles. Vous pouvez en sélectionner plusieurs.":"Aucun membre correspondant n’est encore enregistré.";
+ $("selectAllRecipients").disabled=!candidates.length;$("clearAllRecipients").disabled=!candidates.length;
+}
 async function loadSchoolMessaging(){
  const schoolId=messagingSchoolId();if(!schoolId){$("schoolConversationList").innerHTML='<div class="empty">Ouvrez d’abord l’espace d’un établissement pour accéder à sa messagerie.</div>';return}
  $("schoolConversationList").innerHTML='<div class="empty">Chargement…</div>';
- const {data:people,error:peopleError}=await client.rpc("school_member_directory",{p_school_id:schoolId});
+ const {data:people,error:peopleError}=await client.rpc("school_message_directory",{p_school_id:schoolId});
  if(peopleError){$("schoolConversationList").textContent="Contacts indisponibles : "+peopleError.message;return}
- const contacts=people||[];
- $("messagePerson").innerHTML=contacts.filter(p=>p.user_id!==currentUser.id).map(p=>'<option value="'+p.user_id+'">'+escapeHtml(blogPersonName(p))+' — '+escapeHtml(roleName(p.role))+'</option>').join("")||'<option value="">Aucun autre membre</option>';
- $("messageTargetType").onchange=()=>{$("messagePersonField").classList.toggle("hidden",$("messageTargetType").value!=="direct")};
+ schoolMessageContacts=people||[];
+ $("messageTargetType").onchange=()=>populateMessageRecipients($("messageTargetType").value);
+ $("selectAllRecipients").onclick=()=>[...$("messagePerson").options].forEach(o=>{if(!o.disabled)o.selected=true});
+ $("clearAllRecipients").onclick=()=>[...$("messagePerson").options].forEach(o=>o.selected=false);
+ populateMessageRecipients($("messageTargetType").value);
  const {data:members,error:memberError}=await client.from("school_conversation_members").select("conversation_id,last_read_at").eq("user_id",currentUser.id).eq("school_id",schoolId);
  if(memberError){$("schoolConversationList").textContent="Conversations indisponibles : "+memberError.message;return}
  const ids=(members||[]).map(x=>x.conversation_id);
@@ -2067,9 +2092,10 @@ async function openSchoolConversation(conversationId,subject){
   }
   html+='<small>'+new Date(m.created_at).toLocaleString("fr-FR")+'</small></div>';
  }
- html+='</div><form id="schoolMessageForm" class="message-compose"><input name="message" maxlength="5000" placeholder="'+(pendingSharedPostId?"Ajouter un message avec la photo…":"Écrire un message…")+'"><button class="btn primary" type="submit">'+(pendingSharedPostId?"Envoyer la photo":"Envoyer")+'</button></form>';
+ html+='</div><div class="message-emoji-tools" aria-label="Émojis rapides">'+["😀","😂","😊","😍","🙏","👏","👍","❤️","🎉","😢","🤔","📚"].map(e=>'<button type="button" data-message-emoji="'+e+'" aria-label="Ajouter '+e+'">'+e+'</button>').join("")+'</div><form id="schoolMessageForm" class="message-compose"><input name="message" maxlength="5000" placeholder="'+(pendingSharedPostId?"Ajouter un message avec la photo…":"Écrire un message…")+'"><button class="btn primary" type="submit">'+(pendingSharedPostId?"Envoyer la photo":"Envoyer")+'</button></form>';
  $("schoolMessageThread").innerHTML=html;
  const body=$("schoolMessageThreadBody");body.scrollTop=body.scrollHeight;
+ $("schoolMessageThread").querySelectorAll("[data-message-emoji]").forEach(btn=>btn.addEventListener("click",()=>{const input=$("schoolMessageForm")?.elements.message;if(!input)return;const a=input.selectionStart??input.value.length,b=input.selectionEnd??input.value.length,emoji=btn.dataset.messageEmoji;input.value=input.value.slice(0,a)+emoji+input.value.slice(b);input.focus();input.setSelectionRange(a+emoji.length,a+emoji.length)}));
  $("schoolMessageForm").addEventListener("submit",async e=>{
   e.preventDefault();const input=e.currentTarget.elements.message,bodyText=input.value.trim(),shared=pendingSharedPostId;
   if(!bodyText&&!shared)return;
@@ -2083,21 +2109,17 @@ async function openSchoolConversation(conversationId,subject){
 $("messageNewForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const schoolId=messagingSchoolId(),status=$("messageStartStatus"),kind=$("messageTargetType").value,subject=$("messageSubject").value.trim();
  if(!schoolId){status.textContent="Aucun établissement sélectionné.";return}
- let recipients=[];
- const {data:peopleData}=await client.rpc("school_member_directory",{p_school_id:schoolId});const people=peopleData||[];
- const roleMap={direction:["school_founder","school_director"],secretariat:["school_staff"],teachers:["teacher"],parents:["parent"],all_staff:["school_founder","school_director","school_staff","teacher"]};
- if(kind==="direct"){const id=$("messagePerson").value;if(id)recipients=[id]}
- else recipients=people.filter(p=>roleMap[kind]?.includes(p.role)&&p.user_id!==currentUser.id).map(p=>p.user_id);
- recipients=[...new Set(recipients.filter(id=>id!==currentUser.id))];
- if(!recipients.length){status.textContent="Aucun destinataire actif trouvé pour ce service dans cet établissement.";return}
+ let recipients=[...$("messagePerson").selectedOptions].filter(o=>!o.disabled).map(o=>o.value);
+ recipients=[...new Set(recipients.filter(id=>id&&id!==currentUser.id))];
+ if(!recipients.length){status.textContent="Sélectionnez au moins un destinataire.";return}
  const button=$("startSchoolConversation");button.disabled=true;status.textContent="Création de la conversation…";
  try{
-  const {data:conversation,error}=await client.from("school_conversations").insert({school_id:schoolId,subject:subject||"Nouvelle conversation",conversation_type:kind==="direct"?"direct":"service",service_key:kind==="direct"?null:kind,created_by:currentUser.id}).select("id,subject").single();
+  const {data:conversation,error}=await client.from("school_conversations").insert({school_id:schoolId,subject:subject||"Nouvelle conversation",conversation_type:recipients.length>1?"service":"direct",service_key:kind==="direct"?null:kind,created_by:currentUser.id}).select("id,subject").single();
   if(error)throw error;
   const participants=[currentUser.id,...recipients].map(user_id=>({conversation_id:conversation.id,school_id:schoolId,user_id}));
   const {error:memberError}=await client.from("school_conversation_members").insert(participants);
   if(memberError)throw memberError;
-  $("messageSubject").value="";status.textContent="Conversation créée.";
+  $("messageSubject").value="";status.textContent=recipients.length+" destinataire(s) ajouté(s). Conversation créée.";
   activeSchoolConversationId=conversation.id;await loadSchoolMessaging();await openSchoolConversation(conversation.id,conversation.subject);
  }catch(err){status.textContent="Impossible de créer la conversation : "+err.message}
  finally{button.disabled=false}
