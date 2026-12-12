@@ -1926,18 +1926,24 @@ body.ws-season-active .field input,body.ws-season-active .field select{backgroun
 #ws-fx-canvas{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483000;pointer-events:none;display:block}
 #ws-snow-ground{position:fixed;z-index:34;left:0;right:0;bottom:0;height:18px;pointer-events:none;background:linear-gradient(to top,rgba(255,255,255,.82),rgba(255,255,255,0));filter:drop-shadow(0 -2px 5px rgba(100,155,190,.18))}
 #ws-festive-garland{position:fixed;z-index:39;top:0;left:0;right:0;height:17px;pointer-events:none;background:radial-gradient(ellipse at 8px 8px,#ffdc72 0 3px,transparent 4px),radial-gradient(ellipse at 28px 8px,#ff6b6b 0 3px,transparent 4px),radial-gradient(ellipse at 48px 8px,#75d6a2 0 3px,transparent 4px);background-size:60px 17px;filter:drop-shadow(0 1px 3px #80602a66)}
-#ws-festive-tree{position:relative;z-index:1;font-size:64px;line-height:1;filter:drop-shadow(0 4px 8px #173d2833);pointer-events:none;opacity:.98}
-#ws-festive-stage{position:fixed;left:0;right:0;bottom:0;height:112px;z-index:29;display:flex;align-items:flex-end;justify-content:center;gap:10px;padding:0 16px 8px;pointer-events:none;overflow:hidden;background:linear-gradient(to top,rgba(255,255,255,.78),rgba(255,255,255,0) 78%)}
-#ws-festive-stage .ws-santa{font-size:42px;align-self:flex-end;animation:ws-santa-walk 4s ease-in-out infinite}
-#ws-festive-stage .ws-gifts{font-size:22px;max-width:180px;line-height:1.2;animation:ws-gifts-drop 2.8s steps(1,end) infinite}
-#ws-festive-stage .ws-scene{font-size:38px;white-space:nowrap;animation:ws-scene-float 3s ease-in-out infinite}
-#ws-festive-stage .ws-scene-caption{font-size:11px;font-weight:800;color:#6b5360;align-self:center}
-@keyframes ws-santa-walk{0%,100%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
-@keyframes ws-gifts-drop{0%,100%{opacity:1;transform:translateY(0)}50%{opacity:.45;transform:translateY(-5px)}}
-@keyframes ws-scene-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-body.dashboard-fixed main{padding-bottom:120px!important}
-body.dashboard-fixed main>section>.panel[data-nav-page]{padding-bottom:120px!important}
-@media(max-width:600px){#ws-festive-stage{height:92px;gap:5px;padding-bottom:5px}#ws-festive-tree{font-size:52px}#ws-festive-stage .ws-santa{font-size:32px}#ws-festive-stage .ws-gifts{font-size:17px;max-width:130px}#ws-festive-stage .ws-scene{font-size:29px}body.dashboard-fixed main{padding-bottom:100px!important}}
+#ws-festive-stage{position:fixed;left:0;right:0;bottom:0;height:138px;z-index:29;display:block;pointer-events:none;overflow:hidden;background:linear-gradient(to top,rgba(255,255,255,.9),rgba(255,255,255,.28) 34%,rgba(255,255,255,0) 82%)}
+#ws-festive-tree{position:absolute;right:18px;bottom:22px;z-index:2;font-size:80px;line-height:1;filter:drop-shadow(0 4px 8px #173d2833);pointer-events:none;opacity:.98}
+#ws-festive-stage .ws-sleigh{position:absolute;left:34%;bottom:13px;font-size:40px;line-height:1;z-index:2;animation:ws-sleigh-bob 2.8s ease-in-out infinite}
+#ws-festive-stage .ws-santa{position:absolute;left:39%;bottom:17px;z-index:4;font-size:40px;line-height:1;transform-origin:bottom center;animation:ws-santa-delivery 7s ease-in-out infinite}
+#ws-festive-stage .ws-carry{position:absolute;right:-13px;top:1px;font-size:17px;opacity:0;animation:ws-carry-gift 7s ease-in-out infinite}
+#ws-festive-stage .ws-gifts{position:absolute;right:29px;bottom:10px;z-index:3;font-size:19px;line-height:1.05;max-width:100px;text-align:center;filter:drop-shadow(0 2px 2px #72522a35)}
+#ws-festive-stage .ws-earth{position:absolute;right:13px;bottom:7px;width:91px;height:15px;border-radius:50%;background:linear-gradient(#9a6845,#69452f);z-index:1;box-shadow:0 2px 3px #4e392b44}
+#ws-festive-stage .ws-copyright{position:absolute;right:108px;bottom:5px;z-index:5;color:#65736b;font:700 9px/1.2 system-ui,sans-serif;white-space:nowrap;text-shadow:0 1px 2px #fff,0 0 4px #fff}
+#ws-festive-stage .ws-scene{position:absolute;left:50%;bottom:18px;font-size:38px;white-space:nowrap;animation:ws-scene-float 3s ease-in-out infinite}
+#ws-festive-stage .ws-scene-caption{position:absolute;left:50%;bottom:7px;font-size:11px;font-weight:800;color:#6b5360;white-space:nowrap}
+@keyframes ws-santa-delivery{0%,8%{transform:translateX(0) scaleX(1)}42%,54%{transform:translateX(38vw) scaleX(1)}60%{transform:translateX(38vw) scaleX(1)}90%,100%{transform:translateX(0) scaleX(1)}}
+@keyframes ws-carry-gift{0%,10%{opacity:0;transform:translateY(5px)}18%,48%{opacity:1;transform:translateY(0)}56%,100%{opacity:0;transform:translateY(7px)}}
+@keyframes ws-sleigh-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes ws-scene-float{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-9px)}}
+body.dashboard-fixed main{padding-bottom:148px!important}
+body.dashboard-fixed main>section>.panel[data-nav-page]{padding-bottom:148px!important}
+body:not(.dashboard-fixed) .foot{position:fixed;left:0;right:0;bottom:2px;z-index:36;padding:4px 8px;text-align:center;pointer-events:none}
+@media(max-width:600px){#ws-festive-stage{height:112px}#ws-festive-tree{font-size:64px;right:8px;bottom:20px}#ws-festive-stage .ws-sleigh{font-size:32px;left:25%;bottom:11px}#ws-festive-stage .ws-santa{font-size:32px;left:31%;bottom:15px}#ws-festive-stage .ws-carry{font-size:14px;right:-10px}#ws-festive-stage .ws-gifts{font-size:14px;right:15px;max-width:76px}#ws-festive-stage .ws-earth{right:5px;width:75px}#ws-festive-stage .ws-copyright{right:83px;bottom:4px;font-size:7px}#ws-festive-stage .ws-scene{font-size:29px}body.dashboard-fixed main{padding-bottom:122px!important}body.dashboard-fixed main>section>.panel[data-nav-page]{padding-bottom:122px!important}}
 @media(prefers-reduced-motion:reduce){#ws-festive-stage *{animation:none!important}}
 .ws-newyear-banner{position:fixed;z-index:88;left:50%;top:16%;transform:translateX(-50%);max-width:90vw;padding:16px 24px;border-radius:18px;background:linear-gradient(120deg,#fff8df,#fff);border:1px solid #e9ce75;box-shadow:0 12px 45px #4b351c30;text-align:center;color:#765500;font:900 clamp(20px,4vw,32px) system-ui;animation:ws-banner 1s ease both;pointer-events:none}
 @keyframes ws-banner{from{opacity:0;translate:0 -18px}to{opacity:1;translate:0 0}}
@@ -1962,10 +1968,14 @@ let giftTimer=null;
 function renderFestiveStage(){
   stage.replaceChildren();if(giftTimer){clearInterval(giftTimer);giftTimer=null}
   if(mode==="christmas"){
+    const sleigh=document.createElement("div");sleigh.className="ws-sleigh";sleigh.textContent="🛷";sleigh.setAttribute("aria-hidden","true");
     const santa=document.createElement("div");santa.className="ws-santa";santa.textContent="🎅";
+    const carry=document.createElement("span");carry.className="ws-carry";carry.textContent="🎁";santa.appendChild(carry);
+    const earth=document.createElement("div");earth.className="ws-earth";
     const gifts=document.createElement("div");gifts.className="ws-gifts";
+    const copyright=document.createElement("div");copyright.className="ws-copyright";copyright.textContent="© École en ligne 241 · Gabon";
     const putGifts=()=>{const n=5+Math.floor(Math.random()*6);gifts.textContent=Array.from({length:n},(_,i)=>["🎁","🧸","🎀","🎁"][i%4]).join(" ");};
-    putGifts();giftTimer=setInterval(putGifts,5200);stage.append(santa,tree,gifts);
+    putGifts();giftTimer=setInterval(putGifts,7000);stage.append(sleigh,santa,tree,earth,gifts,copyright);
   }else if(mode==="valentine"){
     const scene=document.createElement("div");scene.className="ws-scene";scene.textContent="🧎‍♂️💐  👩";
     const caption=document.createElement("div");caption.className="ws-scene-caption";caption.textContent="Un geste d’amour";
