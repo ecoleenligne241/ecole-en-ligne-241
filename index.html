@@ -4429,6 +4429,32 @@ document.addEventListener("click",e=>{if(e.target.closest('#memberNav [data-page
 
 
 
+<style id="webschool-navbar-search-overlay-priority">
+/* La recherche ouverte doit passer au-dessus de la navbar et de son trait tricolore animé. */
+body.dashboard-fixed .top #globalSearchPanel,
+body.webmaster-dashboard .top #globalSearchPanel,
+body.member-dashboard .top #globalSearchPanel{
+  position:absolute!important;
+  z-index:100012!important;
+  isolation:isolate!important;
+}
+body.dashboard-fixed .top #globalSearchInput,
+body.webmaster-dashboard .top #globalSearchInput,
+body.member-dashboard .top #globalSearchInput{
+  position:relative!important;
+  z-index:100013!important;
+  background:#fff!important;
+  color:#18332a!important;
+  -webkit-text-fill-color:#18332a!important;
+  opacity:1!important;
+}
+body.dashboard-fixed .top #globalSearchResults,
+body.webmaster-dashboard .top #globalSearchResults,
+body.member-dashboard .top #globalSearchResults{
+  z-index:100014!important;
+}
+</style>
+
 <!-- Web School 241: finition de la barre, pleine hauteur et copyright unique -->
 <style id="webschool-full-height-navbar-glow-footer-fix">
 /* Barre compacte et fixe : trait lumineux fin immédiatement sous la navigation. */
