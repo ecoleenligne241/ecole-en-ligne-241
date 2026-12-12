@@ -791,7 +791,7 @@ function setupQuickNav(view){
  /* Sécuriser la position du panneau : il doit être enfant direct de main, jamais enfermé dans une vue masquée. */
  const mainRoot=document.querySelector("main");
  if(jspPanel&&mainRoot&&jspPanel.parentElement!==mainRoot)mainRoot.insertBefore(jspPanel,$("studentWorkspace")||null);
- const items=wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("accountSettingsPanel")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("accountSettingsPanel")];
+ const items=wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("accountSettingsPanel")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("accountSettingsPanel"),$("schoolContractPanel")];
  const set=page=>{
   if(role==="parent"&&!currentProfile?.school_id&&(page==="home"||page==="blog"))page="establishments";
   nav.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
