@@ -792,6 +792,7 @@ function setupQuickNav(view){
  if(jspPanel&&mainRoot&&jspPanel.parentElement!==mainRoot)mainRoot.insertBefore(jspPanel,$("studentWorkspace")||null);
  const items=wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("accountSettingsPanel")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("accountSettingsPanel")];
  const set=page=>{
+  if(role==="parent"&&!currentProfile?.school_id&&(page==="home"||page==="blog"))page="establishments";
   nav.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
   items.forEach(n=>{if(!n)return;let p=n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");n.classList.toggle("hidden",p!==page)});
   document.body.classList.toggle("account-settings-open",page==="settings");
