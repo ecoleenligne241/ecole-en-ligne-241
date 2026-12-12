@@ -1068,7 +1068,7 @@ function setupQuickNav(view){
  const set=page=>{
   if(role==="parent"&&!currentProfile?.school_id&&!currentSchoolData?.id&&(page==="home"||page==="blog"))page="establishments";
   nav.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  items.forEach(n=>{if(!n)return;let p=n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");const active=p===page&&!(n.id==="classroomPlacesPanel"&&!["school_founder","school_director"].includes(role));n.classList.toggle("hidden",!active);n.classList.toggle("ws-page-hidden",!active);if(!active)n.style.setProperty("display","none","important");else n.style.removeProperty("display")});
+  items.forEach(n=>{if(!n)return;let p=n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");const active=(p===page||(n.id==="canteenWorkspace"&&page==="canteen"&&role==="parent"))&&!(n.id==="classroomPlacesPanel"&&!["school_founder","school_director"].includes(role));n.classList.toggle("hidden",!active);n.classList.toggle("ws-page-hidden",!active);if(!active)n.style.setProperty("display","none","important");else n.style.removeProperty("display")});
   document.body.classList.toggle("account-settings-open",page==="settings");
   /* Le panneau JSP est un panneau partagé placé directement dans main : le gérer explicitement évite qu'un parent de navigation le laisse masqué. */
   if(jspPanel){if(page==="jsp"){jspPanel.classList.remove("hidden");jspPanel.style.setProperty("display","block","important");jspPanel.style.setProperty("visibility","visible","important");jspPanel.style.setProperty("opacity","1","important");}else{jspPanel.classList.add("hidden");jspPanel.style.removeProperty("display");jspPanel.style.removeProperty("visibility");jspPanel.style.removeProperty("opacity");}}
