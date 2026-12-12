@@ -3761,7 +3761,54 @@ body.dashboard-fixed .app-drawer .quicknav{overflow:visible!important}
  html:has(body.dashboard-fixed),html:has(body.parent-scroll-mode){scroll-behavior:auto!important}
 }
 </style>
-<style id="webschool-webmaster-live-presence">.ws-presence-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ws-presence-metrics .metric>span{display:flex;align-items:center;gap:8px}.ws-presence-dot{display:inline-block;width:10px;height:10px;min-width:10px;border-radius:50%;vertical-align:middle}.ws-presence-dot.online{background:#16a34a;box-shadow:0 0 0 3px #16a34a20}.ws-presence-dot.offline{background:#dc2626;box-shadow:0 0 0 3px #dc262620}@media(max-width:420px){.ws-presence-metrics{grid-template-columns:1fr}}</style></body>
+<style id="webschool-webmaster-live-presence">.ws-presence-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ws-presence-metrics .metric>span{display:flex;align-items:center;gap:8px}.ws-presence-dot{display:inline-block;width:10px;height:10px;min-width:10px;border-radius:50%;vertical-align:middle}.ws-presence-dot.online{background:#16a34a;box-shadow:0 0 0 3px #16a34a20}.ws-presence-dot.offline{background:#dc2626;box-shadow:0 0 0 3px #dc262620}@media(max-width:420px){.ws-presence-metrics{grid-template-columns:1fr}}</style>
+<style id="webschool-complete-content-scroll">
+/* Correctif global : aucun conteneur de contenu ne doit enfermer ou tronquer
+   les informations. Le document devient l'espace de défilement de référence. */
+html:has(body.dashboard-fixed),html:has(body.parent-scroll-mode){
+  overflow-x:hidden!important;overflow-y:auto!important;
+  height:auto!important;min-height:100%!important;max-height:none!important;
+}
+body.dashboard-fixed,body.parent-scroll-mode{
+  overflow-x:hidden!important;overflow-y:auto!important;
+  height:auto!important;min-height:100vh!important;max-height:none!important;
+}
+body.dashboard-fixed main,body.parent-scroll-mode main,
+body.dashboard-fixed #webmasterView,body.dashboard-fixed #memberView,
+body.dashboard-fixed #notificationPage,body.dashboard-fixed #parentPublicView,
+body.parent-scroll-mode main>*{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow-x:visible!important;overflow-y:visible!important;
+}
+body.dashboard-fixed main *,
+body.parent-scroll-mode main *{
+  max-height:none!important;
+  overflow-y:visible!important;
+  overscroll-behavior-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+body.dashboard-fixed main .panel,
+body.dashboard-fixed main [data-nav-page],
+body.dashboard-fixed main .message-layout,
+body.dashboard-fixed main .message-sidebar,
+body.dashboard-fixed main .message-thread,
+body.dashboard-fixed main .message-thread-body,
+body.parent-scroll-mode main .panel{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;flex-shrink:0!important;
+}
+body.dashboard-fixed main .message-thread-body{
+  flex:0 0 auto!important;min-height:0!important;
+}
+body.dashboard-fixed main .message-layout{align-items:stretch!important}
+body.dashboard-fixed main,body.dashboard-fixed main *,
+body.parent-scroll-mode main,body.parent-scroll-mode main *{scroll-margin-top:76px}
+@media(prefers-reduced-motion:reduce){
+  html:has(body.dashboard-fixed),html:has(body.parent-scroll-mode){scroll-behavior:auto!important}
+}
+</style>
+
+</body>
 </html>
 
 
