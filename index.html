@@ -883,7 +883,7 @@ body.webmaster-dashboard #logoutButton,body.member-dashboard #memberLogout{displ
  <h2>Mes établissements</h2><p class="sub">Les établissements associés à vos enfants apparaissent ici. Sélectionnez-en un pour ouvrir l’espace famille avec son identité visuelle.</p>
  <div id="parentEstablishmentsList"><div class="empty">Chargement des établissements…</div></div>
 </div>
-<div class="panel hidden" data-nav-page="parent-school" id="parentSchoolPanel"><div id="parentSchoolContent"></div></div><div class="panel" data-nav-page="home" id="schoolHomePanel"><div id="schoolHomeContent"><div class="empty">Chargement des informations de l’établissement…</div></div><div class="rolebox"><h3>Besoin d'un dépannage ?</h3><p>En cas de mot de passe oublié ou de difficulté lors de la création d'un compte enseignant, demande une intervention. Le dépannage est inclus dans l’abonnement mensuel de 25 000 FCFA. Le pourboire est facultatif, jusqu’à 2 000 FCFA.</p><button class="btn secondary" id="memberSupportButton" type="button" style="margin-top:12px">Mot de passe oublié / demander un dépannage</button><div id="memberSupportFormWrap" class="hidden" style="margin-top:14px"><form id="memberSupportForm"><div class="field"><label for="memberSupportPhone">Téléphone</label><input id="memberSupportPhone" placeholder="+241 …"></div><div class="field"><label for="memberSupportDescription">Précisions</label><input id="memberSupportDescription" placeholder="Mot de passe oublié, aide à la création d'un enseignant…"></div><div class="field"><label for="memberSupportTip">Pourboire facultatif (FCFA, maximum 2 000)</label><input id="memberSupportTip" type="number" min="0" max="2000" step="500" value="0"></div><div id="memberSupportMessage" class="sub" role="status"></div><button class="btn primary" type="submit">Envoyer la demande</button></form></div><div id="memberNotifications" class="sub" style="margin-top:12px"></div></div></div>
+<div class="panel hidden" data-nav-page="parent-school" id="parentSchoolPanel"><div id="parentSchoolContent"></div></div><div class="panel" data-nav-page="home" id="schoolHomePanel"><div id="schoolHomeContent"><div class="empty">Chargement des informations de l’établissement…</div></div></div>
 <div class="panel hidden" data-nav-page="students" id="classroomPlacesPanel">
  <div class="dashhead"><div><div class="eyebrow">Capacité des salles</div><h2>Places et mobilier</h2><p class="sub">Configure les places physiques de chaque classe. Une table-banc compte exactement deux places.</p></div><button class="btn secondary" id="refreshClassroomPlaces" type="button">Actualiser</button></div>
  <div class="rolebox" id="classroomCreateBox"><h3>Créer une salle de classe</h3><form id="classroomCreateForm">
@@ -1016,6 +1016,15 @@ body.webmaster-dashboard #logoutButton,body.member-dashboard #memberLogout{displ
 <label class="account-confirm"><input id="settingsPasswordConfirm" type="checkbox" required><span>Je confirme vouloir remplacer mon mot de passe. L’ancien mot de passe ne fonctionnera plus après validation.</span></label>
 <p id="settingsPasswordMessage" class="sub" role="status"></p><button class="btn primary" type="submit">Mettre à jour mon mot de passe</button>
 </form>
+<div class="account-settings-card" data-settings-section="settings-password-recovery">
+ <h3>Récupération du mot de passe</h3><p class="sub">Si tu ne peux plus utiliser ton mot de passe, tu peux demander au Webmaster un mot de passe temporaire.</p>
+ <button class="login-forgot-link" id="settingsForgotPasswordBtn" type="button">Mot de passe oublié ?</button>
+ <div id="settingsForgotPasswordPanel" class="hidden" style="margin-top:12px"><form id="settingsForgotPasswordForm">
+  <div class="field"><label for="settingsForgotName">Nom complet</label><input id="settingsForgotName" required maxlength="160"></div>
+  <div class="field"><label for="settingsForgotPhone">Téléphone personnel</label><input id="settingsForgotPhone" type="tel" inputmode="tel" placeholder="+241 …" required></div>
+  <p id="settingsForgotPasswordMessage" class="sub" role="status"></p><button class="btn primary" id="settingsForgotPasswordSubmit" type="submit">Envoyer la demande</button>
+ </form></div>
+</div>
 </div></section>
 
 <div id="blogPhotoLightbox" class="blog-photo-lightbox hidden" role="dialog" aria-modal="true" aria-label="Photo et échanges du blog">
@@ -1833,17 +1842,24 @@ function captureGps(targetStatus,onDone){
 $("captureSchoolGps").addEventListener("click",()=>captureGps($("schoolGpsStatus"),point=>{capturedSchoolGps=point;$("schoolLatitude").value=point.latitude;$("schoolLongitude").value=point.longitude}));
 $("schoolForm").addEventListener("reset",()=>{capturedSchoolGps=null;$("schoolGpsStatus").textContent="Autorise la localisation sur ton téléphone lorsque le navigateur le demande.";});
 $("forgotPasswordBtn").addEventListener("click",()=>{$("forgotSupportPanel").classList.toggle("hidden");if(!$("forgotSupportPanel").classList.contains("hidden"))$("forgotName").focus()});
-async function submitSupportRequest({schoolId,name,email,phone,description,tipCfa=0,messageNode,button}){
- messageNode.textContent="Envoi de la demande…";if(button)button.disabled=true;if(!Number.isFinite(Number(tipCfa))||Number(tipCfa)<0||Number(tipCfa)>2000){messageNode.textContent="Le pourboire est facultatif et ne peut pas dépasser 2 000 FCFA.";if(button)button.disabled=false;return false;}
- try{const {data,error:fnError}=await client.functions.invoke("create-school-head-invite",{body:{action:"support-request",school_id:schoolId,requester_name:name,requester_email:email,requester_phone:phone,description,tip_cfa:Number(tipCfa)||0}});
- if(fnError||data?.error)throw new Error(data?.error||fnError.message);
- messageNode.textContent="Demande envoyée au Webmaster pour "+data.school_name+". Le dépannage est inclus dans l’abonnement ; le pourboire éventuel reste facultatif.";
- if(button)button.textContent="Demande envoyée";return true;
- }catch(err){messageNode.textContent="Impossible d'envoyer la demande : "+err.message;if(button)button.disabled=false;return false}
-}
 $("forgotSupportForm").addEventListener("submit",async e=>{e.preventDefault();const messageNode=$("forgotSupportMessage"),button=$("sendForgotSupport");messageNode.textContent="Envoi de la demande…";button.disabled=true;try{const {data,error:fnError}=await client.functions.invoke("password-reset-requests",{body:{action:"request",school_id:$("forgotSchool").value,name:$("forgotName").value.trim(),phone:$("forgotPhone").value.trim()}});if(fnError||data?.error)throw new Error(data?.error||fnError.message);messageNode.textContent=data.message||"Demande envoyée au Webmaster.";button.textContent="Demande envoyée";}catch(err){messageNode.textContent="Impossible d'envoyer la demande : "+err.message;button.disabled=false;}});
-$("memberSupportButton").addEventListener("click",()=>{$("memberSupportFormWrap").classList.toggle("hidden")});
-$("memberSupportForm").addEventListener("submit",async e=>{e.preventDefault();await submitSupportRequest({schoolId:currentProfile.school_id,name:currentProfile.display_name||currentUser.email,email:currentUser.email,phone:$("memberSupportPhone").value.trim(),description:$("memberSupportDescription").value.trim()||"Mot de passe oublié / demande de dépannage",tipCfa:Number($("memberSupportTip")?.value||0),messageNode:$("memberSupportMessage"),button:e.submitter})});
+$("settingsForgotPasswordBtn")?.addEventListener("click",()=>{
+ const panel=$("settingsForgotPasswordPanel");panel?.classList.toggle("hidden");
+ if(panel&&!panel.classList.contains("hidden")){
+  $("settingsForgotName").value=currentProfile?.display_name||[currentProfile?.first_name,currentProfile?.last_name].filter(Boolean).join(" ");
+  $("settingsForgotPhone").value=currentProfile?.phone||"";$("settingsForgotPhone").focus();
+ }
+});
+$("settingsForgotPasswordForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const button=$("settingsForgotPasswordSubmit"),message=$("settingsForgotPasswordMessage");
+ button.disabled=true;message.textContent="Envoi de la demande…";
+ try{
+  if(!currentProfile?.school_id)throw new Error("Aucun établissement n’est associé à ce compte. Contacte le Webmaster.");
+  const {data,error:fnError}=await client.functions.invoke("password-reset-requests",{body:{action:"request",school_id:currentProfile.school_id,name:$("settingsForgotName").value.trim(),phone:$("settingsForgotPhone").value.trim()}});
+  if(fnError||data?.error)throw new Error(data?.error||fnError.message);
+  message.textContent=data.message||"Demande envoyée au Webmaster.";button.textContent="Demande envoyée";
+ }catch(err){message.textContent="Impossible d’envoyer la demande : "+(err.message||String(err));button.disabled=false;}
+});
 async function loadMyNotifications(){await refreshNotificationBell();return;
  if(!currentUser)return;const box=$("memberNotifications");const {data,error:err}=await client.from("notifications").select("id,title,message,created_at,read_at").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(8);
  if(err){box.textContent="";return}box.innerHTML=(data||[]).map(n=>'<div class="note"><b>'+escapeHtml(n.title)+'</b><br>'+escapeHtml(n.message)+'<br><small>'+new Date(n.created_at).toLocaleString("fr-FR")+'</small></div>').join("")||"Aucune notification pour le moment.";
