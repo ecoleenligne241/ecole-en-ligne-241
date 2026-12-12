@@ -1119,6 +1119,54 @@ function setupQuickNav(view){
   const labelB=b.textContent.replace(/^\\s*[⚙️🔧🛠️📚🏫👥📨📊🧾]+\\s*/u,"").trim();
   return labelA.localeCompare(labelB,"fr",{sensitivity:"base",ignorePunctuation:true});
  }).forEach(button=>nav.appendChild(button));
+ // Regroupement compact des pages : les boutons d’origine restent intacts et conservent leurs actions.
+ const pageButtons=[...nav.querySelectorAll("button[data-page]")];
+ nav.querySelectorAll(".quicknav-group").forEach(group=>group.remove());
+ const webmasterGroups=[
+  ["Établissements",["schools","create"]],
+  ["Suivi",["students","accounting"]],
+  ["Assistance",["support"]],
+  ["Plateforme",["platform-opening","jsp","messaging-hub"]],
+  ["Paramètres",["settings"]]
+ ];
+ const memberGroups=[
+  ["Accueil",["home"]],
+  ["Administration",["admin","students","establishments","parent-school","contract","services"]],
+  ["Pédagogie",["lessons","homework","grades","evaluations","games","timetable","bulletins","student-grades"]],
+  ["Vie scolaire",["attendance","canteen","places"]],
+  ["Finances",["accounting-school"]],
+  ["Communication",["blog","messaging-hub","jsp","parent-password"]],
+  ["Paramètres",["settings"]]
+ ];
+ const groups=wm?webmasterGroups:memberGroups,used=new Set();
+ groups.forEach(([label,pages],index)=>{
+  const members=pageButtons.filter(button=>pages.includes(button.dataset.page));
+  if(!members.length)return;
+  members.forEach(button=>used.add(button));
+  const section=document.createElement("section");section.className="quicknav-group";
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="quicknav-group-toggle";
+  toggle.setAttribute("aria-expanded",index===0?"true":"false");
+  toggle.innerHTML='<span>'+label+'</span><span class="quicknav-group-chevron" aria-hidden="true">⌄</span>';
+  const body=document.createElement("div");body.className="quicknav-group-items";
+  if(index!==0)body.hidden=true;
+  members.forEach(button=>body.appendChild(button));
+  toggle.addEventListener("click",()=>{
+   const opening=body.hidden;
+   nav.querySelectorAll(".quicknav-group-items").forEach(item=>{item.hidden=true;item.previousElementSibling?.setAttribute("aria-expanded","false")});
+   body.hidden=!opening;toggle.setAttribute("aria-expanded",opening?"true":"false");
+  });
+  section.append(toggle,body);nav.appendChild(section);
+ });
+ const extras=pageButtons.filter(button=>!used.has(button));
+ if(extras.length){
+  const section=document.createElement("section");section.className="quicknav-group";
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="quicknav-group-toggle";toggle.setAttribute("aria-expanded","false");
+  toggle.innerHTML='<span>Autres services</span><span class="quicknav-group-chevron" aria-hidden="true">⌄</span>';
+  const body=document.createElement("div");body.className="quicknav-group-items";body.hidden=true;
+  extras.forEach(button=>body.appendChild(button));
+  toggle.addEventListener("click",()=>{const opening=body.hidden;nav.querySelectorAll(".quicknav-group-items").forEach(item=>{item.hidden=true;item.previousElementSibling?.setAttribute("aria-expanded","false")});body.hidden=!opening;toggle.setAttribute("aria-expanded",opening?"true":"false")});
+  section.append(toggle,body);nav.appendChild(section);
+ }
  const hub=$("messagingHubPanel");if(hub){const schoolPanel=$("schoolMessagingPanel"),officialPanel=$("platformMessagingPanel");if(schoolPanel&&schoolPanel.parentElement!==hub)hub.appendChild(schoolPanel);if(officialPanel&&officialPanel.parentElement!==hub)hub.appendChild(officialPanel);}
  const jspPanel=$("parentJspPanel");
  /* Sécuriser la position du panneau : il doit être enfant direct de main, jamais enfermé dans une vue masquée. */
@@ -1129,7 +1177,7 @@ function setupQuickNav(view){
  const items=wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("platformMessagingPanel"),$("messagingHubPanel")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("platformMessagingPanel"),$("messagingHubPanel")];
  const set=page=>{
   if(role==="parent"&&!currentProfile?.school_id&&!currentSchoolData?.id&&(page==="home"||page==="blog"))page="establishments";
-  nav.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+  nav.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
   items.forEach(n=>{if(!n)return;let p=n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");const active=(p===page||(n.id==="canteenWorkspace"&&page==="canteen"&&role==="parent"))&&!(n.id==="classroomPlacesPanel"&&!["school_founder","school_director"].includes(role));n.classList.toggle("hidden",!active);n.classList.toggle("ws-page-hidden",!active);if(!active)n.style.setProperty("display","none","important");else n.style.removeProperty("display")});
   document.body.classList.toggle("account-settings-open",page==="settings");
   /* Le panneau JSP est un panneau partagé placé directement dans main : le gérer explicitement évite qu'un parent de navigation le laisse masqué. */
@@ -1148,7 +1196,7 @@ function setupQuickNav(view){
   if((role==="parent"||wm)&&page==="jsp"){loadParentJSP();requestAnimationFrame(()=>{jspPanel?.scrollIntoView({block:"start",behavior:"smooth"});$("parentChildSearch")?.focus({preventScroll:true})});}
   if(role==="parent"&&page==="establishments")loadParentEstablishments();
  };
- nav.querySelectorAll("button").forEach(b=>b.onclick=()=>set(b.dataset.page));
+ nav.querySelectorAll("button[data-page]").forEach(b=>b.onclick=()=>set(b.dataset.page));
  if(installButton&&installButton.parentElement!==$("drawerMenu"))$("drawerMenu").appendChild(installButton);
  $("drawerMenu").appendChild(nav);set(wm?"schools":"home");if(!wm)loadManagedServices();setupDrawerProfile();
 }
@@ -4492,4 +4540,18 @@ body.member-dashboard .sub,body.member-dashboard .dashhead p,body.member-dashboa
 #schoolThemeBox input[type=color]{display:block;width:100%;height:44px;padding:4px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
 #schoolThemeBox .field label{min-height:36px;line-height:1.35}
 @media(max-width:560px){#schoolThemeBox .detailgrid{grid-template-columns:1fr}}
+</style>
+
+
+<style id="webschool-compact-categorized-navigation-2026">
+.app-drawer .quicknav{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;overflow-y:auto!important;padding:2px 0 8px!important}
+.quicknav-group{display:block;width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.quicknav-group-toggle{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;border:0!important;border-radius:0!important;padding:12px 13px!important;background:#f7faf8!important;color:var(--ink)!important;font-size:13px!important;font-weight:850!important;text-align:left!important}
+.quicknav-group-toggle[aria-expanded="true"]{background:#eaf4ee!important;color:var(--g)!important}
+.quicknav-group-chevron{font-size:17px;transition:transform .18s ease}
+.quicknav-group-toggle[aria-expanded="true"] .quicknav-group-chevron{transform:rotate(180deg)}
+.quicknav-group-items{display:flex;flex-direction:column;gap:3px;padding:5px}
+.quicknav-group-items[hidden]{display:none!important}
+.quicknav-group-items button[data-page]{display:block!important;width:100%!important;flex:none!important;text-align:left!important;border:0!important;border-radius:8px!important;padding:10px 12px!important;background:transparent!important;color:var(--ink)!important;font-size:12px!important;white-space:normal!important}
+.quicknav-group-items button[data-page].active{background:#fff1b8!important;color:#765900!important;box-shadow:inset 3px 0 #efc52b!important}
 </style>
