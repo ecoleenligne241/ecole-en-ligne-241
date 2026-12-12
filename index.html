@@ -811,7 +811,7 @@ function setupQuickNav(view){
  $("drawerMenu").appendChild(nav);if(installButton&&installButton.parentElement!==$("drawerMenu"))$("drawerMenu").appendChild(installButton);set(wm?"schools":"home");setupDrawerProfile();
 }
 function openNotifications(){dashboardReturnView=currentProfile?.role==="webmaster_admin"?"webmasterView":"memberView";show("notificationPage");refreshNotificationBell()}
-function closeDrawer(){$("appDrawer").classList.remove("open");$("drawerBackdrop").classList.add("hidden");document.body.classList.remove("ws-drawer-open")}
+function closeDrawer(){$("appDrawer").classList.remove("open");$("drawerBackdrop").classList.add("hidden");window.wsFx?.drawerClose?.()}
 function setupDrawerProfile(){
  if(!currentProfile)return;
  const accountName=parentViewMode?(currentProfile.display_name||"Espace parent"):(currentProfile.display_name||currentUser?.email||"Mon espace");
@@ -2360,7 +2360,7 @@ setInterval(()=>{findLedge();topCheck()},220);
 function bump(x){return .6+.22*Math.sin(x*.045+1.3)+.12*Math.sin(x*.13+.4)+.06*Math.sin(x*.31+2.1)}
 function drawDrift(){
   if(depth<.5||!ledgeOK)return;const y0=ledge-2,D=depth;
-  const xa=ledgeL,xb=ledgeR,tp=x=>Math.min(1,Math.min(x-xa,xb-x)/20+.15);g.save();g.beginPath();g.moveTo(xa,y0);for(let x=xa;x<=xb;x+=5)g.lineTo(x,y0+2+D*bump(x)*Math.max(.1,tp(x)));g.lineTo(xb,y0);g.closePath();
+  const xa=Math.min(ledgeR,Math.max(ledgeL,drawerSnowCut)),xb=ledgeR;if(xb-xa<3)return;const tp=x=>Math.min(1,Math.min(x-xa,xb-x)/20+.15);g.save();g.beginPath();g.moveTo(xa,y0);for(let x=xa;x<=xb;x+=5)g.lineTo(x,y0+2+D*bump(x)*Math.max(.1,tp(x)));g.lineTo(xb,y0);g.closePath();
   const gr=g.createLinearGradient(0,y0,0,y0+D+4);gr.addColorStop(0,"#ffffff");gr.addColorStop(.7,"rgba(240,249,255,.98)");gr.addColorStop(1,"rgba(226,242,255,.95)");
   g.fillStyle=gr;g.shadowColor="rgba(70,130,180,.38)";g.shadowBlur=7;g.shadowOffsetY=2;g.fill();
   g.shadowColor="transparent";g.fillStyle="rgba(255,255,255,.9)";for(let x=xa+4;x<xb;x+=19){const yy=y0+3+D*bump(x)*.55*Math.max(.1,tp(x));g.beginPath();g.arc(x,yy,1.1+((x*7)%3)*.45,0,PI2);g.fill()}
@@ -2368,7 +2368,7 @@ function drawDrift(){
 
 /* ---------- Boucle ---------- */
 function update(dt,t){
-  const wd=wind;
+  const wd=wind;drawerSnowCut+=(drawerSnowTarget-drawerSnowCut)*Math.min(1,dt*5);
   for(const a of amb){a.y+=a.vy*dt;a.x+=(Math.sin(t*a.f+a.ph)*a.sw+wd)*dt;a.rot+=a.vr*dt;if(a.fl!==undefined)a.fl+=dt*3;if(a.y>H+20){a.y=rnd(-40,-8);a.x=rnd(0,W)}if(a.x>W+30)a.x=-20;else if(a.x<-30)a.x=W+20}
   for(let i=P.length-1;i>=0;i--){const p=P[i];p.life-=dt;if(p.life<=0){P.splice(i,1);continue}
     if(p.k==="ring"){p.r+=((p.grow||60)/p.max)*dt;continue}
@@ -2404,11 +2404,20 @@ function draw(){
 let last=performance.now(),running=false;
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt,now/1000);draw();requestAnimationFrame(frame)}
 
+
+// Les flocons se déposent aussi sur la scène de Noël et les éléments de la navbar.
+function dressWinterSurfaces(){
+ if(!snowy())return;
+ document.querySelectorAll(".top .brand,#globalSearchPanel,#globalSearchInput,#notificationBell,#menuToggle,#globalSearchToggle").forEach(el=>el.classList.add("ws-fx-surface"));
+ [tree,stage.querySelector(".ws-santa"),stage.querySelector(".ws-sleigh")].filter(Boolean).forEach(el=>el.classList.add("ws-fx-surface"));
+}
+let drawerSnowCut=0,drawerSnowTarget=0;
+
 /* ---------- Boutons givrés ---------- */
 const BTN="button,.btn,[role=button],input[type=button],input[type=submit],input[type=reset],a[role=button],summary[role=button]";
 function dress(root){
   if(mode==="none")return;const list=root.matches&&root.matches(BTN)?[root]:[];root.querySelectorAll&&root.querySelectorAll(BTN).forEach(b=>list.push(b));
-  for(const b of list){if(b.__wsFx||b.closest("#platformOpeningSplash"))continue;b.__wsFx=1;b.classList.add("ws-fxbtn");let bi="none";try{bi=getComputedStyle(b).backgroundImage}catch(_){}if(bi==="none")b.classList.add("ws-fxtex")}}
+  for(const b of list){if(b.__wsFx||b.closest("#platformOpeningSplash"))continue;b.__wsFx=1;b.classList.add("ws-fxbtn");let bi="none";try{bi=getComputedStyle(b).backgroundImage}catch(_){}if(bi==="none")b.classList.add("ws-fxtex")}dressWinterSurfaces()}
 let dressQ=false;
 new MutationObserver(m=>{if(dressQ)return;dressQ=true;requestAnimationFrame(()=>{dressQ=false;dress(document.body)})}).observe(document.body,{childList:true,subtree:true});
 
@@ -2432,7 +2441,7 @@ function banner(){if(document.querySelector(".ws-newyear-banner"))return;const b
 setInterval(()=>{const d=localParts();if(!forcedMode()&&!window.__wsFxManual){const m=dateMode();if(m!==mode){mode=m;applyMode()}}
   if(mode==="newyear"&&d.month===12&&d.day===28&&d.hour===0){let seen=false;try{seen=localStorage.getItem("webschool-newyear-"+d.year)==="shown"}catch(_){}if(!seen){banner();try{localStorage.setItem("webschool-newyear-"+d.year,"shown")}catch(_){}}}},60000);
 
-window.wsFx={mode:()=>mode,setMode(m){if(!VALID.includes(m))return;window.__wsFxManual=true;mode=m;applyMode()},tap(x,y,el){tapEffect(x,y,el)},drawerOpen(rect){if(!snowy()||RM)return;document.body.classList.add("ws-drawer-open");const x=Math.max(0,Math.min(W,rect.right));for(let y=Math.max(8,rect.top+12);y<Math.min(H,rect.bottom);y+=Math.max(24,H/18))snowPuff(x,y)},banner};
+window.wsFx={mode:()=>mode,setMode(m){if(!VALID.includes(m))return;window.__wsFxManual=true;mode=m;applyMode()},tap(x,y,el){tapEffect(x,y,el)},drawerOpen(rect){if(!snowy()||RM)return;document.body.classList.add("ws-drawer-open");drawerSnowTarget=Math.max(0,Math.min(W,rect.right));const x=drawerSnowTarget;for(let y=Math.max(8,rect.top+12);y<Math.min(H,rect.bottom);y+=Math.max(24,H/18))snowPuff(x,y)},drawerClose(){drawerSnowTarget=0;document.body.classList.remove("ws-drawer-open")},banner};
 resize();applyMode();
 /* Quand le clavier mobile apparaît, le manteau de neige du bas est balayé vers le haut puis retombe. */
 let wsKeyboardOpen=false,wsLastViewport=window.innerHeight;
@@ -2770,6 +2779,43 @@ body.ws-fx-snowy .ws-fxbtn.ws-cracked{
 #globalSearchResults{position:absolute!important;left:0!important;right:0!important;top:calc(100% + 7px)!important;max-height:min(48vh,340px)!important;overflow:auto!important;background:#fff!important;border:1px solid #dce7df!important;border-radius:10px!important;box-shadow:0 8px 24px #102d1c25!important}
 @media(max-width:640px){#globalSearchPanel{left:40px!important;right:42px!important}#globalSearchInput{height:34px!important;font-size:12px!important;padding:5px 9px!important}}
 body.account-settings-open #memberView,body.account-settings-open #webmasterView{display:none!important}body.account-settings-open main>#accountSettingsPanel{display:flex!important;flex:1;min-height:0;overflow:hidden}body.account-settings-open #accountSettingsPanel>.panel{flex:1;min-height:0;overflow:auto}
+</style>
+<style id="webschool-winter-frost-surfaces">
+/* Neige déposée sur le sapin, le Père Noël et le traîneau. */
+body.ws-fx-snowy #ws-festive-tree.ws-fx-surface,
+body.ws-fx-snowy #ws-festive-stage .ws-santa.ws-fx-surface,
+body.ws-fx-snowy #ws-festive-stage .ws-sleigh.ws-fx-surface{position:absolute}
+body.ws-fx-snowy #ws-festive-tree.ws-fx-surface::before,
+body.ws-fx-snowy #ws-festive-stage .ws-santa.ws-fx-surface::before,
+body.ws-fx-snowy #ws-festive-stage .ws-sleigh.ws-fx-surface::before{
+ content:"";position:absolute;z-index:8;pointer-events:none;left:8%;right:8%;top:3px;height:9px;
+ background:linear-gradient(180deg,#fff 0%,#f7fcff 58%,rgba(209,233,249,.95) 100%);
+ border-radius:65% 45% 35% 30%;filter:drop-shadow(0 2px 2px rgba(67,112,145,.45));
+}
+body.ws-fx-snowy #ws-festive-tree.ws-fx-surface::before{left:18%;right:18%;top:2px;height:12px}
+body.ws-fx-snowy #ws-festive-stage .ws-santa.ws-fx-surface::before{left:18%;right:28%;top:0;height:7px}
+body.ws-fx-snowy #ws-festive-stage .ws-sleigh.ws-fx-surface::before{left:8%;right:8%;top:0;height:7px}
+/* Le nom de l’établissement, la recherche et les commandes reçoivent aussi leur manteau givré. */
+body.ws-fx-snowy .top .brand.ws-fx-surface,
+body.ws-fx-snowy #globalSearchPanel.ws-fx-surface,
+body.ws-fx-snowy #globalSearchInput.ws-fx-surface{
+ position:relative!important;
+ border-radius:9px!important;
+ box-shadow:inset 0 1px 2px rgba(255,255,255,.96),inset 0 -3px 7px rgba(165,215,246,.24),0 0 0 1px rgba(225,244,255,.9),0 0 8px rgba(145,205,245,.45)!important;
+}
+body.ws-fx-snowy .top .brand.ws-fx-surface::before,
+body.ws-fx-snowy #globalSearchPanel.ws-fx-surface::before{
+ content:"";position:absolute;left:5px;right:5px;top:-2px;height:5px;pointer-events:none;
+ background:radial-gradient(ellipse at 7px 2px,#fff 0 4px,transparent 5px),radial-gradient(ellipse at 25px 1px,#f5fbff 0 5px,transparent 6px),linear-gradient(#fff,#e5f3fc);
+ background-size:34px 6px,42px 6px,100% 4px;background-repeat:repeat-x,repeat-x,no-repeat;
+ filter:drop-shadow(0 1px 2px rgba(76,130,165,.42));border-radius:50%;
+}
+body.ws-fx-snowy #globalSearchInput.ws-fx-surface{background-color:rgba(248,253,255,.94)!important}
+body.ws-fx-snowy #menuToggle.ws-fxbtn,
+body.ws-fx-snowy #globalSearchToggle.ws-fxbtn,
+body.ws-fx-snowy #notificationBell.ws-fxbtn{border-color:rgba(225,244,255,.98)!important}
+#ws-fx-canvas{pointer-events:none}
+@media(prefers-reduced-motion:reduce){body.ws-fx-snowy .ws-fx-surface::before{filter:none}}
 </style>
 </body>
 </html>
