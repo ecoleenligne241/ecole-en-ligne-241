@@ -1883,8 +1883,8 @@ function blogAvatarMarkup(p,sizeClass="blog-mini-avatar"){
 }
 async function loadBlogPeople(schoolId=currentProfile?.school_id||currentSchoolData?.id){
  const select=$("blogMentions");if(!select||!schoolId)return;
- const {data,error:err}=await client.from("school_member_directory").select("user_id,school_id,display_name,first_name,last_name,role,avatar_url").eq("school_id",schoolId).eq("role","parent").order("display_name");
- blogPeopleCache=data||[];
+ const {data,error:err}=await client.rpc("school_member_directory",{p_school_id:schoolId});
+ blogPeopleCache=(data||[]).filter(p=>p.role==="parent").sort((a,b)=>blogPersonName(a).localeCompare(blogPersonName(b),"fr"));
  select.innerHTML=blogPeopleCache.map(p=>'<option value="'+p.user_id+'">'+escapeHtml(blogPersonName(p))+'</option>').join("")||'<option disabled>Aucun parent enregistré</option>';
 }
 function closeBlogPhoto(){ $("blogPhotoLightbox")?.classList.add("hidden");activeBlogPhoto=null; }
@@ -1962,7 +1962,7 @@ async function loadSchoolBlog(schoolId=currentProfile?.school_id||currentSchoolD
  const [likesRes,commentsRes,profilesRes,myLikesRes,mentionsRes]=await Promise.all([
   client.from("blog_likes").select("post_id,user_id").in("post_id",ids),
   client.from("blog_comments").select("id,post_id,user_id,body,created_at").in("post_id",ids).order("created_at"),
-  client.from("school_member_directory").select("user_id,school_id,display_name,first_name,last_name,role,avatar_url").eq("school_id",schoolId),
+  client.rpc("school_member_directory",{p_school_id:schoolId}),
   client.from("blog_likes").select("post_id").eq("user_id",currentUser.id).in("post_id",ids),
   client.from("blog_mentions").select("id,post_id,mentioned_user_id,created_by").in("post_id",ids)
  ]);
@@ -2052,8 +2052,8 @@ async function openSchoolConversation(conversationId,subject){
  await client.from("school_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",conversationId).eq("user_id",currentUser.id);
  const {data:members}=await client.from("school_conversation_members").select("user_id").eq("conversation_id",conversationId);
  const ids=(members||[]).map(x=>x.user_id);
- const {data:profiles}=await client.from("school_member_directory").select("user_id,school_id,display_name,first_name,last_name,role,avatar_url").in("user_id",ids);
- const people=profiles||[];
+ const {data:profiles}=await client.rpc("school_member_directory",{p_school_id:messagingSchoolId()});
+ const people=(profiles||[]).filter(p=>ids.includes(p.user_id));
  const {data:messages,error}=await client.from("school_messages").select("id,sender_id,body,created_at,shared_post_id").eq("conversation_id",conversationId).order("created_at",{ascending:true}).limit(100);
  if(error){$("schoolMessageThread").textContent="Messages indisponibles : "+error.message;return}
  let html='<div class="message-thread-head">'+escapeHtml(subject||"Conversation")+'</div><div class="message-thread-body" id="schoolMessageThreadBody">';
