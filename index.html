@@ -4041,3 +4041,89 @@ body.dashboard-fixed main>section>.panel[data-nav-page]:not(.hidden){padding-bot
 <style id="webschool-blog-expiry-reminder-style">.blog-expiry-reminder{margin:9px 0 6px!important;padding:7px 10px!important;border-left:3px solid #e2ad36!important;border-radius:6px!important;background:#fff8df!important;color:#765b12!important;font-size:11px!important;font-weight:700!important}</style>
 
 <style id="webschool-unified-messaging-and-school-cover">.message-channel-switcher{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.messaging-channel-panel{margin-top:10px}.messaging-channel-panel.hidden{display:none!important}#settings-school-cover .profile-media-option{max-width:620px}.drawer-photo-action{display:none!important}</style>
+
+
+<style id="webschool-permanently-fixed-navbar-and-snowlight">
+/* La navbar est indépendante de tout défilement : elle reste ancrée à l'écran. */
+body.dashboard-fixed .top,
+body.parent-scroll-mode .top{
+  position:fixed!important;
+  top:0!important;left:0!important;right:0!important;
+  width:100%!important;
+  height:var(--ws-top-height,58px)!important;
+  min-height:var(--ws-top-height,58px)!important;
+  max-height:var(--ws-top-height,58px)!important;
+  flex:none!important;
+  z-index:100010!important;
+  isolation:isolate!important;
+  transform:none!important;
+}
+/* Réserve exactement la place de la navbar pour que le contenu commence dessous. */
+body.dashboard-fixed .shell,
+body.parent-scroll-mode .shell{
+  padding-top:var(--ws-top-height,58px)!important;
+}
+/* Le filet tricolore reste net au bord de la navbar. */
+body.dashboard-fixed .top::after,
+body.parent-scroll-mode .top::after{
+  content:""!important;
+  position:absolute!important;
+  left:0!important;right:0!important;bottom:-2px!important;
+  height:3px!important;
+  z-index:100012!important;
+  pointer-events:none!important;
+  background:linear-gradient(90deg,#14764b 0%,#f3c623 48%,#1769a6 100%)!important;
+  background-size:220% 100%!important;
+  animation:ws-navbar-tricolor-shimmer 2.8s linear infinite!important;
+  box-shadow:0 0 5px rgba(243,198,35,.85),0 0 11px rgba(20,118,75,.55),0 0 16px rgba(23,105,166,.45)!important;
+}
+/* Faisceau lumineux diffusé sur les 60% supérieurs de la zone de neige.
+   Il est au-dessus des flocons sans intercepter les gestes tactiles. */
+body.dashboard-fixed .top::before,
+body.parent-scroll-mode .top::before{
+  content:""!important;
+  position:fixed!important;
+  top:var(--ws-top-height,58px)!important;
+  left:0!important;right:0!important;
+  height:60vh!important;
+  min-height:180px!important;
+  max-height:680px!important;
+  z-index:100011!important;
+  pointer-events:none!important;
+  opacity:.82!important;
+  background:
+    linear-gradient(90deg,
+      rgba(20,118,75,.20) 0%,
+      rgba(243,198,35,.24) 48%,
+      rgba(23,105,166,.20) 100%),
+    linear-gradient(to bottom,
+      rgba(255,255,255,.24) 0%,
+      rgba(255,255,255,.13) 18%,
+      rgba(255,255,255,.055) 48%,
+      rgba(255,255,255,0) 100%)!important;
+  mix-blend-mode:screen!important;
+  filter:blur(7px) saturate(1.45)!important;
+  transform:translateZ(0)!important;
+  animation:ws-snow-tricolor-light 3.4s ease-in-out infinite alternate!important;
+}
+@keyframes ws-snow-tricolor-light{
+  0%{opacity:.52;filter:blur(9px) saturate(1.25) brightness(1)}
+  50%{opacity:.92;filter:blur(6px) saturate(1.65) brightness(1.2)}
+  100%{opacity:.68;filter:blur(8px) saturate(1.4) brightness(1.08)}
+}
+@media(max-width:640px){
+  body.dashboard-fixed .top,body.parent-scroll-mode .top{
+    height:56px!important;min-height:56px!important;max-height:56px!important;
+  }
+  body.dashboard-fixed .shell,body.parent-scroll-mode .shell{padding-top:56px!important}
+  body.dashboard-fixed .top::before,body.parent-scroll-mode .top::before{
+    top:56px!important;height:60vh!important;min-height:150px!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  body.dashboard-fixed .top::after,body.parent-scroll-mode .top::after,
+  body.dashboard-fixed .top::before,body.parent-scroll-mode .top::before{
+    animation:none!important;
+  }
+}
+</style>
