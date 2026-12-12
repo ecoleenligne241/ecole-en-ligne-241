@@ -669,6 +669,11 @@ body.webmaster-dashboard #logoutButton,body.member-dashboard #memberLogout{displ
 }
 </style>
 
+
+<style id="webschool-exclusive-page-navigation">
+/* Une seule rubrique visible à la fois, pour tous les rôles et tous les espaces. */
+.ws-page-hidden{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -901,7 +906,7 @@ function setupQuickNav(view){
  const set=page=>{
   if(role==="parent"&&!currentProfile?.school_id&&(page==="home"||page==="blog"))page="establishments";
   nav.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  items.forEach(n=>{if(!n)return;let p=n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");n.classList.toggle("hidden",p!==page)});
+  items.forEach(n=>{if(!n)return;let p=n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");const active=p===page;n.classList.toggle("hidden",!active);n.classList.toggle("ws-page-hidden",!active);if(!active)n.style.setProperty("display","none","important");else n.style.removeProperty("display")});
   document.body.classList.toggle("account-settings-open",page==="settings");
   /* Le panneau JSP est un panneau partagé placé directement dans main : le gérer explicitement évite qu'un parent de navigation le laisse masqué. */
   if(jspPanel){if(page==="jsp"){jspPanel.classList.remove("hidden");jspPanel.style.setProperty("display","block","important");jspPanel.style.setProperty("visibility","visible","important");jspPanel.style.setProperty("opacity","1","important");}else{jspPanel.classList.add("hidden");jspPanel.style.removeProperty("display");jspPanel.style.removeProperty("visibility");jspPanel.style.removeProperty("opacity");}}
