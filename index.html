@@ -4211,6 +4211,7 @@ function adminAllowedRoles(){return currentProfile?.role==="school_founder"?["sc
 function adminClassSelectOptions(selected=""){return '<option value="">'+(selected?"Aucune classe":"Choisir une classe")+'</option>'+adminClassOptions.map(c=>'<option value="'+escapeHtml(c.id)+'" '+(c.id===selected?"selected":"")+'>'+escapeHtml(c.name)+(c.grade_level?' — '+escapeHtml(c.grade_level):'')+'</option>').join("")}
 function adminToggleClassField(role,wrap,select){if(wrap)wrap.classList.toggle("hidden",role!=="teacher");if(select)select.required=role==="teacher"}
 function adminTogglePositionField(role,wrap,select){if(wrap)wrap.classList.toggle("hidden",role!=="school_staff");if(select)select.required=role==="school_staff"}
+function adminPositionSelect(selected="Personnel administratif"){return '<option value="Personnel administratif" '+(selected==="Personnel administratif"?"selected":"")+'>Personnel administratif</option><option value="Comptabilité" '+(selected==="Comptabilité"?"selected":"")+'>Responsable de la comptabilité</option><option value="Trésorerie" '+(selected==="Trésorerie"?"selected":"")+'>Responsable de la trésorerie</option>'}
 async function loadAdminClassOptions(){
  const allowed=["school_founder","school_director"].includes(currentProfile?.role);
  if(!allowed||!currentProfile?.school_id)return;
