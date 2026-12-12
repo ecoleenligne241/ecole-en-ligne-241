@@ -812,7 +812,8 @@ function setupQuickNav(view){
  const settingsItem=nav.querySelector('[data-page="settings"]');
  [...nav.querySelectorAll("button")].filter(b=>b!==settingsItem).sort((a,b)=>a.textContent.replace(/^⚙\s*/,"").trim().localeCompare(b.textContent.replace(/^⚙\s*/,"").trim(),"fr",{sensitivity:"base"})).forEach(b=>nav.appendChild(b));
  if(settingsItem)nav.appendChild(settingsItem);
- $("drawerMenu").appendChild(nav);if(installButton&&installButton.parentElement!==$("drawerMenu"))$("drawerMenu").appendChild(installButton);set(wm?"schools":"home");setupDrawerProfile();
+ if(installButton&&installButton.parentElement!==$("drawerMenu"))$("drawerMenu").appendChild(installButton);
+ $("drawerMenu").appendChild(nav);set(wm?"schools":"home");setupDrawerProfile();
 }
 function openNotifications(){dashboardReturnView=currentProfile?.role==="webmaster_admin"?"webmasterView":"memberView";show("notificationPage");refreshNotificationBell()}
 function closeDrawer(){$("appDrawer").classList.remove("open");$("drawerBackdrop").classList.add("hidden");window.wsFx?.drawerClose?.()}
