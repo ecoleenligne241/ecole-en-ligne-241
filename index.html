@@ -1021,7 +1021,7 @@ function setupQuickNav(view){
  if(!wm&&["school_founder","school_director"].includes(role)&&!nav.querySelector('[data-page="contract"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="contract">Contrat</button>');
  if(!wm&&role==="teacher"&&!nav.querySelector('[data-page="parent-password"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="parent-password">Mot de passe d’un parent</button>');
  if(!wm&&!nav.querySelector('[data-page="my-services"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="my-services" hidden>Mes services</button>');
- if(!wm&&["school_founder","school_director"].includes(role)&&!nav.querySelector('[data-page="places"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="places">Places</button>');
+ 
  if(!nav.querySelector('[data-page="settings"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="settings">⚙ Paramètres</button>');
 
  // Nettoyage des doublons et ordre stable du menu latéral.
@@ -1513,10 +1513,30 @@ $("placeIndividualSeats")?.addEventListener("input",updatePlaceCapacityPreview);
 function updatePlaceCapacityPreview(){const a=Number($("placeIndividualSeats")?.value)||0,b=Number($("placeBenchTables")?.value)||0,total=a+b*2;$("placeCapacityPreview").textContent="Capacité physique : "+total+" places ("+a+" places individuelles + "+b+" tables-bancs × 2)."+(total<1||total>100?" La capacité doit être comprise entre 1 et 100.":"")}
 $("classroomCreateForm")?.addEventListener("submit",async e=>{e.preventDefault();const msg=$("classroomPlaceMessage"),btn=$("saveClassroomPlace"),schoolId=currentProfile?.school_id;if(!schoolId||!["school_founder","school_director"].includes(currentProfile?.role)){msg.textContent="Action non autorisée.";return}const individual=Number($("placeIndividualSeats").value)||0,benches=Number($("placeBenchTables").value)||0,total=individual+benches*2;if(total<1||total>100){msg.textContent="La capacité totale doit être comprise entre 1 et 100 places.";return}btn.disabled=true;msg.textContent="Enregistrement de la salle et du mobilier…";try{const {data:room,error}=await client.from("classrooms").insert({school_id:schoolId,name:$("placeClassName").value.trim(),grade_level:$("placeGradeLevel").value.trim(),individual_seat_count:individual,bench_table_count:benches,seats_per_bench:2,capacity:total}).select("id").single();if(error)throw error;const teacherId=$("placeClassTeacher").value;if(teacherId){const {error:assignError}=await client.from("classroom_teachers").insert({school_id:schoolId,classroom_id:room.id,teacher_user_id:teacherId});if(assignError)throw assignError}msg.textContent="Salle créée. "+total+" places physiques enregistrées.";e.target.reset();$("placeIndividualSeats").value="30";$("placeBenchTables").value="0";updatePlaceCapacityPreview();await loadClassroomPlaces()}catch(err){msg.textContent="Création impossible : "+err.message}finally{btn.disabled=false}});
 $("refreshClassroomPlaces")?.addEventListener("click",loadClassroomPlaces);
-async function loadClasses(){$("classesList").innerHTML='<div class="empty">Chargement…</div>';$("classesListPanel").classList.remove("hidden");$("studentListPanel").classList.add("hidden");$("studentDetailPanel").classList.add("hidden");
-let q=client.from("classrooms").select("id,name,grade_level,schools(name)").order("name");if(dashboardSchoolId)q=q.eq("school_id",dashboardSchoolId);const {data,error:err}=await q;
-if(err){$("classesList").innerHTML='<div class="empty">Impossible de charger les classes : '+escapeHtml(err.message)+'</div>';return}
-$("classesList").innerHTML="";(data||[]).forEach(c=>{const row=document.createElement("div");row.className="schoolrow";const a=document.createElement("div"),b=document.createElement("strong"),sm=document.createElement("small");b.textContent=c.name;sm.textContent=(c.grade_level||"Niveau non précisé")+(c.schools?.name?" · "+c.schools.name:"");a.append(b,sm);row.append(a);$("classesList").append(row)});if(!data||!data.length)$("classesList").innerHTML='<div class="empty">Aucune classe n’est encore enregistrée ou accessible.</div>'}
+async function loadClasses(){
+ $("classesList").innerHTML='<div class="empty">Chargement des classes et des effectifs…</div>';
+ $("classesListPanel").classList.remove("hidden");$("studentListPanel").classList.add("hidden");$("studentDetailPanel").classList.add("hidden");
+ let q=client.from("classrooms").select("id,name,grade_level,schools(name)").order("name");
+ if(dashboardSchoolId)q=q.eq("school_id",dashboardSchoolId);
+ const {data,error:err}=await q;
+ if(err){$("classesList").innerHTML='<div class="empty">Impossible de charger les classes : '+escapeHtml(err.message)+'</div>';return}
+ const classes=data||[];
+ if(!classes.length){$("classesList").innerHTML='<div class="empty">Aucune classe n’est encore enregistrée ou accessible.</div>';return}
+ const ids=classes.map(x=>x.id);
+ let eq=client.from("student_enrollments").select("classroom_id,student_id,students(id,first_name,last_name,gender,student_number)").eq("status","active").in("classroom_id",ids);
+ if(dashboardSchoolId)eq=eq.eq("school_id",dashboardSchoolId);
+ const {data:enrollments,error:enrollmentError}=await eq;
+ if(enrollmentError){$("classesList").innerHTML='<div class="empty">Les classes sont chargées, mais leurs effectifs sont indisponibles : '+escapeHtml(enrollmentError.message)+'</div>';return}
+ const rows=enrollments||[];
+ $("classesList").innerHTML=classes.map(cl=>{
+  const pupils=rows.filter(e=>e.classroom_id===cl.id&&e.students).map(e=>e.students);
+  const girls=pupils.filter(s=>s.gender==="female").length,boys=pupils.filter(s=>s.gender==="male").length;
+  const roster=pupils.map(s=>'<button type="button" class="btn secondary" style="margin:4px" data-open-student="'+escapeHtml(s.id)+'">'+escapeHtml([s.last_name,s.first_name].filter(Boolean).join(" ")||"Élève")+' · '+escapeHtml(s.student_number||"Sans matricule")+'</button>').join("");
+  return '<article class="rolebox" style="margin:10px 0;padding:16px;border-radius:16px"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h3>'+escapeHtml(cl.name)+'</h3><p class="sub">'+escapeHtml(cl.grade_level||"Niveau non précisé")+(cl.schools?.name?" · "+escapeHtml(cl.schools.name):"")+'</p></div><button type="button" class="btn secondary" data-toggle-class="'+escapeHtml(cl.id)+'">Voir la liste des élèves</button></div><div class="metrics" style="margin:12px 0"><div class="metric"><span>Effectif total</span><strong>'+pupils.length+'</strong></div><div class="metric"><span>Filles</span><strong>'+girls+'</strong></div><div class="metric"><span>Garçons</span><strong>'+boys+'</strong></div></div><div id="class-roster-'+escapeHtml(cl.id)+'" class="hidden" style="border-top:1px solid var(--line);padding-top:10px">'+(roster||'<p class="empty">Aucun élève inscrit dans cette classe.</p>')+'</div></article>';
+ }).join("");
+ $("classesList").querySelectorAll("[data-toggle-class]").forEach(b=>b.addEventListener("click",()=>{const panel=$("class-roster-"+b.dataset.toggleClass);if(!panel)return;panel.classList.toggle("hidden");b.textContent=panel.classList.contains("hidden")?"Voir la liste des élèves":"Masquer la liste"}));
+ $("classesList").querySelectorAll("[data-open-student]").forEach(b=>b.addEventListener("click",()=>openStudentDetail(b.dataset.openStudent)));
+}
 $("studentsMetric").addEventListener("click",()=>{studentSearchTerm="";$("studentSearch").value="";loadStudents(true)});
 $("classesMetric").addEventListener("click",loadClasses);
 $("searchStudentButton").addEventListener("click",()=>{studentSearchTerm=$("studentSearch").value.trim();loadStudents(true)});
