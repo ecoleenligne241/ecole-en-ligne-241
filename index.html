@@ -1139,35 +1139,50 @@ function setupQuickNav(view){
   ["Paramètres",["settings"]]
  ];
  const groups=wm?webmasterGroups:memberGroups,used=new Set();
- groups.forEach(([label,pages],index)=>{
+ let firstExpandableGroup=true;
+ const collapseOtherGroups=()=>{
+  nav.querySelectorAll(".quicknav-group-items").forEach(item=>{
+   item.hidden=true;
+   item.previousElementSibling?.setAttribute("aria-expanded","false");
+  });
+ };
+ groups.forEach(([label,pages])=>{
   const members=pageButtons.filter(button=>pages.includes(button.dataset.page));
   if(!members.length)return;
   members.forEach(button=>used.add(button));
+  // Une seule destination : bouton direct, sans catégorie ni fenêtre déroulante.
+  if(members.length===1){nav.appendChild(members[0]);return;}
   const section=document.createElement("section");section.className="quicknav-group";
   const toggle=document.createElement("button");toggle.type="button";toggle.className="quicknav-group-toggle";
-  toggle.setAttribute("aria-expanded",index===0?"true":"false");
+  const initiallyOpen=firstExpandableGroup;firstExpandableGroup=false;
+  toggle.setAttribute("aria-expanded",initiallyOpen?"true":"false");
   toggle.innerHTML='<span>'+label+'</span><span class="quicknav-group-chevron" aria-hidden="true">⌄</span>';
   const body=document.createElement("div");body.className="quicknav-group-items";
-  if(index!==0)body.hidden=true;
+  body.hidden=!initiallyOpen;
   members.forEach(button=>body.appendChild(button));
   toggle.addEventListener("click",()=>{
    const opening=body.hidden;
-   nav.querySelectorAll(".quicknav-group-items").forEach(item=>{item.hidden=true;item.previousElementSibling?.setAttribute("aria-expanded","false")});
+   collapseOtherGroups();
    body.hidden=!opening;toggle.setAttribute("aria-expanded",opening?"true":"false");
   });
   section.append(toggle,body);nav.appendChild(section);
  });
  const extras=pageButtons.filter(button=>!used.has(button));
- if(extras.length){
+ if(extras.length===1){
+  nav.appendChild(extras[0]);
+ }else if(extras.length>1){
   const section=document.createElement("section");section.className="quicknav-group";
   const toggle=document.createElement("button");toggle.type="button";toggle.className="quicknav-group-toggle";toggle.setAttribute("aria-expanded","false");
   toggle.innerHTML='<span>Autres services</span><span class="quicknav-group-chevron" aria-hidden="true">⌄</span>';
   const body=document.createElement("div");body.className="quicknav-group-items";body.hidden=true;
   extras.forEach(button=>body.appendChild(button));
-  toggle.addEventListener("click",()=>{const opening=body.hidden;nav.querySelectorAll(".quicknav-group-items").forEach(item=>{item.hidden=true;item.previousElementSibling?.setAttribute("aria-expanded","false")});body.hidden=!opening;toggle.setAttribute("aria-expanded",opening?"true":"false")});
+  toggle.addEventListener("click",()=>{
+   const opening=body.hidden;collapseOtherGroups();
+   body.hidden=!opening;toggle.setAttribute("aria-expanded",opening?"true":"false");
+  });
   section.append(toggle,body);nav.appendChild(section);
  }
- const hub=$("messagingHubPanel");if(hub){const schoolPanel=$("schoolMessagingPanel"),officialPanel=$("platformMessagingPanel");if(schoolPanel&&schoolPanel.parentElement!==hub)hub.appendChild(schoolPanel);if(officialPanel&&officialPanel.parentElement!==hub)hub.appendChild(officialPanel);}
+  const hub=$("messagingHubPanel");if(hub){const schoolPanel=$("schoolMessagingPanel"),officialPanel=$("platformMessagingPanel");if(schoolPanel&&schoolPanel.parentElement!==hub)hub.appendChild(schoolPanel);if(officialPanel&&officialPanel.parentElement!==hub)hub.appendChild(officialPanel);}
  const jspPanel=$("parentJspPanel");
  /* Sécuriser la position du panneau : il doit être enfant direct de main, jamais enfermé dans une vue masquée. */
  const mainRoot=document.querySelector("main");
@@ -4554,4 +4569,9 @@ body.member-dashboard .sub,body.member-dashboard .dashhead p,body.member-dashboa
 .quicknav-group-items[hidden]{display:none!important}
 .quicknav-group-items button[data-page]{display:block!important;width:100%!important;flex:none!important;text-align:left!important;border:0!important;border-radius:8px!important;padding:10px 12px!important;background:transparent!important;color:var(--ink)!important;font-size:12px!important;white-space:normal!important}
 .quicknav-group-items button[data-page].active{background:#fff1b8!important;color:#765900!important;box-shadow:inset 3px 0 #efc52b!important}
+</style>
+
+<style id="webschool-single-item-navigation-2026">
+.app-drawer .quicknav>button[data-page]{display:block!important;width:100%!important;flex:none!important;text-align:left!important;border:1px solid var(--line)!important;border-radius:12px!important;padding:12px 13px!important;background:#fff!important;color:var(--ink)!important;font-size:13px!important;font-weight:800!important;white-space:normal!important}
+.app-drawer .quicknav>button[data-page].active{background:#fff1b8!important;color:#765900!important;border-color:#efc52b!important}
 </style>
