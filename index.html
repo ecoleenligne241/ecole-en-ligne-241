@@ -902,6 +902,7 @@ body.ws-fx-snowy .ws-fxbtn.ws-cracked{
  <div class="dashhead"><div><div class="eyebrow">Correspondance institutionnelle</div><h2>Messagerie officielle Webmaster</h2><p class="sub">Canal institutionnel privé entre le Webmaster et chaque établissement : fondatrice/fondateur, direction, trésorerie et comptabilité. Les échanges restent dans Web School 241.</p></div><button class="btn secondary" id="refreshPlatformMessaging" type="button">Actualiser</button></div>
  <div class="message-layout"><aside class="message-sidebar">
   <form id="platformMessageNewForm" class="message-new-form"><h3>Nouveau message officiel</h3>
+   <div class="field" id="platformSchoolFilterField"><label for="platformSchoolFilter">Établissement à contacter</label><select id="platformSchoolFilter"><option value="">Choisir un établissement…</option></select><small class="sub">Choisissez d’abord l’établissement, puis le ou les correspondants.</small></div>
    <div class="field"><label>Destinataires</label><div id="platformRecipientSelectionHeader" class="platform-selection-header hidden"><label class="platform-select-all-label"><input type="checkbox" id="platformSelectAllCheckbox" aria-label="Sélectionner tous les destinataires"><span>Sélectionner tout le monde</span></label><span id="platformSelectionCount" class="sub"></span></div><div id="platformRecipientList" class="platform-recipient-list" role="listbox" aria-label="Destinataires officiels"><div class="empty">Chargement des contacts autorisés…</div></div><small class="sub" id="platformMessageDirectoryHint">Maintenez un nom pour commencer la sélection multiple.</small></div>
    <div class="field"><label for="platformMessageSubject">Objet</label><input id="platformMessageSubject" maxlength="120" placeholder="Objet du message" required></div><button class="btn primary" type="submit" id="platformMessageStart">Démarrer</button><p id="platformMessageStatus" class="sub" role="status"></p>
   </form><h3 class="message-list-title">Mes échanges officiels</h3><div id="platformConversationList"><div class="empty">Chargement…</div></div>
@@ -2545,34 +2546,55 @@ $("messageNewForm")?.addEventListener("submit",async e=>{
 $("refreshSchoolMessaging")?.addEventListener("click",loadSchoolMessaging);
 let platformMessageContacts=[],activePlatformConversationId=null,platformMessagingLiveChannel=null;
 let platformSelectedRecipientIds=new Set(),platformRecipientSelectionMode=false,platformLongPressTimer=null,platformLongPressTriggered=false;
+function platformVisibleMessageContacts(){
+ if(currentProfile?.role==="webmaster_admin"){
+  const schoolId=$("platformSchoolFilter")?.value||"";
+  return schoolId?platformMessageContacts.filter(p=>p.school_id===schoolId):[];
+ }
+ return platformMessageContacts;
+}
+function populatePlatformSchoolFilter(){
+ const field=$("platformSchoolFilterField"),select=$("platformSchoolFilter");
+ if(!field||!select)return;
+ const isWebmaster=currentProfile?.role==="webmaster_admin";
+ field.classList.toggle("hidden",!isWebmaster);
+ if(!isWebmaster)return;
+ const previous=select.value;
+ const schools=[...new Map(platformMessageContacts.filter(p=>p.school_id).map(p=>[p.school_id,{id:p.school_id,name:p.school_name||"Établissement"}])).values()].sort((a,b)=>a.name.localeCompare(b.name,"fr"));
+ select.innerHTML='<option value="">Choisir un établissement…</option>'+schools.map(s=>'<option value="'+s.id+'">'+escapeHtml(s.name)+'</option>').join("");
+ if(schools.some(s=>s.id===previous))select.value=previous;
+ select.onchange=()=>{platformSelectedRecipientIds.clear();platformRecipientSelectionMode=false;renderPlatformRecipientList()};
+}
 function updatePlatformRecipientSelectionUI(){
- const header=$("platformRecipientSelectionHeader"),list=$("platformRecipientList"),all=$("platformSelectAllCheckbox"),count=$("platformSelectionCount");
+ const header=$("platformRecipientSelectionHeader"),list=$("platformRecipientList"),all=$("platformSelectAllCheckbox"),count=$("platformSelectionCount"),visible=platformVisibleMessageContacts();
  if(header)header.classList.toggle("hidden",!platformRecipientSelectionMode);
  if(list)list.classList.toggle("platform-selection-active",platformRecipientSelectionMode);
- if(all){all.checked=platformMessageContacts.length>0&&platformSelectedRecipientIds.size===platformMessageContacts.length;all.indeterminate=platformSelectedRecipientIds.size>0&&platformSelectedRecipientIds.size<platformMessageContacts.length}
- if(count)count.textContent=platformSelectedRecipientIds.size+" sélectionné(s)";
+ if(all){all.checked=visible.length>0&&visible.every(p=>platformSelectedRecipientIds.has(p.user_id));all.indeterminate=visible.some(p=>platformSelectedRecipientIds.has(p.user_id))&&!all.checked}
+ if(count)count.textContent=visible.filter(p=>platformSelectedRecipientIds.has(p.user_id)).length+" sélectionné(s)";
  if(list)list.querySelectorAll("[data-platform-recipient]").forEach(row=>{const checked=platformSelectedRecipientIds.has(row.dataset.platformRecipient);row.classList.toggle("selected",checked);row.setAttribute("aria-selected",String(checked));const box=row.querySelector("input");if(box)box.checked=checked});
 }
 function togglePlatformRecipient(id){if(platformSelectedRecipientIds.has(id))platformSelectedRecipientIds.delete(id);else platformSelectedRecipientIds.add(id);updatePlatformRecipientSelectionUI()}
 function renderPlatformRecipientList(){
  const list=$("platformRecipientList");if(!list)return;
- list.innerHTML=platformMessageContacts.map(p=>'<button type="button" role="option" aria-selected="false" class="platform-recipient-row" data-platform-recipient="'+p.user_id+'"><input class="platform-recipient-check" type="checkbox" tabindex="-1" aria-hidden="true"><span class="platform-recipient-info"><b>'+escapeHtml(p.display_name||"Membre")+'</b><small>'+escapeHtml([p.recipient_group||p.role,p.school_name,p.service_title].filter(Boolean).join(" — "))+'</small></span></button>').join("")||'<div class="empty">Aucun contact autorisé pour le moment.</div>';
+ const visible=platformVisibleMessageContacts();
+ if(currentProfile?.role==="webmaster_admin"&&!$("platformSchoolFilter")?.value){list.innerHTML='<div class="empty">Choisissez un établissement pour afficher ses correspondants.</div>';updatePlatformRecipientSelectionUI();return}
+ list.innerHTML=visible.map(p=>'<button type="button" role="option" aria-selected="false" class="platform-recipient-row" data-platform-recipient="'+p.user_id+'"><input class="platform-recipient-check" type="checkbox" tabindex="-1" aria-hidden="true"><span class="platform-recipient-info"><b>'+escapeHtml(p.display_name||"Membre")+'</b><small>'+escapeHtml([p.recipient_group||p.role,p.school_name,p.service_title].filter(Boolean).join(" — "))+'</small></span></button>').join("")||'<div class="empty">Aucun contact autorisé pour cet établissement.</div>';
  list.querySelectorAll("[data-platform-recipient]").forEach(row=>{
   const id=row.dataset.platformRecipient;
   row.addEventListener("pointerdown",()=>{platformLongPressTriggered=false;platformLongPressTimer=setTimeout(()=>{platformLongPressTriggered=true;if(!platformRecipientSelectionMode){platformRecipientSelectionMode=true;platformSelectedRecipientIds.clear()}if(!platformSelectedRecipientIds.has(id))platformSelectedRecipientIds.add(id);updatePlatformRecipientSelectionUI()},480)});
   ["pointerup","pointerleave","pointercancel"].forEach(ev=>row.addEventListener(ev,()=>{if(platformLongPressTimer){clearTimeout(platformLongPressTimer);platformLongPressTimer=null}}));
   row.addEventListener("contextmenu",e=>e.preventDefault());
-  row.addEventListener("click",()=>{if(platformLongPressTriggered){platformLongPressTriggered=false;return}if(platformRecipientSelectionMode)togglePlatformRecipient(id)});
+  row.addEventListener("click",()=>{if(platformLongPressTriggered){platformLongPressTriggered=false;return}if(!platformRecipientSelectionMode){platformRecipientSelectionMode=true;platformSelectedRecipientIds.clear()}togglePlatformRecipient(id)});
  });
  updatePlatformRecipientSelectionUI();
 }
-$("platformSelectAllCheckbox")?.addEventListener("change",e=>{if(e.target.checked)platformMessageContacts.forEach(p=>platformSelectedRecipientIds.add(p.user_id));else platformSelectedRecipientIds.clear();updatePlatformRecipientSelectionUI()});
+$("platformSelectAllCheckbox")?.addEventListener("change",e=>{const visible=platformVisibleMessageContacts();if(e.target.checked)visible.forEach(p=>platformSelectedRecipientIds.add(p.user_id));else visible.forEach(p=>platformSelectedRecipientIds.delete(p.user_id));updatePlatformRecipientSelectionUI()});
 
 function platformContactLabel(p){return [p.recipient_group||p.role||"Contact",p.display_name||"Membre",p.school_name,p.service_title].filter(Boolean).join(" — ")}
 async function loadPlatformMessaging(){
  const list=$("platformConversationList"),hint=$("platformMessageDirectoryHint"),status=$("platformMessageStatus");if(!list)return;list.innerHTML='<div class="empty">Chargement…</div>';
  const {data:people,error:de}=await client.rpc("platform_message_identity_directory");if(de){list.textContent="Accès indisponible : "+de.message;if(hint)hint.textContent="Vérifiez les droits du compte.";return}
- platformMessageContacts=people||[];platformSelectedRecipientIds.clear();platformRecipientSelectionMode=false;renderPlatformRecipientList();
+ platformMessageContacts=people||[];platformSelectedRecipientIds.clear();platformRecipientSelectionMode=false;populatePlatformSchoolFilter();renderPlatformRecipientList();
  if(hint)hint.textContent=platformMessageContacts.length?platformMessageContacts.length+" contact(s) disponible(s).":"Aucun correspondant autorisé n’est encore enregistré.";
  if(status&&!platformMessageContacts.length)status.textContent="Aucun destinataire disponible pour votre fonction.";
  const {data:members,error:me}=await client.from("platform_conversation_members").select("conversation_id,last_read_at").eq("user_id",currentUser.id);if(me){list.textContent="Conversations indisponibles : "+me.message;return}
@@ -2594,7 +2616,7 @@ async function openPlatformConversation(id,subject){
  $("platformMessageForm").onsubmit=async e=>{e.preventDefault();const input=e.currentTarget.elements.message,bodyText=input.value.trim();if(!bodyText)return;const b=e.currentTarget.querySelector("button");b.disabled=true;const {error:se}=await client.from("platform_messages").insert({conversation_id:id,sender_id:currentUser.id,body:bodyText});b.disabled=false;if(se){alert("Message non envoyé : "+se.message);return}await openPlatformConversation(id,subject);await loadPlatformMessaging()};
  if(platformMessagingLiveChannel)client.removeChannel(platformMessagingLiveChannel);platformMessagingLiveChannel=client.channel("platform-messages-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"platform_messages",filter:"conversation_id=eq."+id},()=>openPlatformConversation(id,subject)).subscribe();
 }
-$("platformMessageNewForm")?.addEventListener("submit",async e=>{e.preventDefault();const status=$("platformMessageStatus"),subject=$("platformMessageSubject").value.trim(),recipients=[...platformSelectedRecipientIds].filter(x=>x&&x!==currentUser.id);if(!recipients.length){status.textContent="Sélectionnez au moins un destinataire.";return}const b=$("platformMessageStart");b.disabled=true;status.textContent="Création de l’échange…";try{const {data:c,error:ce}=await client.from("platform_conversations").insert({subject:subject||"Échange officiel",created_by:currentUser.id}).select("id,subject").single();if(ce)throw ce;const {error:me}=await client.from("platform_conversation_members").insert(recipients.map(user_id=>({conversation_id:c.id,user_id})));if(me)throw me;$("platformMessageSubject").value="";platformSelectedRecipientIds.clear();platformRecipientSelectionMode=false;renderPlatformRecipientList();status.textContent="Échange créé avec "+recipients.length+" destinataire(s).";activePlatformConversationId=c.id;await loadPlatformMessaging();await openPlatformConversation(c.id,c.subject)}catch(err){status.textContent="Impossible de créer l’échange : "+err.message}finally{b.disabled=false}});
+$("platformMessageNewForm")?.addEventListener("submit",async e=>{e.preventDefault();const status=$("platformMessageStatus"),subject=$("platformMessageSubject").value.trim(),recipients=[...platformSelectedRecipientIds].filter(x=>x&&x!==currentUser.id);if(currentProfile?.role==="webmaster_admin"&&!$("platformSchoolFilter")?.value){status.textContent="Choisissez d’abord un établissement.";return}if(!recipients.length){status.textContent="Sélectionnez au moins un destinataire.";return}const b=$("platformMessageStart");b.disabled=true;status.textContent="Création de l’échange…";try{const {data:c,error:ce}=await client.from("platform_conversations").insert({subject:subject||"Échange officiel",created_by:currentUser.id}).select("id,subject").single();if(ce)throw ce;const participants=[...new Set([currentUser.id,...recipients])].map(user_id=>({conversation_id:c.id,user_id}));const {error:me}=await client.from("platform_conversation_members").insert(participants);if(me)throw me;$("platformMessageSubject").value="";platformSelectedRecipientIds.clear();platformRecipientSelectionMode=false;renderPlatformRecipientList();status.textContent="Échange créé avec "+recipients.length+" destinataire(s).";activePlatformConversationId=c.id;await loadPlatformMessaging();await openPlatformConversation(c.id,c.subject)}catch(err){status.textContent="Impossible de créer l’échange : "+err.message}finally{b.disabled=false}});
 $("refreshPlatformMessaging")?.addEventListener("click",loadPlatformMessaging);
 
 async function loadStorageUsage(){
