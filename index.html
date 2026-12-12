@@ -1046,9 +1046,6 @@ function setupQuickNav(view){
   if(role==="parent"&&page==="establishments")loadParentEstablishments();
  };
  nav.querySelectorAll("button").forEach(b=>b.onclick=()=>set(b.dataset.page));
- const settingsItem=nav.querySelector('[data-page="settings"]');
- [...nav.querySelectorAll("button")].filter(b=>b!==settingsItem).sort((a,b)=>a.textContent.replace(/^⚙\s*/,"").trim().localeCompare(b.textContent.replace(/^⚙\s*/,"").trim(),"fr",{sensitivity:"base"})).forEach(b=>nav.appendChild(b));
- if(settingsItem)nav.appendChild(settingsItem);
  if(installButton&&installButton.parentElement!==$("drawerMenu"))$("drawerMenu").appendChild(installButton);
  $("drawerMenu").appendChild(nav);set(wm?"schools":"home");if(!wm)loadManagedServices();setupDrawerProfile();
 }
@@ -1923,12 +1920,13 @@ $("enableBrowserAlerts").addEventListener("click",async()=>{
  status.textContent=permission==="granted"?"Alertes autorisées lorsque Web School 241 est ouvert dans ce navigateur.":"Autorisation non accordée.";
 });
 function blogPersonName(p){return p?.display_name||[p?.first_name,p?.last_name].filter(Boolean).join(" ")||"Membre de l’établissement"}
-function blogAuthorFunction(p,authorRows){const meta=authorRows.find(x=>x.user_id===p?.user_id)||{},gender=meta.gender||meta.civility||"",female=/female|femme|madame|mme|^f$/i.test(gender);if(p?.role==="school_founder")return female?"Madame la fondatrice":"Fondateur de l’établissement";if(p?.role==="school_director")return female?"Madame la directrice":"Directeur de l’établissement";if(meta.position_title){const title=String(meta.position_title).trim();if(/^(madame|monsieur|mme|m\.)\b/i.test(title))return title;const feminine=female||/secr[ée]taire|coordinatrice|directrice|fondatrice|diaconesse|ma[iî]tresse|assistante|infirmi[eè]re/i.test(title);if(/^(la|le)\s/i.test(title))return (feminine?"Madame ":"Monsieur ")+title;return feminine?"Madame la "+title.toLocaleLowerCase("fr-FR"):"Monsieur le "+title.toLocaleLowerCase("fr-FR")}if(p?.role==="teacher"){const levels=meta.class_levels||[];return female?"Madame la maîtresse"+(levels.length?" de "+levels.join(", "):""):"Maître"+(levels.length?" de "+levels.join(", "):"")}if(p?.role==="parent"){const rel=String(meta.parent_relationship||"").toLowerCase(),mother=/m[eè]re|mother|maman|tutrice|guardian_female/.test(rel)||female,children=meta.children_names||[];return (mother?"Maman de ":"Papa de ")+(children.join(", ")||"son enfant")}return p?.role==="school_staff"?"Personnel de l’établissement":"Membre de l’établissement"}
+function blogAuthorFunction(p,authorRows){const meta=authorRows.find(x=>x.user_id===p?.user_id)||{},gender=meta.gender||meta.civility||"",female=/female|femme|madame|mme|^f$/i.test(gender);if(p?.role==="school_founder")return female?"Madame la fondatrice":"Fondateur de l’établissement";if(p?.role==="school_director")return female?"Madame la directrice":"Directeur de l’établissement";const assignedTitle=meta.position_title||meta.service_title;if(assignedTitle){const title=String(assignedTitle).trim();if(/^(madame|monsieur|mme|m\.)\b/i.test(title))return title;const feminine=female||/secr[ée]taire|coordinatrice|directrice|fondatrice|diaconesse|ma[iî]tresse|assistante|infirmi[eè]re/i.test(title);if(/^(la|le)\s/i.test(title))return (feminine?"Madame ":"Monsieur ")+title;return feminine?"Madame la "+title.toLocaleLowerCase("fr-FR"):"Monsieur le "+title.toLocaleLowerCase("fr-FR")}if(p?.role==="teacher"){const levels=meta.class_levels||[];return female?"Madame la maîtresse"+(levels.length?" de "+levels.join(", "):""):"Maître"+(levels.length?" de "+levels.join(", "):"")}if(p?.role==="parent"){const rel=String(meta.parent_relationship||"").toLowerCase(),mother=/m[eè]re|mother|maman|tutrice|guardian_female/.test(rel)||female,children=meta.children_names||[];return (mother?"Maman de ":"Papa de ")+(children.join(", ")||"son enfant")}return p?.role==="school_staff"?"Personnel de l’établissement":"Membre de l’établissement"}
 function blogPublicationDate(value){const d=new Date(value);return d.toLocaleDateString("fr-FR",{weekday:"short",day:"2-digit",month:"short",year:"numeric"}).toUpperCase()+" · "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",hour12:false})}
 function blogAvatarMarkup(p,sizeClass="blog-mini-avatar"){
  const name=blogPersonName(p),url=p?.avatar_url;
  return url?'<img class="'+sizeClass+'" src="'+escapeHtml(url)+'" alt="">':'<span class="blog-mini-avatar blog-mini-fallback '+sizeClass+'">'+escapeHtml(name.slice(0,1).toUpperCase())+'</span>';
 }
+function messageAuthorMarkup(person,mine){const name=blogPersonName(person),position=blogAuthorFunction(person,[person||{}]);return '<div class="message-bubble-author">'+blogAvatarMarkup(person,"message-author-avatar")+'<span class="message-author-text"><b>'+escapeHtml(name)+'</b>'+(mine?'<em>Vous</em>':'')+'<small>'+escapeHtml(position)+'</small></span></div>'}
 async function loadBlogPeople(schoolId=currentProfile?.school_id||currentSchoolData?.id){
  const select=$("blogMentions");if(!select||!schoolId)return;
  const {data,error:err}=await client.rpc("school_member_directory",{p_school_id:schoolId});
@@ -2127,7 +2125,7 @@ function populateMessageRecipients(kind){
 async function loadSchoolMessaging(){
  const schoolId=messagingSchoolId();if(!schoolId){$("schoolConversationList").innerHTML='<div class="empty">Ouvrez d’abord l’espace d’un établissement pour accéder à sa messagerie.</div>';return}
  $("schoolConversationList").innerHTML='<div class="empty">Chargement…</div>';
- const {data:people,error:peopleError}=await client.rpc("school_message_directory",{p_school_id:schoolId});
+ const {data:people,error:peopleError}=await client.rpc("school_message_identity_directory",{p_school_id:schoolId});
  if(peopleError){$("schoolConversationList").textContent="Contacts indisponibles : "+peopleError.message;return}
  schoolMessageContacts=people||[];
  $("messageTargetType").onchange=()=>populateMessageRecipients($("messageTargetType").value);
@@ -2138,11 +2136,11 @@ async function loadSchoolMessaging(){
  if(memberError){$("schoolConversationList").textContent="Conversations indisponibles : "+memberError.message;return}
  const ids=(members||[]).map(x=>x.conversation_id);
  if(!ids.length){$("schoolConversationList").innerHTML='<div class="empty">Aucune conversation. Démarrez un échange avec un service ou une personne.</div>';return}
- const {data:conversations,error:convError}=await client.from("school_conversations").select("id,subject,conversation_type,service_key,last_message_at").in("id",ids).order("last_message_at",{ascending:false});
+ const {data:conversations,error:convError}=await client.from("school_conversations").select("id,subject,conversation_type,service_key,last_message_at,created_by").in("id",ids).order("last_message_at",{ascending:false});
  if(convError){$("schoolConversationList").textContent="Conversations indisponibles : "+convError.message;return}
  $("schoolConversationList").innerHTML="";
  (conversations||[]).forEach(c=>{
-  const button=document.createElement("button");button.type="button";button.className="message-conversation-row"+(activeSchoolConversationId===c.id?" active":"");const membership=(members||[]).find(m=>m.conversation_id===c.id);const unread=!membership?.last_read_at||new Date(c.last_message_at)>new Date(membership.last_read_at);button.innerHTML="<b>"+escapeHtml(c.subject||"Conversation")+(unread?' <span style="color:var(--g)">• Nouveau</span>':"")+"</b><small>"+new Date(c.last_message_at).toLocaleString("fr-FR")+"</small>";
+  const button=document.createElement("button");button.type="button";button.className="message-conversation-row"+(activeSchoolConversationId===c.id?" active":"");const membership=(members||[]).find(m=>m.conversation_id===c.id);const unread=!membership?.last_read_at||new Date(c.last_message_at)>new Date(membership.last_read_at);button.innerHTML="<b>"+escapeHtml(c.subject||"Conversation")+(unread?' <span style="color:var(--g)">• Nouveau</span>':"")+"</b><small>"+(c.created_by===currentUser.id?"Échange démarré par vous":"Échange reçu")+" · "+new Date(c.last_message_at).toLocaleString("fr-FR")+"</small>";
   button.addEventListener("click",()=>openSchoolConversation(c.id,c.subject));$("schoolConversationList").append(button);
  });
  if(activeSchoolConversationId&&ids.includes(activeSchoolConversationId))await openSchoolConversation(activeSchoolConversationId,(conversations||[]).find(c=>c.id===activeSchoolConversationId)?.subject);
@@ -2152,14 +2150,15 @@ async function openSchoolConversation(conversationId,subject){
  await client.from("school_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",conversationId).eq("user_id",currentUser.id);
  const {data:members}=await client.from("school_conversation_members").select("user_id").eq("conversation_id",conversationId);
  const ids=(members||[]).map(x=>x.user_id);
- const {data:profiles}=await client.rpc("school_message_directory",{p_school_id:messagingSchoolId()});
+ const {data:profiles,error:profilesError}=await client.rpc("school_message_identity_directory",{p_school_id:messagingSchoolId()});
+ if(profilesError){$("schoolMessageThread").textContent="Profils des correspondants indisponibles : "+profilesError.message;return}
  const people=(profiles||[]).filter(p=>ids.includes(p.user_id));
  const {data:messages,error}=await client.from("school_messages").select("id,sender_id,body,created_at,shared_post_id").eq("conversation_id",conversationId).order("created_at",{ascending:true}).limit(100);
  if(error){$("schoolMessageThread").textContent="Messages indisponibles : "+error.message;return}
  let html='<div class="message-thread-head">'+escapeHtml(subject||"Conversation")+'</div><div class="message-thread-body" id="schoolMessageThreadBody">';
  for(const m of messages||[]){
-  const author=people.find(p=>p.user_id===m.sender_id),mine=m.sender_id===currentUser.id;
-  html+='<div class="message-bubble'+(mine?" mine":"")+'">'+(mine?"":'<b>'+escapeHtml(blogPersonName(author))+'</b><br>')+escapeHtml(m.body);
+  const mine=m.sender_id===currentUser.id,author=people.find(p=>p.user_id===m.sender_id)||(mine?currentProfile:null);
+  html+='<div class="message-bubble'+(mine?" mine":"")+'">'+messageAuthorMarkup(author,mine)+'<div class="message-bubble-text">'+escapeHtml(m.body)+'</div>';
   if(m.shared_post_id){
    const {data:post}=await client.from("blog_posts").select("caption,image_path").eq("id",m.shared_post_id).maybeSingle();
    if(post?.image_path){const {data:signed}=await client.storage.from("school-blog").createSignedUrl(post.image_path,3600);if(signed?.signedUrl)html+='<img src="'+escapeHtml(signed.signedUrl)+'" alt="Photo partagée">'}
@@ -2228,23 +2227,23 @@ $("platformSelectAllCheckbox")?.addEventListener("change",e=>{if(e.target.checke
 function platformContactLabel(p){return [p.recipient_group||p.role||"Contact",p.display_name||"Membre",p.school_name,p.service_title].filter(Boolean).join(" — ")}
 async function loadPlatformMessaging(){
  const list=$("platformConversationList"),hint=$("platformMessageDirectoryHint"),status=$("platformMessageStatus");if(!list)return;list.innerHTML='<div class="empty">Chargement…</div>';
- const {data:people,error:de}=await client.rpc("platform_message_directory");if(de){list.textContent="Accès indisponible : "+de.message;if(hint)hint.textContent="Vérifiez les droits du compte.";return}
+ const {data:people,error:de}=await client.rpc("platform_message_identity_directory");if(de){list.textContent="Accès indisponible : "+de.message;if(hint)hint.textContent="Vérifiez les droits du compte.";return}
  platformMessageContacts=people||[];platformSelectedRecipientIds.clear();platformRecipientSelectionMode=false;renderPlatformRecipientList();
  if(hint)hint.textContent=platformMessageContacts.length?platformMessageContacts.length+" contact(s) disponible(s).":"Aucun correspondant autorisé n’est encore enregistré.";
  if(status&&!platformMessageContacts.length)status.textContent="Aucun destinataire disponible pour votre fonction.";
  const {data:members,error:me}=await client.from("platform_conversation_members").select("conversation_id,last_read_at").eq("user_id",currentUser.id);if(me){list.textContent="Conversations indisponibles : "+me.message;return}
  const ids=(members||[]).map(x=>x.conversation_id);if(!ids.length){list.innerHTML='<div class="empty">Aucun échange officiel pour le moment.</div>';$("platformMessageThread").innerHTML='<div class="empty">Choisissez un destinataire pour commencer.</div>';return}
- const {data:convs,error:ce}=await client.from("platform_conversations").select("id,subject,last_message_at").in("id",ids).order("last_message_at",{ascending:false});if(ce){list.textContent=ce.message;return}
- list.innerHTML="";(convs||[]).forEach(c=>{const m=(members||[]).find(x=>x.conversation_id===c.id),unread=!m?.last_read_at||new Date(c.last_message_at)>new Date(m.last_read_at),b=document.createElement("button");b.type="button";b.className="message-conversation-row"+(activePlatformConversationId===c.id?" active":"");b.innerHTML="<b>"+escapeHtml(c.subject||"Échange officiel")+(unread?' <span style="color:var(--g)">• Nouveau</span>':"")+"</b><small>"+new Date(c.last_message_at).toLocaleString("fr-FR")+"</small>";b.onclick=()=>openPlatformConversation(c.id,c.subject);list.append(b)});
+ const {data:convs,error:ce}=await client.from("platform_conversations").select("id,subject,last_message_at,created_by").in("id",ids).order("last_message_at",{ascending:false});if(ce){list.textContent=ce.message;return}
+ list.innerHTML="";(convs||[]).forEach(c=>{const m=(members||[]).find(x=>x.conversation_id===c.id),unread=!m?.last_read_at||new Date(c.last_message_at)>new Date(m.last_read_at),b=document.createElement("button");b.type="button";b.className="message-conversation-row"+(activePlatformConversationId===c.id?" active":"");b.innerHTML="<b>"+escapeHtml(c.subject||"Échange officiel")+(unread?' <span style="color:var(--g)">• Nouveau</span>':"")+"</b><small>"+(c.created_by===currentUser.id?"Échange démarré par vous":"Échange reçu")+" · "+new Date(c.last_message_at).toLocaleString("fr-FR")+"</small>";b.onclick=()=>openPlatformConversation(c.id,c.subject);list.append(b)});
  if(activePlatformConversationId&&ids.includes(activePlatformConversationId))await openPlatformConversation(activePlatformConversationId,(convs||[]).find(c=>c.id===activePlatformConversationId)?.subject);
 }
 async function openPlatformConversation(id,subject){
  activePlatformConversationId=id;await client.from("platform_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",id).eq("user_id",currentUser.id);
  const {data:members,error:me}=await client.from("platform_conversation_members").select("user_id").eq("conversation_id",id);if(me){$("platformMessageThread").textContent=me.message;return}
- const ids=(members||[]).map(x=>x.user_id),people=[{user_id:currentUser.id,display_name:currentProfile?.display_name||"Moi"},...platformMessageContacts].filter((p,i,a)=>ids.includes(p.user_id)&&a.findIndex(x=>x.user_id===p.user_id)===i);
+ const ids=(members||[]).map(x=>x.user_id),self={...currentProfile,user_id:currentUser.id,display_name:currentProfile?.display_name||currentUser?.email||"Mon compte"},people=[self,...platformMessageContacts].filter((p,i,a)=>ids.includes(p.user_id)&&a.findIndex(x=>x.user_id===p.user_id)===i);
  const {data:msgs,error}=await client.from("platform_messages").select("id,sender_id,body,created_at").eq("conversation_id",id).order("created_at",{ascending:true}).limit(150);if(error){$("platformMessageThread").textContent=error.message;return}
  let html='<div class="message-thread-head">'+escapeHtml(subject||"Échange officiel")+'</div><div class="message-thread-body" id="platformMessageThreadBody">';
- for(const m of msgs||[]){const a=people.find(p=>p.user_id===m.sender_id),mine=m.sender_id===currentUser.id;html+='<div class="message-bubble'+(mine?" mine":"")+'">'+(mine?"":'<b>'+escapeHtml(a?.display_name||"Correspondant")+'</b><br>')+escapeHtml(m.body)+'<small>'+new Date(m.created_at).toLocaleString("fr-FR")+'</small></div>'}
+ for(const m of msgs||[]){const mine=m.sender_id===currentUser.id,a=people.find(p=>p.user_id===m.sender_id)||(mine?self:null);html+='<div class="message-bubble'+(mine?" mine":"")+'">'+messageAuthorMarkup(a,mine)+'<div class="message-bubble-text">'+escapeHtml(m.body)+'</div><small>'+new Date(m.created_at).toLocaleString("fr-FR")+'</small></div>'}
  html+='</div><div class="message-emoji-tools">'+["😀","😊","🙏","👏","👍","❤️","📚","📄"].map(e=>'<button type="button" data-platform-emoji="'+e+'">'+e+'</button>').join("")+'</div><form id="platformMessageForm" class="message-compose"><input name="message" maxlength="5000" placeholder="Écrire un message officiel…" required><button class="btn primary" type="submit">Envoyer</button></form>';
  $("platformMessageThread").innerHTML=html;const body=$("platformMessageThreadBody");body.scrollTop=body.scrollHeight;
  $("platformMessageThread").querySelectorAll("[data-platform-emoji]").forEach(b=>b.onclick=()=>{const i=$("platformMessageForm")?.elements.message;if(!i)return;const a=i.selectionStart??i.value.length,z=i.selectionEnd??i.value.length,e=b.dataset.platformEmoji;i.value=i.value.slice(0,a)+e+i.value.slice(z);i.focus();i.setSelectionRange(a+e.length,a+e.length)});
@@ -3642,6 +3641,7 @@ body.webmaster-dashboard .quicknav button:active,body.member-dashboard .quicknav
 </style>
 
 <style id="webschool-universal-button-feedback">
+.message-bubble-author{display:flex;align-items:center;gap:7px;margin-bottom:5px;min-width:0}.message-author-avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;background:#e8f1eb}.message-author-text{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}.message-author-text b{font-size:10px;line-height:1.2}.message-author-text em{font-size:9px;font-style:normal;font-weight:800;color:#17633d;background:#dff0e5;border-radius:10px;padding:2px 6px}.message-author-text small{display:block;flex-basis:100%;font-size:9px;color:var(--muted);line-height:1.2}.message-bubble-text{white-space:pre-wrap;overflow-wrap:anywhere}.message-bubble>small{display:block;font-size:9px;color:var(--muted);margin-top:5px;text-align:right}.message-bubble.mine .message-bubble-author{flex-direction:row-reverse}.message-bubble.mine .message-author-text{text-align:right;justify-content:flex-end}.message-bubble.mine .message-author-text small{width:100%}
 button,.btn,[role="button"]{transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
 button.ws-button-pressed,.btn.ws-button-pressed,[role="button"].ws-button-pressed{transform:scale(.975);filter:brightness(.94);box-shadow:0 0 0 3px rgba(20,118,75,.16)!important}
 button:focus-visible,.btn:focus-visible,[role="button"]:focus-visible{outline:3px solid rgba(20,118,75,.42)!important;outline-offset:2px}
