@@ -794,6 +794,7 @@ function setupQuickNav(view){
  const set=page=>{
   nav.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
   items.forEach(n=>{if(!n)return;let p=n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");n.classList.toggle("hidden",p!==page)});
+  document.body.classList.toggle("account-settings-open",page==="settings");
   /* Le panneau JSP est un panneau partagé placé directement dans main : le gérer explicitement évite qu'un parent de navigation le laisse masqué. */
   if(jspPanel){if(page==="jsp"){jspPanel.classList.remove("hidden");jspPanel.style.setProperty("display","block","important");jspPanel.style.setProperty("visibility","visible","important");jspPanel.style.setProperty("opacity","1","important");}else{jspPanel.classList.add("hidden");jspPanel.style.removeProperty("display");jspPanel.style.removeProperty("visibility");jspPanel.style.removeProperty("opacity");}}
   closeDrawer();
@@ -2768,6 +2769,7 @@ body.ws-fx-snowy .ws-fxbtn.ws-cracked{
 #globalSearchToggle.ws-search-toggle-hidden{display:none!important}
 #globalSearchResults{position:absolute!important;left:0!important;right:0!important;top:calc(100% + 7px)!important;max-height:min(48vh,340px)!important;overflow:auto!important;background:#fff!important;border:1px solid #dce7df!important;border-radius:10px!important;box-shadow:0 8px 24px #102d1c25!important}
 @media(max-width:640px){#globalSearchPanel{left:40px!important;right:42px!important}#globalSearchInput{height:34px!important;font-size:12px!important;padding:5px 9px!important}}
+body.account-settings-open #memberView,body.account-settings-open #webmasterView{display:none!important}body.account-settings-open main>#accountSettingsPanel{display:flex!important;flex:1;min-height:0;overflow:hidden}body.account-settings-open #accountSettingsPanel>.panel{flex:1;min-height:0;overflow:auto}
 </style>
 </body>
 </html>
