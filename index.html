@@ -984,7 +984,7 @@ let dashboardReturnView="memberView";
 function setupQuickNav(view){
  const nav=$(view==="webmasterView"?"webmasterNav":"memberNav");if(!nav)return;const wm=view==="webmasterView",role=currentProfile?.role;$("globalSearchToggle")?.classList.toggle("hidden",!adminSearchEnabled());
  if(wm&&!nav.querySelector('[data-page="jsp"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="jsp">JSP — Je suis parent</button>');
- if((wm||["school_founder","school_director","school_staff"].includes(role))&&!nav.querySelector('[data-page="platform-messaging"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="platform-messaging">Messagerie officielle</button>');
+ if((wm||["school_founder","school_director","school_staff","school_accounting","accounting","school_treasury","treasury","platform_treasury","platform_high_admin","platform_high_administration","platform_admin","high_administration"].includes(role))&&!nav.querySelector('[data-page="platform-messaging"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="platform-messaging">Messagerie officielle</button>');
   if(!wm&&["school_founder","school_director","school_staff"].includes(role)&&!nav.querySelector('[data-page="canteen"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="canteen">Cantine</button>');
  if(!wm&&role==="parent"){
   if(!nav.querySelector('[data-page="jsp"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="jsp">JSP — Je suis parent</button>');
