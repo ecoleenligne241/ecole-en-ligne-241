@@ -2240,7 +2240,7 @@ function releaseSnow(){
   if(ledgeOK){for(let i=0;i<count;i++){const x=rnd(ledgeL,Math.max(ledgeL+1,ledgeR)),y=ledge-1+rnd(0,amount+3);add({k:"shard",x,y,vx:rnd(-105,105),vy:rnd(35,145),gy:rnd(260,520),drag:rnd(.975,.992),life:rnd(1.1,2.2),max:2.2,r:rnd(3,9),rot:rnd(0,6.28),vr:rnd(-9,9),col:"225,244,255"})}
     for(let i=0;i<Math.round(count*.55);i++){const x=rnd(ledgeL,Math.max(ledgeL+1,ledgeR)),y=ledge+rnd(0,amount+5);add({k:"dot",x,y,vx:rnd(-75,75),vy:rnd(45,125),gy:rnd(180,360),drag:.985,life:rnd(.7,1.5),max:1.5,r:rnd(1.5,3.5),rot:0,vr:0})}}
   acc=0;snowHoldUntil=0}
-function topCheck(){if(RM||!snowy())return;let mx=0;const list=[document.scrollingElement,...document.querySelectorAll(SCROLLERS)];for(const el of list){if(el&&el.clientHeight>120)mx=Math.max(mx,el.scrollTop||0)}if(mx<=2)acc=0}
+function topCheck(){if(RM||!snowy())return;let mx=0;const list=[document.scrollingElement,...document.querySelectorAll(SCROLLERS)];for(const el of list){if(el&&el.clientHeight>120)mx=Math.max(mx,el.scrollTop||0)}if(mx<=2&&!snowHoldUntil)acc=0}
 document.addEventListener("scroll",onScroll,{capture:true,passive:true});
 setInterval(()=>{findLedge();topCheck()},220);
 
