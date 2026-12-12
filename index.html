@@ -1814,9 +1814,9 @@ async function renderSession(user){
  }
  await enterSchoolSession(profile,schools[0]);
 }
-async function applySchoolTheme(school){const valid=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||"")?v:f;const colors={primary:valid(school?.primary_color,"#14764b"),secondary:valid(school?.secondary_color,"#f3c623"),tertiary:valid(school?.tertiary_color,"#1769a6"),accent:valid(school?.accent_color,"#f3c623")};const root=document.documentElement;root.style.setProperty("--g",colors.primary);root.style.setProperty("--gd",colors.primary);root.style.setProperty("--y",colors.secondary);root.style.setProperty("--b",colors.tertiary);root.style.setProperty("--ws-tertiary",colors.tertiary);root.style.setProperty("--ws-accent",colors.accent)}
+function applySchoolTheme(school){const valid=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||"")?v:f;const colors={primary:valid(school?.primary_color,"#14764b"),secondary:valid(school?.secondary_color,"#f3c623"),tertiary:valid(school?.tertiary_color,"#1769a6"),accent:valid(school?.accent_color,"#f3c623")};const root=document.documentElement;root.style.setProperty("--g",colors.primary);root.style.setProperty("--gd",colors.primary);root.style.setProperty("--y",colors.secondary);root.style.setProperty("--b",colors.tertiary);root.style.setProperty("--ws-tertiary",colors.tertiary);root.style.setProperty("--ws-accent",colors.accent)}
 function loadSchoolThemeSettings(school){$("schoolPrimaryColor").value=/^#[0-9a-f]{6}$/i.test(school?.primary_color||"")?school.primary_color:"#14764b";$("schoolSecondaryColor").value=/^#[0-9a-f]{6}$/i.test(school?.secondary_color||"")?school.secondary_color:"#f3c623";$("schoolTertiaryColor").value=/^#[0-9a-f]{6}$/i.test(school?.tertiary_color||"")?school.tertiary_color:"#1769a6";$("schoolAccentColor").value=/^#[0-9a-f]{6}$/i.test(school?.accent_color||"")?school.accent_color:"#f3c623"}
-function enterSchoolSession(profile,school){
+async function enterSchoolSession(profile,school){
  if(!school||school.status!=="active"){show("loginView");error("loginError","Cet établissement n’est pas actuellement accessible. Contactez son administration.");return}
  currentProfile={...profile,school_id:school.id};currentSchoolData=school;
  loadSchoolServiceSchedules();subscribeSchoolBranding(school.id);
