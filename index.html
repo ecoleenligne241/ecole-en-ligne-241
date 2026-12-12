@@ -997,7 +997,7 @@ function setupQuickNav(view){
  if(jspPanel&&mainRoot&&jspPanel.parentElement!==mainRoot)mainRoot.insertBefore(jspPanel,$("studentWorkspace")||null);
  const items=wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("accountSettingsPanel")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("accountSettingsPanel"),$("schoolContractPanel")];
  const set=page=>{
-  if(role==="parent"&&!currentProfile?.school_id&&(page==="home"||page==="blog"))page="establishments";
+  if(role==="parent"&&!currentProfile?.school_id&&!currentSchoolData?.id&&(page==="home"||page==="blog"))page="establishments";
   nav.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
   items.forEach(n=>{if(!n)return;let p=n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");const active=p===page;n.classList.toggle("hidden",!active);n.classList.toggle("ws-page-hidden",!active);if(!active)n.style.setProperty("display","none","important");else n.style.removeProperty("display")});
   document.body.classList.toggle("account-settings-open",page==="settings");
@@ -1881,9 +1881,9 @@ function blogAvatarMarkup(p,sizeClass="blog-mini-avatar"){
  const name=blogPersonName(p),url=p?.avatar_url;
  return url?'<img class="'+sizeClass+'" src="'+escapeHtml(url)+'" alt="">':'<span class="blog-mini-avatar blog-mini-fallback '+sizeClass+'">'+escapeHtml(name.slice(0,1).toUpperCase())+'</span>';
 }
-async function loadBlogPeople(){
- const select=$("blogMentions");if(!select||!currentProfile?.school_id)return;
- const {data,error:err}=await client.from("profiles").select("user_id,display_name,first_name,last_name,role,avatar_url").eq("school_id",currentProfile.school_id).eq("role","parent").order("display_name");
+async function loadBlogPeople(schoolId=currentProfile?.school_id||currentSchoolData?.id){
+ const select=$("blogMentions");if(!select||!schoolId)return;
+ const {data,error:err}=await client.from("school_member_directory").select("user_id,school_id,display_name,first_name,last_name,role,avatar_url").eq("school_id",schoolId).eq("role","parent").order("display_name");
  blogPeopleCache=data||[];
  select.innerHTML=blogPeopleCache.map(p=>'<option value="'+p.user_id+'">'+escapeHtml(blogPersonName(p))+'</option>').join("")||'<option disabled>Aucun parent enregistré</option>';
 }
@@ -1952,7 +1952,7 @@ function showBlogPhoto(post,signedUrl,profiles,likes,comments,mentions){
  activeBlogPhoto={post,signedUrl,profiles,likes,comments,mentions};
  $("blogPhotoLightbox").classList.remove("hidden");renderBlogPhotoModal();
 }
-async function loadSchoolBlog(schoolId=currentProfile?.school_id,feedId="blogFeed"){
+async function loadSchoolBlog(schoolId=currentProfile?.school_id||currentSchoolData?.id,feedId="blogFeed"){
  const feed=$(feedId);if(!feed||!schoolId)return;
  feed.innerHTML='<div class="empty">Chargement…</div>';
  const {data:posts,error:err}=await client.from("blog_posts").select("id,author_id,caption,image_path,created_at").eq("school_id",schoolId).order("created_at",{ascending:false}).limit(30);
@@ -1962,7 +1962,7 @@ async function loadSchoolBlog(schoolId=currentProfile?.school_id,feedId="blogFee
  const [likesRes,commentsRes,profilesRes,myLikesRes,mentionsRes]=await Promise.all([
   client.from("blog_likes").select("post_id,user_id").in("post_id",ids),
   client.from("blog_comments").select("id,post_id,user_id,body,created_at").in("post_id",ids).order("created_at"),
-  client.from("profiles").select("user_id,display_name,first_name,last_name,role,avatar_url").eq("school_id",schoolId),
+  client.from("school_member_directory").select("user_id,school_id,display_name,first_name,last_name,role,avatar_url").eq("school_id",schoolId),
   client.from("blog_likes").select("post_id").eq("user_id",currentUser.id).in("post_id",ids),
   client.from("blog_mentions").select("id,post_id,mentioned_user_id,created_by").in("post_id",ids)
  ]);
@@ -2004,13 +2004,13 @@ $("blogPhotoLightbox")?.addEventListener("click",e=>{if(e.target===$("blogPhotoL
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&activeBlogPhoto)closeBlogPhoto()});
 $("blogPostForm").addEventListener("submit",async e=>{
  e.preventDefault();const status=$("blogPostStatus"),button=$("publishBlogPost"),file=$("blogCamera")?.files[0]||$("blogImage").files[0],caption=$("blogCaption").value.trim();
- if(!currentProfile?.school_id){status.textContent="Aucun établissement associé à ce profil.";return}
+ const schoolId=currentProfile?.school_id||currentSchoolData?.id;if(!schoolId){status.textContent="Aucun établissement associé à ce profil.";return}
  if(!caption&&!file){status.textContent="Écris un texte ou ajoute une photo avant de publier.";return}
  if(file&&file.size>15*1024*1024){status.textContent="La photo ne doit pas dépasser 15 Mo.";return}
  button.disabled=true;status.textContent="Publication en cours…";let path=null;
  try{
-  if(file){const optimizedImage=await compressPhoto(file,1600,1200000);path=currentProfile.school_id+"/"+currentUser.id+"/"+crypto.randomUUID()+".webp";const {error:upErr}=await client.storage.from("school-blog").upload(path,optimizedImage,{contentType:"image/webp",upsert:false});if(upErr)throw upErr;}
-  const {data:post,error:postErr}=await client.from("blog_posts").insert({school_id:currentProfile.school_id,author_id:currentUser.id,caption,image_path:path}).select("id").single();if(postErr)throw postErr;
+  if(file){const optimizedImage=await compressPhoto(file,1600,1200000);path=schoolId+"/"+currentUser.id+"/"+crypto.randomUUID()+".webp";const {error:upErr}=await client.storage.from("school-blog").upload(path,optimizedImage,{contentType:"image/webp",upsert:false});if(upErr)throw upErr;}
+  const {data:post,error:postErr}=await client.from("blog_posts").insert({school_id:schoolId,author_id:currentUser.id,caption,image_path:path}).select("id").single();if(postErr)throw postErr;
   const selected=[...$("blogMentions").selectedOptions].map(o=>o.value);
   if(selected.length){const {error:mentionErr}=await client.from("blog_mentions").insert(selected.map(mentioned_user_id=>({post_id:post.id,mentioned_user_id,created_by:currentUser.id})));if(mentionErr)status.textContent="Publication créée, mais les identifications n’ont pas toutes été enregistrées : "+mentionErr.message}
   $("blogCaption").value="";$("blogImage").value="";if($("blogCamera"))$("blogCamera").value="";$("blogMentions").selectedIndex=-1;
@@ -2021,15 +2021,15 @@ $("blogPostForm").addEventListener("submit",async e=>{
 });
 $("refreshBlog").addEventListener("click",loadSchoolBlog);
 function startSchoolBlog(){
- if(!currentProfile?.school_id)return;$("blogComposer").classList.toggle("hidden",!["school_founder","school_director","school_staff","teacher","parent"].includes(currentProfile.role));$("blogMentionsWrap")?.classList.toggle("hidden",currentProfile.role==="parent");loadBlogPeople();loadSchoolBlog();
+ const schoolId=currentProfile?.school_id||currentSchoolData?.id;if(!schoolId)return;$("blogComposer").classList.toggle("hidden",!["school_founder","school_director","school_staff","teacher","parent"].includes(currentProfile.role));$("blogMentionsWrap")?.classList.toggle("hidden",currentProfile.role==="parent");loadBlogPeople(schoolId);loadSchoolBlog(schoolId);
  if(blogLiveChannel)client.removeChannel(blogLiveChannel);
- blogLiveChannel=client.channel("school-blog-"+currentProfile.school_id).on("postgres_changes",{event:"*",schema:"public",table:"blog_posts",filter:"school_id=eq."+currentProfile.school_id},loadSchoolBlog).on("postgres_changes",{event:"*",schema:"public",table:"blog_comments"},loadSchoolBlog).on("postgres_changes",{event:"*",schema:"public",table:"blog_likes"},loadSchoolBlog).subscribe();
+ blogLiveChannel=client.channel("school-blog-"+schoolId).on("postgres_changes",{event:"*",schema:"public",table:"blog_posts",filter:"school_id=eq."+schoolId},()=>loadSchoolBlog(schoolId)).on("postgres_changes",{event:"*",schema:"public",table:"blog_comments"},loadSchoolBlog).on("postgres_changes",{event:"*",schema:"public",table:"blog_likes"},loadSchoolBlog).subscribe();
 }
 function messagingSchoolId(){return currentProfile?.school_id||currentSchoolData?.id||null}
 async function loadSchoolMessaging(){
  const schoolId=messagingSchoolId();if(!schoolId){$("schoolConversationList").innerHTML='<div class="empty">Ouvrez d’abord l’espace d’un établissement pour accéder à sa messagerie.</div>';return}
  $("schoolConversationList").innerHTML='<div class="empty">Chargement…</div>';
- const {data:people,error:peopleError}=await client.from("profiles").select("user_id,display_name,first_name,last_name,role,avatar_url").eq("school_id",schoolId).order("display_name");
+ const {data:people,error:peopleError}=await client.from("school_member_directory").select("user_id,school_id,display_name,first_name,last_name,role,avatar_url").eq("school_id",schoolId).order("display_name");
  if(peopleError){$("schoolConversationList").textContent="Contacts indisponibles : "+peopleError.message;return}
  const contacts=people||[];
  $("messagePerson").innerHTML=contacts.filter(p=>p.user_id!==currentUser.id).map(p=>'<option value="'+p.user_id+'">'+escapeHtml(blogPersonName(p))+' — '+escapeHtml(roleName(p.role))+'</option>').join("")||'<option value="">Aucun autre membre</option>';
@@ -2052,7 +2052,7 @@ async function openSchoolConversation(conversationId,subject){
  await client.from("school_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",conversationId).eq("user_id",currentUser.id);
  const {data:members}=await client.from("school_conversation_members").select("user_id").eq("conversation_id",conversationId);
  const ids=(members||[]).map(x=>x.user_id);
- const {data:profiles}=await client.from("profiles").select("user_id,display_name,first_name,last_name,role,avatar_url").in("user_id",ids);
+ const {data:profiles}=await client.from("school_member_directory").select("user_id,school_id,display_name,first_name,last_name,role,avatar_url").in("user_id",ids);
  const people=profiles||[];
  const {data:messages,error}=await client.from("school_messages").select("id,sender_id,body,created_at,shared_post_id").eq("conversation_id",conversationId).order("created_at",{ascending:true}).limit(100);
  if(error){$("schoolMessageThread").textContent="Messages indisponibles : "+error.message;return}
@@ -2084,7 +2084,7 @@ $("messageNewForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const schoolId=messagingSchoolId(),status=$("messageStartStatus"),kind=$("messageTargetType").value,subject=$("messageSubject").value.trim();
  if(!schoolId){status.textContent="Aucun établissement sélectionné.";return}
  let recipients=[];
- const {data:peopleData}=await client.from("profiles").select("user_id,display_name,first_name,last_name,role,avatar_url").eq("school_id",schoolId);const people=peopleData||[];
+ const {data:peopleData}=await client.from("school_member_directory").select("user_id,school_id,display_name,first_name,last_name,role,avatar_url").eq("school_id",schoolId);const people=peopleData||[];
  const roleMap={direction:["school_founder","school_director"],secretariat:["school_staff"],teachers:["teacher"],parents:["parent"],all_staff:["school_founder","school_director","school_staff","teacher"]};
  if(kind==="direct"){const id=$("messagePerson").value;if(id)recipients=[id]}
  else recipients=people.filter(p=>roleMap[kind]?.includes(p.role)&&p.user_id!==currentUser.id).map(p=>p.user_id);
