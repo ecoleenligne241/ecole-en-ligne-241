@@ -2,9 +2,11 @@ name: Deploy Cloudflare Worker
 
 on:
   pull_request:
-    branches: [main]
+    branches:
+      - main
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -17,18 +19,10 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Check out SHA-256 repository
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git init --object-format=sha256 .
-          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          printf 'https://x-access-token:%s@github.com\n' "$GH_TOKEN" > "$RUNNER_TEMP/git-credentials"
-          chmod 600 "$RUNNER_TEMP/git-credentials"
-          trap 'rm -f "$RUNNER_TEMP/git-credentials"' EXIT
-          git -c credential.helper="store --file=$RUNNER_TEMP/git-credentials" fetch --no-tags --depth=1 origin "$GITHUB_REF"
-          git checkout --detach FETCH_HEAD
+      - name: Check out repository
+        uses: actions/checkout@v4
 
       - name: Set up Node.js
         uses: actions/setup-node@v5
@@ -42,26 +36,25 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: validate
     runs-on: ubuntu-latest
+
     steps:
-      - name: Check out SHA-256 repository
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git init --object-format=sha256 .
-          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          printf 'https://x-access-token:%s@github.com\n' "$GH_TOKEN" > "$RUNNER_TEMP/git-credentials"
-          chmod 600 "$RUNNER_TEMP/git-credentials"
-          trap 'rm -f "$RUNNER_TEMP/git-credentials"' EXIT
-          git -c credential.helper="store --file=$RUNNER_TEMP/git-credentials" fetch --no-tags --depth=1 origin "$GITHUB_REF"
-          git checkout --detach FETCH_HEAD
+      - name: Check out main branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Require Cloudflare credentials
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::Configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in repository Actions secrets."
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is missing."
+            exit 1
+          fi
+
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::CLOUDFLARE_ACCOUNT_ID is missing."
             exit 1
           fi
 
