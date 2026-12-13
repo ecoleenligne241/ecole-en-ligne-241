@@ -63,6 +63,20 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "Action réservée au Webmaster global connecté." }, 403);
     }
 
+    if (body.action === "create-director") {
+      if (!actor || actor.role !== "webmaster_admin" || actor.school_id !== null) return reply({ error: "Action réservée au Webmaster global connecté." }, 403);
+      const schoolId=String(body.school_id||""),first=String(body.first_name||"").trim(),last=String(body.last_name||"").trim(),email=String(body.email||"").trim().toLowerCase(),phone=String(body.phone||"").trim(),password=String(body.password||"");
+      if(!schoolId||!first||!last||!/^\\S+@\\S+\\.\\S+$/.test(email)||password.length<12)return reply({error:"Établissement, prénom, nom, e-mail valide et mot de passe de 12 caractères minimum obligatoires."},400);
+      const {data:school,error:schoolError}=await admin.from("schools").select("id,name,status,deleted_at").eq("id",schoolId).is("deleted_at",null).single();
+      if(schoolError||!school||school.status!=="active")return reply({error:"Établissement introuvable, supprimé ou inactif."},404);
+      const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{display_name:first+" "+last,school_name:school.name}});
+      if(createError||!created?.user?.id)return reply({error:createError?.message||"Création du compte directeur impossible."},400);
+      const {error:profileError}=await admin.from("profiles").insert({user_id:created.user.id,display_name:first+" "+last,first_name:first,last_name:last,phone:phone||null,role:"school_director",school_id:schoolId,must_change_password:true});
+      if(profileError){await admin.auth.admin.deleteUser(created.user.id);return reply({error:"Profil directeur non enregistré : "+profileError.message},500);}
+      await admin.from("notifications").insert({user_id:created.user.id,school_id:schoolId,notification_type:"staff_role_change",title:"Nomination à la direction",message:"Vous avez été ajouté(e) comme directeur/directrice de "+school.name+". Changez votre mot de passe lors de votre première connexion."});
+      return reply({success:true,message:"Compte directeur créé pour "+first+" "+last+" dans "+school.name+"."});
+    }
+
     if (body.action === "storage-usage") {
       const { data: schools, error: schoolsError } = await admin.from("schools").select("id,name,status").is("deleted_at", null);
       if (schoolsError) return reply({ error: "Liste des établissements indisponible : " + schoolsError.message }, 500);
