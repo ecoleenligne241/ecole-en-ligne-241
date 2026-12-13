@@ -1145,7 +1145,7 @@ function show(view){["loginView","schoolChoiceView","activationView","webmasterV
 let dashboardReturnView="memberView";
 function setupQuickNav(view){
  const nav=$(view==="webmasterView"?"webmasterNav":"memberNav");if(!nav)return;const wm=view==="webmasterView",role=currentProfile?.role;$("globalSearchToggle")?.classList.toggle("hidden",!adminSearchEnabled());
- if(wm&&!nav.querySelector('[data-page="jsp"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="jsp">JSP — Je suis parent</button>');
+ if(!nav.querySelector('[data-page="jsp"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="jsp">JSP — Je suis parent</button>');
  if(!nav.querySelector('[data-page="messaging-hub"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="messaging-hub">Messagerie</button>');
   if(!wm&&["school_founder","school_director","school_staff"].includes(role)){nav.querySelectorAll('[data-page="canteen"]').forEach(b=>b.remove());}
  if(!wm&&role==="parent"){
@@ -4416,7 +4416,33 @@ $("adminAddStudentForm")?.addEventListener("submit",async e=>{
  try{const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"create-student",classroom_id:$("adminStudentClass").value,first_name:$("adminStudentFirst").value,last_name:$("adminStudentLast").value,birth_date:$("adminStudentBirth").value||null,gender:$("adminStudentGender").value||null}});if(error||data?.error)throw new Error(data?.error||error?.message);msg.textContent=(data.message||"Élève inscrit.")+(data.student_number?" Numéro : "+data.student_number:"");e.target.reset();await loadAdminClassOptions()}catch(err){msg.textContent="Inscription impossible : "+(err.message||String(err))}finally{btn.disabled=false}
 });
 document.addEventListener("click",e=>{if(e.target.closest('#memberNav [data-page="admin"]'))loadAdminClassOptions()});
-</script></body>
+</script>
+<style id="webschool-universal-mobile-entry">
+/* Saisie confortable sur téléphone sans modifier la structure commune des rôles */
+@media (max-width: 760px) {
+  html { -webkit-text-size-adjust: 100%; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select, textarea, [contenteditable="true"] {
+    font-size: 16px !important;
+    max-width: 100%;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select, textarea {
+    min-height: 44px;
+    scroll-margin-top: 112px;
+  }
+  textarea { min-height: 104px; line-height: 1.45; }
+  button, .btn, [role="button"] { touch-action: manipulation; }
+  .field, .form-grid, .grid, .detailgrid { min-width: 0; }
+  .field input, .field select, .field textarea { width: 100%; min-width: 0; }
+}
+@media (max-width: 420px) {
+  .panel { min-width: 0; }
+  .dashhead { gap: 9px; flex-wrap: wrap; }
+  .profile-actions { flex-wrap: wrap; }
+}
+</style>
+</body>
 </html>
 
 
