@@ -35,7 +35,7 @@ jobs:
         run: npx --yes wrangler@4 deploy --dry-run
 
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/principal' && github.event_name != 'pull_request'
     needs: validate
     runs-on: ubuntu-latest
 
@@ -43,7 +43,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: principal 
           fetch-depth: 1
 
       - name: Require Cloudflare credentials
