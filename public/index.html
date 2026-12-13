@@ -1190,6 +1190,7 @@ function setupQuickNav(view){
  if(!settingsNavButton){settingsNavButton=document.createElement("button");settingsNavButton.type="button";settingsNavButton.dataset.page="settings";nav.appendChild(settingsNavButton);}
  settingsNavButton.textContent="⚙ Paramètres";
  settingsNavButton.hidden=false;
+ settingsNavButton.classList.remove("hidden");
  settingsNavButton.style.removeProperty("display");
  settingsNavButton.style.whiteSpace="nowrap";
  nav.appendChild(settingsNavButton);
