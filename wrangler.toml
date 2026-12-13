@@ -2,6 +2,5 @@ name = "webschool241"
 compatibility_date = "2026-12-11"
 workers_dev = true
 
-# Publie directement le site statique situé à la racine du dépôt.
-# Cloudflare doit servir index.html au lieu du Worker de démonstration.
-assets = { directory = ".", not_found_handling = "single-page-application" }
+# Seuls les fichiers de l'application web sont publiés; le code source et les migrations restent privés.
+assets = { directory = "./public", not_found_handling = "single-page-application" }
