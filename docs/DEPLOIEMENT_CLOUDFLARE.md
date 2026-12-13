@@ -13,6 +13,14 @@ Le workflow `.github/workflows/deploy-cloudflare.yml` valide la configuration po
 
 Le déploiement échoue explicitement si l'un des secrets manque. Les secrets ne sont utilisés que dans le travail de déploiement et ne sont jamais écrits dans le dépôt.
 
+Le dépôt utilise des objets Git SHA-256; le workflow initialise donc le format correspondant avant de récupérer la référence à construire.
+
+## Éviter les déploiements concurrents
+
+Une intégration Cloudflare Workers Builds est déjà reliée au dépôt et son contrôle échoue actuellement. Comme GitHub Actions devient le mécanisme de déploiement officiel, désactiver l'ancien déclenchement Git Cloudflare avant d'activer les secrets, afin qu'un seul système publie le Worker. Les journaux détaillés de ce build ne sont pas accessibles depuis GitHub; consulter le tableau de bord Cloudflare pour diagnostiquer ou désactiver cette intégration.
+
+Netlify reste configuré uniquement comme solution de secours. Désactiver sa publication automatique de production si elle est encore activée; conserver `netlify.toml` limite néanmoins toute publication manuelle de secours à `public/`.
+
 ## Ressources publiées
 
 `wrangler.toml` pointe vers `public/`, qui contient uniquement la page d'application, le manifeste PWA, le service worker et les icônes. Garder les documents, migrations, fonctions Supabase et fichiers de développement hors de ce répertoire. Ne pas remplacer le chemin d'assets par la racine du dépôt.
