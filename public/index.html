@@ -825,7 +825,7 @@ body.webmaster-dashboard #globalMessagingShortcut,body.member-dashboard #globalM
 <body>
 <div class="shell">
 <header class="top"><button id="installAppBtn" class="btn secondary" type="button" aria-label="Installer Web School 241" title="Installer Web School 241">＋ Installer</button><div class="brand"><img id="brandLogo" class="mark hidden" alt="Logo de l’établissement"><div class="mark" id="brandLogoFallback" aria-hidden="true">241</div><div class="brand-copy"><span id="brandName">WEB SCHOOL 241</span><small id="topAccountLabel">PLATEFORME ÉDUCATIVE</small></div></div><button id="menuToggle" class="btn secondary hidden" type="button" aria-label="Ouvrir le menu">☰</button><button id="globalSearchToggle" class="btn secondary hidden" type="button" aria-label="Rechercher dans l’établissement" title="Recherche">🔍</button><button id="globalMessagingShortcut" class="btn secondary hidden" type="button" aria-label="Ouvrir la messagerie" title="Messagerie">✉️</button><div id="globalSearchPanel" class="hidden" role="search"><input id="globalSearchInput" type="search" placeholder="Rechercher une rubrique ou un élève…" autocomplete="off"><div id="globalSearchResults" role="listbox" aria-label="Résultats de recherche"></div></div><button id="notificationBell" class="btn secondary hidden" type="button" aria-label="Notifications" title="Notifications">🔔 <span id="notificationCount">0</span></button><div id="notificationPanel" class="hidden"></div></header><div id="drawerBackdrop" class="drawer-backdrop hidden"></div><aside id="appDrawer" class="app-drawer" aria-label="Menu principal"><div class="drawer-profile" id="drawerProfile"><div class="drawer-cover" id="drawerCover"><button id="drawerCoverEdit" class="drawer-media-edit drawer-cover-edit" type="button" aria-label="Modifier la photo de couverture" title="Modifier la couverture">✎</button></div><div class="drawer-profile-main"><div class="drawer-avatar-wrap"><img id="drawerAvatar" alt="Photo de profil" class="drawer-avatar hidden"><div id="drawerAvatarFallback" class="drawer-avatar-fallback">241</div><button id="drawerAvatarEdit" class="drawer-media-edit drawer-avatar-edit" type="button" aria-label="Modifier la photo de profil" title="Modifier la photo de profil">✎</button></div><div class="drawer-identity"><b id="drawerName">Mon espace</b><small id="drawerRole">Utilisateur</small><small id="drawerSchool"></small></div></div></div><input id="profileAvatarInput" type="file" accept="image/*,.heic,.heif" hidden><div id="profilePhotoProgress" class="hidden" style="padding:0 4px"><div style="height:8px;background:#e8eee9;border-radius:20px;overflow:hidden"><div id="profilePhotoProgressBar" style="height:100%;width:0;background:#14764b;transition:width .15s"></div></div><small id="profilePhotoProgressText" class="sub">Conversion WebP : 0 %</small><button id="saveProfilePhoto" class="btn primary hidden" type="button">Enregistrer la photo</button></div><div id="drawerMenu"></div><button id="drawerLogout" class="btn logout" type="button">Se déconnecter</button></aside>
-<main><section id="notificationPage" class="hidden"><div class="notification-page-head"><div><div class="eyebrow">Votre espace</div><h2 style="margin:0">Notifications</h2><p class="sub">Appuyez sur une notification pour consulter son contenu.</p></div><button id="closeNotificationPanel" class="btn secondary" type="button">Retour</button></div><div id="notificationItems" class="panel"></div><button id="enableBrowserAlerts" class="btn secondary" type="button" style="margin-top:10px">Activer les alertes de ce navigateur</button><p id="browserAlertStatus" class="sub"></p></section>
+<main><section id="notificationPage" class="hidden"><div class="notification-page-head"><div><div class="eyebrow">Votre espace</div><h2 style="margin:0">Notifications</h2><p class="sub">Appuyez sur une notification pour consulter son contenu.</p></div></div><div id="notificationItems" class="panel"></div><button id="enableBrowserAlerts" class="btn secondary" type="button" style="margin-top:10px">Activer les alertes de ce navigateur</button><p id="browserAlertStatus" class="sub"></p></section>
 <section id="parentPublicView" class="hidden"><div class="dashhead"><div><div class="eyebrow">Espace famille</div><h2 id="parentPublicTitle">Espace parent</h2><p id="parentPublicSubtitle">Suivi de votre enfant</p></div><button class="btn secondary" id="closeParentPublicView" type="button">Fermer</button></div><div id="parentPublicContent" class="panel" style="flex:1;min-height:0;overflow:auto"></div></section>
 <section id="loginView" class="login-screen">
 <div class="hero"><div class="eyebrow">Bienvenue sur Web School 241</div><h1>Votre école, connectée.</h1><p>Un seul accès pour les équipes éducatives, les directions et les familles.</p></div>
@@ -4471,6 +4471,52 @@ body.ws-fx-snowy #notificationBell{border:0!important;border-radius:0!important;
  #notificationBell{right:6px!important;top:50%!important;transform:translateY(-50%)!important}
 }
 </style>
+
+<style id="webschool-shortcut-toggle-overlays-2026">
+#globalSearchToggle.ws-search-toggle-hidden{display:flex!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+#globalSearchPanel{z-index:100030!important}
+#notificationPage .notification-page-head #closeNotificationPanel{display:none!important}
+</style>
+<script id="webschool-shortcut-exclusive-toggle-2026">
+(function(){
+ let activeShortcut=null;
+ const dashboardView=()=>currentProfile?.role==="webmaster_admin"?"webmasterView":"memberView";
+ function closeShortcut(name){
+  if(name==="search")closeGlobalSearch();
+  if(name==="notifications"){show(dashboardView());setupQuickNav(dashboardView());}
+  if(name==="messaging"){show(dashboardView());setupQuickNav(dashboardView());}
+  activeShortcut=null;
+ }
+ function openShortcut(name){
+  if(activeShortcut && activeShortcut!==name) closeShortcut(activeShortcut);
+  if(activeShortcut===name){closeShortcut(name);return;}
+  activeShortcut=name;
+  if(name==="search"){openGlobalSearch();$("globalSearchToggle")?.classList.remove("ws-search-toggle-hidden");}
+  if(name==="notifications")openNotifications();
+  if(name==="messaging"){
+   const nav=$(currentProfile?.role==="webmaster_admin"?"webmasterNav":"memberNav");
+   const item=nav?.querySelector('[data-page="messaging-hub"]');
+   if(item)item.click();
+   else {show(dashboardView());setupQuickNav(dashboardView());}
+  }
+ }
+ document.addEventListener("click",function(e){
+  const t=e.target?.closest?.("#globalSearchToggle,#globalMessagingShortcut,#notificationBell");
+  if(!t)return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  const name=t.id==="globalSearchToggle"?"search":t.id==="notificationBell"?"notifications":"messaging";
+  openShortcut(name);
+ },true);
+ document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&activeShortcut){e.preventDefault();closeShortcut(activeShortcut);}
+ });
+ const originalShow=window.show;
+ if(typeof originalShow==="function"){
+  window.show=function(view){if(activeShortcut && view!=="notificationPage")activeShortcut=null;return originalShow.apply(this,arguments);}
+ }
+})();
+</script>
+
 </body>
 </html>
 
