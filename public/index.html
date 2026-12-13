@@ -1146,7 +1146,6 @@ let dashboardReturnView="memberView";
 function setupQuickNav(view){
  const nav=$(view==="webmasterView"?"webmasterNav":"memberNav");if(!nav)return;const wm=view==="webmasterView",role=currentProfile?.role;$("globalSearchToggle")?.classList.toggle("hidden",!adminSearchEnabled());
  if(!nav.querySelector('[data-page="jsp"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="jsp">JSP — Je suis parent</button>');
- if(!nav.querySelector('[data-page="messaging-hub"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="messaging-hub">Messagerie</button>');
   if(!wm&&["school_founder","school_director","school_staff"].includes(role)){nav.querySelectorAll('[data-page="canteen"]').forEach(b=>b.remove());}
  if(!wm&&role==="parent"){
   if(!nav.querySelector('[data-page="jsp"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="jsp">JSP — Je suis parent</button>');
@@ -1183,10 +1182,17 @@ function setupQuickNav(view){
  }).forEach(button=>nav.appendChild(button));
  // Menu plat : chaque rubrique est un bouton unique, sans accordéon ni sous-menu.
  const pageButtons=[...nav.querySelectorAll("button[data-page]")];
- const shortLabels={schools:"Établissements",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent","messaging-hub":"Messagerie",settings:"Paramètres",home:"Accueil",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","parent-password":"Accès parent"};
+ const shortLabels={schools:"Établissements",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",settings:"Paramètres",home:"Accueil",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","parent-password":"Accès parent"};
  pageButtons.forEach(button=>{const key=button.dataset.page;if(shortLabels[key])button.textContent=shortLabels[key]});
  nav.replaceChildren();
- pageButtons.forEach(button=>nav.appendChild(button));
+ pageButtons.filter(button=>button.dataset.page!=="messaging-hub").forEach(button=>nav.appendChild(button));
+ let settingsNavButton=nav.querySelector('button[data-page="settings"]');
+ if(!settingsNavButton){settingsNavButton=document.createElement("button");settingsNavButton.type="button";settingsNavButton.dataset.page="settings";nav.appendChild(settingsNavButton);}
+ settingsNavButton.textContent="⚙ Paramètres";
+ settingsNavButton.hidden=false;
+ settingsNavButton.style.removeProperty("display");
+ settingsNavButton.style.whiteSpace="nowrap";
+ nav.appendChild(settingsNavButton);
  const hub=$("messagingHubPanel");if(hub){const schoolPanel=$("schoolMessagingPanel"),officialPanel=$("platformMessagingPanel");if(schoolPanel&&schoolPanel.parentElement!==hub)hub.appendChild(schoolPanel);if(officialPanel&&officialPanel.parentElement!==hub)hub.appendChild(officialPanel);}
  const jspPanel=$("parentJspPanel");
  /* Sécuriser la position du panneau : il doit être enfant direct de main, jamais enfermé dans une vue masquée. */
@@ -1217,7 +1223,7 @@ function setupQuickNav(view){
   if(role==="parent"&&page==="establishments")loadParentEstablishments();
  };
  nav.querySelectorAll("button[data-page]").forEach(b=>b.onclick=()=>set(b.dataset.page));
- $("globalMessagingShortcut").onclick=()=>nav.querySelector('[data-page="messaging-hub"]')?.click();
+ $("globalMessagingShortcut").onclick=()=>set("messaging-hub");
  if(installButton&&installButton.parentElement!==$("drawerMenu"))$("drawerMenu").appendChild(installButton);
  $("drawerMenu").appendChild(nav);set(wm?"schools":"home");if(!wm)loadManagedServices();setupDrawerProfile();
 }
@@ -1312,7 +1318,7 @@ function loadAccountSettings(){
  $("settingsBirthDate").max=new Date().toISOString().slice(0,10);
  $("settingsAvatarPreview").src=currentProfile.avatar_url||"";
  $("settingsCoverPreview").src=currentProfile.cover_url||"";
- const canEditSchoolCover=currentProfile.role==="school_founder"&&!!currentProfile.school_id;$("settings-school-cover").style.display=canEditSchoolCover?"block":"none";$("settingsSchoolCoverPreview").src=currentSchoolData?.cover_url||"";$("settingsSchoolCoverMessage").textContent="";$("saveSchoolCover").disabled=true;
+ const canEditSchoolCover=["school_founder","school_director"].includes(currentProfile.role)&&!!currentProfile.school_id;$("settings-school-cover").style.display=canEditSchoolCover?"block":"none";$("settingsSchoolCoverPreview").src=currentSchoolData?.cover_url||"";$("settingsSchoolCoverMessage").textContent="";$("saveSchoolCover").disabled=true;
  $("settingsAvatarMessage").textContent="";$("settingsCoverMessage").textContent="";
  $("saveSettingsAvatar").disabled=true;$("saveSettingsCover").disabled=true;
  $("settingsFirstName").value=currentProfile.first_name||"";
@@ -4756,4 +4762,9 @@ body.webmaster-dashboard #notificationCount,body.member-dashboard #notificationC
 body.member-dashboard .parent-theme-banner img{box-sizing:border-box!important;width:92px!important;height:92px!important;padding:7px!important;object-fit:contain!important;border:3px solid rgba(255,255,255,.94)!important;border-radius:16px!important;background:#fff!important;box-shadow:0 4px 16px rgba(0,0,0,.16)!important}
 #resetSchoolTheme{display:inline-grid!important;place-items:center!important;flex:0 0 42px!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;padding:0!important;border-radius:50%!important;font-size:27px!important;line-height:1!important;font-weight:800!important}
 @media(max-width:640px){body.webmaster-dashboard #notificationBell,body.member-dashboard #notificationBell{right:5px!important}body.webmaster-dashboard #globalMessagingShortcut,body.member-dashboard #globalMessagingShortcut{right:39px!important}body.webmaster-dashboard #globalSearchToggle,body.member-dashboard #globalSearchToggle{right:73px!important}}
+</style>
+<style id="webschool-settings-and-message-entrypoint-fix">
+.app-drawer #drawerMenu{display:block!important;flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
+.app-drawer #drawerMenu .quicknav{display:flex!important;flex-direction:column!important;align-items:stretch!important;overflow:visible!important}
+.app-drawer #drawerMenu .quicknav>button[data-page="settings"]{display:flex!important;visibility:visible!important;opacity:1!important;flex:0 0 44px!important;min-height:44px!important;height:44px!important;white-space:nowrap!important}
 </style>
