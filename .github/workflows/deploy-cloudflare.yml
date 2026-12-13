@@ -16,75 +16,160 @@ concurrency:
 
 jobs:
   validate:
+    name: Validate SHA-256 repository and Worker
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
-      - name: Check out SHA-256 repository
+      - name: Initialize SHA-256 Git repository
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          EVENT_NAME: ${{ github.event_name }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        shell: bash
         run: |
-          git init --object-format=sha256 .
-          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          set -Eeuo pipefail
 
-          printf 'https://x-access-token:%s@github.com\n' "$GH_TOKEN" > "$RUNNER_TEMP/git-credentials"
+          git init --object-format=sha256 .
+
+          FORMAT="$(git rev-parse --show-object-format)"
+          if [ "$FORMAT" != "sha256" ]; then
+            echo "::error::Git repository was not initialized with SHA-256."
+            exit 1
+          fi
+
+          git remote add origin \
+            "https://github.com/${GITHUB_REPOSITORY}.git"
+
+          printf 'https://x-access-token:%s@github.com\n' \
+            "$GH_TOKEN" > "$RUNNER_TEMP/git-credentials"
           chmod 600 "$RUNNER_TEMP/git-credentials"
           trap 'rm -f "$RUNNER_TEMP/git-credentials"' EXIT
 
           if [ "$EVENT_NAME" = "pull_request" ]; then
+            if [ -z "${PR_NUMBER:-}" ]; then
+              echo "::error::Pull Request number is missing."
+              exit 1
+            fi
             SOURCE_REF="refs/pull/${PR_NUMBER}/head"
           else
             SOURCE_REF="refs/heads/main"
           fi
 
-          git -c credential.helper="store --file=$RUNNER_TEMP/git-credentials" fetch --no-tags --depth=1 origin "$SOURCE_REF"
+          echo "Fetching source: $SOURCE_REF"
+
+          if ! git -c credential.helper="store --file=$RUNNER_TEMP/git-credentials" \
+            fetch --no-tags --depth=1 origin "$SOURCE_REF"; then
+            echo "::error::Unable to fetch the requested Git reference."
+            exit 1
+          fi
+
           git checkout --detach FETCH_HEAD
+
+          COMMIT="$(git rev-parse HEAD)"
+
+          if ! [[ "$COMMIT" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::The checked-out commit is not a valid SHA-256 hash."
+            exit 1
+          fi
+
+          echo "Successfully checked out SHA-256 commit: $COMMIT"
 
       - name: Set up Node.js
         uses: actions/setup-node@v5
         with:
           node-version: 22
 
-      - name: Validate Cloudflare deployment
-        run: npx --yes wrangler@4 deploy --dry-run
+      - name: Validate Cloudflare Worker
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          echo "Checking Wrangler configuration..."
+
+          npx --yes wrangler@4 deploy --dry-run
+
+          echo "Cloudflare validation successful."
 
   deploy:
+    name: Deploy production Worker
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: validate
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
-      - name: Check out SHA-256 main branch
+      - name: Initialize and fetch SHA-256 main branch
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+        shell: bash
         run: |
-          git init --object-format=sha256 .
-          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          set -Eeuo pipefail
 
-          printf 'https://x-access-token:%s@github.com\n' "$GH_TOKEN" > "$RUNNER_TEMP/git-credentials"
+          git init --object-format=sha256 .
+
+          FORMAT="$(git rev-parse --show-object-format)"
+          if [ "$FORMAT" != "sha256" ]; then
+            echo "::error::SHA-256 initialization failed."
+            exit 1
+          fi
+
+          git remote add origin \
+            "https://github.com/${GITHUB_REPOSITORY}.git"
+
+          printf 'https://x-access-token:%s@github.com\n' \
+            "$GH_TOKEN" > "$RUNNER_TEMP/git-credentials"
           chmod 600 "$RUNNER_TEMP/git-credentials"
           trap 'rm -f "$RUNNER_TEMP/git-credentials"' EXIT
 
-          git -c credential.helper="store --file=$RUNNER_TEMP/git-credentials" fetch --no-tags --depth=1 origin refs/heads/main
+          if ! git -c credential.helper="store --file=$RUNNER_TEMP/git-credentials" \
+            fetch --no-tags --depth=1 origin refs/heads/main; then
+            echo "::error::Unable to fetch main branch."
+            exit 1
+          fi
+
           git checkout --detach FETCH_HEAD
+
+          COMMIT="$(git rev-parse HEAD)"
+
+          if ! [[ "$COMMIT" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Invalid SHA-256 commit."
+            exit 1
+          fi
+
+          echo "Production source commit: $COMMIT"
 
       - name: Set up Node.js
         uses: actions/setup-node@v5
         with:
           node-version: 22
 
-      - name: Require Cloudflare credentials
+      - name: Check Cloudflare credentials
+        shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::Cloudflare credentials are missing."
+          set -Eeuo pipefail
+
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN is missing."
             exit 1
           fi
+
+          if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "::error::CLOUDFLARE_ACCOUNT_ID is missing."
+            exit 1
+          fi
+
+          if ! [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[0-9a-fA-F]{32}$ ]]; then
+            echo "::error::CLOUDFLARE_ACCOUNT_ID must contain 32 hexadecimal characters."
+            exit 1
+          fi
+
+          echo "Cloudflare credentials are present and Account ID format is valid."
 
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
