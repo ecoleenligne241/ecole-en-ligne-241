@@ -4575,27 +4575,27 @@ body.ws-fx-snowy #notificationBell{border:0!important;border-radius:0!important;
  }
  async function update(){
   try{
-   var n=badge();if(!n||!window.currentUser||!window.client)return;
-   var uid=window.currentUser.id;if(!uid)return;
+   var n=badge();if(!n||typeof currentUser==="undefined"||typeof client==="undefined")return;
+   var uid=currentUser&&currentUser.id;if(!uid)return;
    var total=0;
-   var pm=await window.client.from("platform_conversation_members").select("conversation_id,last_read_at").eq("user_id",uid);
+   var pm=await client.from("platform_conversation_members").select("conversation_id,last_read_at").eq("user_id",uid);
    if(!pm.error&&(pm.data||[]).length){
     var ids=pm.data.map(function(x){return x.conversation_id});
-    var msgs=await window.client.from("platform_messages").select("sender_id,created_at").in("conversation_id",ids);
+    var msgs=await window.client.from("platform_messages").select("conversation_id,sender_id,created_at").in("conversation_id",ids);
     if(!msgs.error)(msgs.data||[]).forEach(function(m){
-     var member=pm.data.find(function(x){return x.conversation_id&&ids.includes(x.conversation_id)&&(!x.last_read_at||new Date(m.created_at)>new Date(x.last_read_at))});
+     var member=pm.data.find(function(x){return x.conversation_id===m.conversation_id&&(!x.last_read_at||new Date(m.created_at)>new Date(x.last_read_at))});
      if(member&&m.sender_id!==uid)total++;
     });
    }
-   var role=window.currentProfile&&window.currentProfile.role;
-   var schoolId=role==="webmaster_admin"?null:(window.currentProfile&&window.currentProfile.school_id);
+   var role=typeof currentProfile!=="undefined"&&currentProfile&&currentProfile.role;
+   var schoolId=role==="webmaster_admin"?null:(typeof currentProfile!=="undefined"&&currentProfile&&currentProfile.school_id);
    if(schoolId){
     var sm=await window.client.from("school_conversation_members").select("conversation_id,last_read_at").eq("user_id",uid).eq("school_id",schoolId);
     if(!sm.error&&(sm.data||[]).length){
      var sids=sm.data.map(function(x){return x.conversation_id});
      var sms=await window.client.from("school_messages").select("sender_id,created_at").in("conversation_id",sids);
      if(!sms.error)(sms.data||[]).forEach(function(m){
-      var member=sm.data.find(function(x){return x.conversation_id&&sids.includes(x.conversation_id)&&(!x.last_read_at||new Date(m.created_at)>new Date(x.last_read_at))});
+      var member=sm.data.find(function(x){return x.conversation_id===m.conversation_id&&(!x.last_read_at||new Date(m.created_at)>new Date(x.last_read_at))});
       if(member&&m.sender_id!==uid)total++;
      });
     }
