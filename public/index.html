@@ -4537,6 +4537,86 @@ body.ws-fx-snowy #notificationBell{border:0!important;border-radius:0!important;
 }
 </style>
 </body>
+
+<style id="webschool-navbar-final-alignment">
+/* Alignement unique des raccourcis sur toutes les barres de navigation. */
+#globalSearchToggle,#globalMessagingShortcut,#notificationBell{
+ position:absolute!important;top:50%!important;transform:translateY(-50%)!important;
+ width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;
+ padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ background:transparent!important;color:#254d38!important;box-shadow:none!important;
+ line-height:1!important;z-index:78!important;
+}
+#notificationBell{right:8px!important;font-size:19px!important}
+#globalMessagingShortcut{right:48px!important;font-size:19px!important}
+#globalSearchToggle{right:88px!important;font-size:18px!important}
+#globalMessagingShortcut{position:absolute!important}
+#messageUnreadCount{
+ position:absolute!important;right:-5px!important;top:-5px!important;z-index:2;
+ min-width:17px;height:17px;padding:0 4px;border:2px solid #fff;border-radius:20px;
+ display:none;place-items:center;background:#d62828;color:#fff;
+ font:800 10px/1 system-ui;box-shadow:0 1px 3px #0003;pointer-events:none;
+}
+#messageUnreadCount.has-unread{display:grid!important}
+@media(max-width:640px){
+ #globalSearchToggle{right:88px!important}
+ #globalMessagingShortcut{right:48px!important}
+ #notificationBell{right:8px!important}
+}
+</style>
+<script id="webschool-message-unread-indicator">
+(function(){
+ function badge(){
+  var b=document.getElementById("globalMessagingShortcut");if(!b)return null;
+  var n=document.getElementById("messageUnreadCount");
+  if(!n){n=document.createElement("span");n.id="messageUnreadCount";n.setAttribute("aria-label","Messages non lus");b.appendChild(n)}
+  return n;
+ }
+ async function update(){
+  try{
+   var n=badge();if(!n||!window.currentUser||!window.client)return;
+   var uid=window.currentUser.id;if(!uid)return;
+   var total=0;
+   var pm=await window.client.from("platform_conversation_members").select("conversation_id,last_read_at").eq("user_id",uid);
+   if(!pm.error&&(pm.data||[]).length){
+    var ids=pm.data.map(function(x){return x.conversation_id});
+    var msgs=await window.client.from("platform_messages").select("sender_id,created_at").in("conversation_id",ids);
+    if(!msgs.error)(msgs.data||[]).forEach(function(m){
+     var member=pm.data.find(function(x){return x.conversation_id&&ids.includes(x.conversation_id)&&(!x.last_read_at||new Date(m.created_at)>new Date(x.last_read_at))});
+     if(member&&m.sender_id!==uid)total++;
+    });
+   }
+   var role=window.currentProfile&&window.currentProfile.role;
+   var schoolId=role==="webmaster_admin"?null:(window.currentProfile&&window.currentProfile.school_id);
+   if(schoolId){
+    var sm=await window.client.from("school_conversation_members").select("conversation_id,last_read_at").eq("user_id",uid).eq("school_id",schoolId);
+    if(!sm.error&&(sm.data||[]).length){
+     var sids=sm.data.map(function(x){return x.conversation_id});
+     var sms=await window.client.from("school_messages").select("sender_id,created_at").in("conversation_id",sids);
+     if(!sms.error)(sms.data||[]).forEach(function(m){
+      var member=sm.data.find(function(x){return x.conversation_id&&sids.includes(x.conversation_id)&&(!x.last_read_at||new Date(m.created_at)>new Date(x.last_read_at))});
+      if(member&&m.sender_id!==uid)total++;
+     });
+    }
+   }
+   n.textContent=total>99?"99+":String(total);n.classList.toggle("has-unread",total>0);
+   var button=document.getElementById("globalMessagingShortcut");
+   if(button){button.setAttribute("aria-label",total?("Messagerie, "+total+" message(s) non lu(s)"):"Ouvrir la messagerie");button.title=total?("Messagerie · "+total+" non lu(s)"):"Messagerie"}
+  }catch(e){/* Le badge reste discret si la messagerie n'est pas accessible. */}
+ }
+ function start(){
+  badge();update();
+  if(window.__wsMessageBadgeTimer)clearInterval(window.__wsMessageBadgeTimer);
+  window.__wsMessageBadgeTimer=setInterval(update,30000);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)update()});
+  document.addEventListener("click",function(e){
+   if(e.target.closest("#globalMessagingShortcut"))setTimeout(update,1800);
+  },true);
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
+})();
+</script>
 </html>
 
 
