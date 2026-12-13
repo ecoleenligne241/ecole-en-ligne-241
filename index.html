@@ -1202,7 +1202,6 @@ function setupQuickNav(view){
  ];
  // Tous les accès sont affichés directement, sans catégories déroulantes.
  const shortLabels={schools:"Établissements",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Assistance","platform-opening":"Ouverture",jsp:"JSP","messaging-hub":"Messagerie",settings:"Paramètres",home:"Accueil",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Finances",blog:"Blog","parent-password":"Accès parent"};
- const pageButtons=[...nav.querySelectorAll("button[data-page]")];
  pageButtons.forEach(button=>{const key=button.dataset.page;if(shortLabels[key])button.textContent=shortLabels[key];nav.appendChild(button)});
  const hub=$("messagingHubPanel");if(hub){const schoolPanel=$("schoolMessagingPanel"),officialPanel=$("platformMessagingPanel");if(schoolPanel&&schoolPanel.parentElement!==hub)hub.appendChild(schoolPanel);if(officialPanel&&officialPanel.parentElement!==hub)hub.appendChild(officialPanel);}
  const jspPanel=$("parentJspPanel");
