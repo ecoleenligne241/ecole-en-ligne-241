@@ -1200,9 +1200,41 @@ function setupQuickNav(view){
   ["Communication",["blog","messaging-hub","jsp","parent-password"]],
   ["Paramètres",["settings"]]
  ];
- // Tous les accès sont affichés directement, sans catégories déroulantes.
- const shortLabels={schools:"Établissements",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Assistance","platform-opening":"Ouverture",jsp:"JSP","messaging-hub":"Messagerie",settings:"Paramètres",home:"Accueil",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Finances",blog:"Blog","parent-password":"Accès parent"};
- pageButtons.forEach(button=>{const key=button.dataset.page;if(shortLabels[key])button.textContent=shortLabels[key];nav.appendChild(button)});
+ // Libellés courts et catégories déroulantes : chaque option reste un bouton d'origine.
+ const shortLabels={schools:"Établissements",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent", "messaging-hub":"Messagerie",settings:"Paramètres",home:"Accueil",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","parent-password":"Accès parent"};
+ pageButtons.forEach(button=>{const key=button.dataset.page;if(shortLabels[key])button.textContent=shortLabels[key]});
+ const groups=wm?[
+  ["Établissements",["schools","create"]],
+  ["Gestion & suivi",["students","accounting"]],
+  ["Assistance",["support"]],
+  ["Services de la plateforme",["platform-opening","jsp","messaging-hub"]],
+  ["Paramètres",["settings"]]
+ ]:[
+  ["Accueil",["home","establishments","parent-school"]],
+  ["Administration",["admin","contract","services","students","places"]],
+  ["Pédagogie",["lessons","homework","grades","evaluations","games","timetable","bulletins","student-grades"]],
+  ["Vie scolaire",["attendance","canteen"]],
+  ["Finances",["accounting-school"]],
+  ["Communication",["blog","messaging-hub","jsp","parent-password"]],
+  ["Paramètres",["settings"]]
+ ];
+ const assigned=new Set(),available=new Map(pageButtons.map(b=>[b.dataset.page,b]));
+ nav.replaceChildren();
+ groups.forEach(([label,keys],index)=>{
+  const buttons=keys.map(key=>available.get(key)).filter(Boolean);
+  if(!buttons.length)return;
+  buttons.forEach(b=>assigned.add(b.dataset.page));
+  const group=document.createElement("section");group.className="quicknav-group";
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="quicknav-group-toggle";toggle.setAttribute("aria-expanded",index===0?"true":"false");
+  toggle.innerHTML="<span>"+label+"</span><span class='quicknav-group-chevron' aria-hidden='true'>⌄</span>";
+  const content=document.createElement("div");content.className="quicknav-group-items";content.hidden=index!==0;
+  buttons.forEach(b=>content.appendChild(b));
+  toggle.addEventListener("click",()=>{const opening=content.hidden;nav.querySelectorAll(".quicknav-group-items").forEach(x=>x.hidden=true);nav.querySelectorAll(".quicknav-group-toggle").forEach(x=>x.setAttribute("aria-expanded","false"));content.hidden=!opening;toggle.setAttribute("aria-expanded",String(opening))});
+  group.append(toggle,content);nav.appendChild(group);
+ });
+ const extras=pageButtons.filter(b=>!assigned.has(b.dataset.page));
+ if(extras.length){const group=document.createElement("section");group.className="quicknav-group";const toggle=document.createElement("button");toggle.type="button";toggle.className="quicknav-group-toggle";toggle.setAttribute("aria-expanded","false");toggle.innerHTML="<span>Autres rubriques</span><span class='quicknav-group-chevron' aria-hidden='true'>⌄</span>";const content=document.createElement("div");content.className="quicknav-group-items";content.hidden=true;extras.forEach(b=>content.appendChild(b));toggle.onclick=()=>{content.hidden=!content.hidden;toggle.setAttribute("aria-expanded",String(!content.hidden))};group.append(toggle,content);nav.appendChild(group)}
+
  const hub=$("messagingHubPanel");if(hub){const schoolPanel=$("schoolMessagingPanel"),officialPanel=$("platformMessagingPanel");if(schoolPanel&&schoolPanel.parentElement!==hub)hub.appendChild(schoolPanel);if(officialPanel&&officialPanel.parentElement!==hub)hub.appendChild(officialPanel);}
  const jspPanel=$("parentJspPanel");
  /* Sécuriser la position du panneau : il doit être enfant direct de main, jamais enfermé dans une vue masquée. */
@@ -1214,6 +1246,7 @@ function setupQuickNav(view){
  const set=page=>{
   if(role==="parent"&&!currentProfile?.school_id&&!currentSchoolData?.id&&(page==="home"||page==="blog"))page="establishments";
   nav.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+  nav.querySelectorAll(".quicknav-group").forEach(group=>{const content=group.querySelector(".quicknav-group-items"),toggle=group.querySelector(".quicknav-group-toggle"),contains=!!group.querySelector('button[data-page="'+page+'"]');if(contains&&content){content.hidden=false;toggle?.setAttribute("aria-expanded","true")}else if(content&&toggle?.getAttribute("aria-expanded")!=="true")content.hidden=true});
   items.forEach(n=>{if(!n)return;let p=n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");const active=(p===page||(n.id==="canteenWorkspace"&&page==="canteen"&&role==="parent"))&&!(n.id==="classroomPlacesPanel"&&!["school_founder","school_director"].includes(role));n.classList.toggle("hidden",!active);n.classList.toggle("ws-page-hidden",!active);if(!active)n.style.setProperty("display","none","important");else n.style.removeProperty("display")});
   document.body.classList.toggle("account-settings-open",page==="settings");
   /* Le panneau JSP est un panneau partagé placé directement dans main : le gérer explicitement évite qu'un parent de navigation le laisse masqué. */
@@ -4446,6 +4479,38 @@ document.addEventListener("click",e=>{if(e.target.closest('#memberNav [data-page
   .panel { min-width: 0; }
   .dashhead { gap: 9px; flex-wrap: wrap; }
   .profile-actions { flex-wrap: wrap; }
+}
+</style>
+<style id="webschool-final-single-column-menu-and-navbar-icons">
+/* Menu latéral : une seule colonne, catégories repliables et défilement interne. */
+.app-drawer #drawerMenu{display:flex!important;flex:1 1 auto!important;min-height:0!important;overflow:hidden!important}
+.app-drawer #drawerMenu>.quicknav{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;width:100%!important;min-height:0!important;max-height:none!important;margin:0!important;padding:3px 3px 12px!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
+.app-drawer .quicknav-group{display:block!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;border:1px solid var(--line)!important;border-radius:10px!important;background:#fff!important;overflow:hidden!important}
+.app-drawer .quicknav-group-toggle{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;min-height:42px!important;padding:0 12px!important;border:0!important;border-radius:0!important;background:#f5f8f6!important;color:var(--ink)!important;font-size:12px!important;font-weight:850!important;text-align:left!important;white-space:nowrap!important}
+.app-drawer .quicknav-group-toggle[aria-expanded="true"]{background:#eaf4ee!important;color:var(--g)!important}
+.app-drawer .quicknav-group-items{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:2px!important;padding:4px!important}
+.app-drawer .quicknav-group-items[hidden]{display:none!important}
+.app-drawer .quicknav-group-items button[data-page]{display:flex!important;flex:0 0 40px!important;align-items:center!important;width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;padding:0 11px!important;border:0!important;border-radius:7px!important;background:transparent!important;color:var(--ink)!important;font-size:12px!important;font-weight:750!important;line-height:1!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.app-drawer .quicknav-group-items button[data-page].active{background:#fff1b8!important;color:#765900!important;box-shadow:inset 3px 0 #efc52b!important}
+.app-drawer .quicknav-group-chevron{font-size:17px;transition:transform .18s ease}
+.app-drawer .quicknav-group-toggle[aria-expanded="true"] .quicknav-group-chevron{transform:rotate(180deg)}
+/* Barre supérieure : trois raccourcis espacés, sans pastille ni contour circulaire. */
+#globalSearchToggle,#globalMessagingShortcut,#notificationBell{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+ padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+ outline:0!important;box-shadow:none!important;background:transparent!important;
+ color:#254d38!important;font-size:19px!important;line-height:1!important;
+}
+#globalSearchToggle{right:96px!important;top:50%!important;transform:translateY(-50%)!important}
+#globalMessagingShortcut{right:52px!important;top:50%!important;transform:translateY(-50%)!important}
+#notificationBell{right:8px!important;top:50%!important;transform:translateY(-50%)!important}
+body.ws-fx-snowy #notificationBell{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;filter:none!important}
+#notificationCount{right:-5px!important;top:-5px!important}
+@media(max-width:640px){
+ #globalSearchToggle{right:94px!important;top:50%!important;transform:translateY(-50%)!important}
+ #globalMessagingShortcut{right:50px!important;top:50%!important;transform:translateY(-50%)!important}
+ #notificationBell{right:6px!important;top:50%!important;transform:translateY(-50%)!important}
 }
 </style>
 </body>
