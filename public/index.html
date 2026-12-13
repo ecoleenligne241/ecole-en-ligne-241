@@ -862,6 +862,7 @@ body:has(#loginView:not(.hidden)) header.top #installAppBtn{
  margin-left:auto!important;flex:0 0 auto!important;white-space:nowrap!important;
 }
 </style>
+<style id="webschool-settings-menu-visibility">#webmasterNav button[data-page="settings"],#memberNav button[data-page="settings"]{display:flex!important;visibility:visible!important;opacity:1!important;white-space:nowrap!important;flex:0 0 auto!important}</style>
 </head>
 <body>
 <div class="shell">
@@ -1204,6 +1205,18 @@ function setupQuickNav(view){
  if(financeAccess&&!nav.querySelector('[data-page="accounting-school"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="accounting-school">Comptabilité & trésorerie</button>');
  if(!wm&&role==="teacher"&&!nav.querySelector('[data-page="parent-password"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="parent-password">Mot de passe d’un parent</button>');
  if(!wm)nav.querySelectorAll('[data-page="my-services"]').forEach(b=>b.remove());
+ // Paramètres obligatoires et visibles dans tous les menus de profils.
+ let universalSettingsButton=nav.querySelector('button[data-page="settings"]');
+ if(!universalSettingsButton){universalSettingsButton=document.createElement("button");universalSettingsButton.type="button";universalSettingsButton.dataset.page="settings";nav.appendChild(universalSettingsButton);}
+ universalSettingsButton.textContent="⚙ Paramètres";
+ universalSettingsButton.hidden=false;universalSettingsButton.disabled=false;
+ universalSettingsButton.classList.remove("hidden");
+ universalSettingsButton.style.setProperty("display","flex","important");
+ universalSettingsButton.style.setProperty("visibility","visible","important");
+ universalSettingsButton.style.setProperty("opacity","1","important");
+ universalSettingsButton.style.setProperty("white-space","nowrap","important");
+ universalSettingsButton.onclick=()=>set("settings");
+
  
  if(!nav.querySelector('[data-page="settings"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="settings">⚙ Paramètres</button>');
 
@@ -1253,7 +1266,7 @@ function setupQuickNav(view){
   /* Le panneau JSP est un panneau partagé placé directement dans main : le gérer explicitement évite qu'un parent de navigation le laisse masqué. */
   if(jspPanel){if(page==="jsp"){jspPanel.classList.remove("hidden");jspPanel.style.setProperty("display","block","important");jspPanel.style.setProperty("visibility","visible","important");jspPanel.style.setProperty("opacity","1","important");}else{jspPanel.classList.add("hidden");jspPanel.style.removeProperty("display");jspPanel.style.removeProperty("visibility");jspPanel.style.removeProperty("opacity");}}
   closeDrawer();
-  if(page==="services")loadManagedServices();
+  if(page==="settings")loadAccountSettings();if(page==="services")loadManagedServices();
   if(page==="accounting-school")loadSchoolCashbook();
   if(page==="messaging-hub"&&pendingSharedPostId){setTimeout(()=>{const status=$("messageStartStatus");if(status)status.textContent="La photo est prête à être partagée. Choisissez un destinataire, puis envoyez-la dans la conversation."},0)}
   if(role==="parent"&&page!=="parent-school"){document.documentElement.style.setProperty("--g","#14764b");document.documentElement.style.setProperty("--gd","#0d5637");document.documentElement.style.setProperty("--y","#f3c623")}
