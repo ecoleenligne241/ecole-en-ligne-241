@@ -896,6 +896,61 @@ body:has(#loginView:not(.hidden)) header.top #menuToggle,body:has(#loginView:not
 body:has(#loginView:not(.hidden)) main{height:calc(100dvh - 60px)!important;min-height:0!important;max-height:calc(100dvh - 60px)!important;flex:1 1 auto!important;margin:0 auto!important;overflow:hidden!important;padding:clamp(10px,2vh,18px) 14px 150px!important;box-sizing:border-box!important}
 @media(max-width:420px){body:has(#loginView:not(.hidden)) header.top{gap:7px!important;padding-inline:8px!important}body:has(#loginView:not(.hidden)) header.top .brand{gap:7px!important}body:has(#loginView:not(.hidden)) header.top .brand #brandLogo{width:36px!important;height:36px!important;min-width:36px!important;flex-basis:36px!important}body:has(#loginView:not(.hidden)) header.top .brand-copy span{font-size:12px!important}body:has(#loginView:not(.hidden)) header.top #installAppBtn{font-size:10px!important;padding-inline:8px!important}}
 </style>
+<style id="webschool-login-navbar-match-authenticated">
+/* L'écran de connexion reprend la même barre que les espaces connectés.
+   Seuls les raccourcis réservés aux comptes authentifiés sont masqués. */
+body:has(#loginView:not(.hidden)) .shell>header.top{
+  display:flex!important;position:relative!important;inset:auto!important;
+  width:100%!important;height:76px!important;min-height:76px!important;
+  max-height:76px!important;flex:0 0 76px!important;
+  align-items:center!important;justify-content:space-between!important;
+  box-sizing:border-box!important;padding:0 max(22px,calc((100vw - 1120px)/2))!important;
+  gap:12px!important;overflow:visible!important;transform:none!important;
+}
+body:has(#loginView:not(.hidden)) header.top .brand{
+  display:flex!important;align-items:center!important;gap:12px!important;
+  flex:0 1 auto!important;margin:0 auto 0 0!important;min-width:0!important;
+}
+body:has(#loginView:not(.hidden)) header.top .brand #brandLogo{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  width:44px!important;height:44px!important;min-width:44px!important;
+  max-width:44px!important;object-fit:contain!important;border-radius:14px!important;
+  padding:3px!important;background:#fff!important;border:1px solid var(--line)!important;
+  box-shadow:none!important;
+}
+body:has(#loginView:not(.hidden)) header.top .brand #brandLogoFallback{display:none!important}
+body:has(#loginView:not(.hidden)) header.top .brand-copy{
+  display:flex!important;flex-direction:column!important;line-height:1.05!important;
+  white-space:nowrap!important;min-width:0!important;
+}
+body:has(#loginView:not(.hidden)) header.top .brand-copy span{
+  font-size:19px!important;font-weight:850!important;
+}
+body:has(#loginView:not(.hidden)) header.top .brand-copy small{display:none!important}
+body:has(#loginView:not(.hidden)) header.top #menuToggle,
+body:has(#loginView:not(.hidden)) header.top #globalSearchToggle,
+body:has(#loginView:not(.hidden)) header.top #globalMessagingShortcut,
+body:has(#loginView:not(.hidden)) header.top #notificationBell,
+body:has(#loginView:not(.hidden)) header.top #globalSearchPanel,
+body:has(#loginView:not(.hidden)) header.top #notificationPanel{display:none!important}
+body:has(#loginView:not(.hidden)) header.top #installAppBtn{
+  display:inline-flex!important;visibility:visible!important;opacity:1!important;
+  position:static!important;flex:0 0 auto!important;margin:0 0 0 auto!important;
+  align-items:center!important;justify-content:center!important;white-space:nowrap!important;
+}
+body:has(#loginView:not(.hidden)) main{
+  height:calc(100dvh - 76px)!important;min-height:0!important;
+  max-height:calc(100dvh - 76px)!important;flex:1 1 auto!important;
+}
+@media(max-width:540px){
+ body:has(#loginView:not(.hidden)) .shell>header.top{height:64px!important;min-height:64px!important;max-height:64px!important;flex-basis:64px!important;padding:0 12px!important;gap:8px!important}
+ body:has(#loginView:not(.hidden)) header.top .brand{gap:9px!important}
+ body:has(#loginView:not(.hidden)) header.top .brand #brandLogo{width:40px!important;height:40px!important;min-width:40px!important;max-width:40px!important}
+ body:has(#loginView:not(.hidden)) header.top .brand-copy span{font-size:clamp(14px,4vw,17px)!important}
+ body:has(#loginView:not(.hidden)) header.top #installAppBtn{font-size:11px!important;padding:8px 9px!important}
+ body:has(#loginView:not(.hidden)) main{height:calc(100dvh - 64px)!important;max-height:calc(100dvh - 64px)!important}
+}
+</style>
 </head>
 <body>
 <div class="shell">
