@@ -862,6 +862,16 @@ body:has(#loginView:not(.hidden)) header.top #installAppBtn{
  margin-left:auto!important;flex:0 0 auto!important;white-space:nowrap!important;
 }
 </style>
+<style id="webschool-goodbye-and-settings-stability">
+#goodbyeScreen{z-index:1300}
+.goodbye-card{animation:welcomeRise .7s cubic-bezier(.2,.8,.2,1) both}
+.goodbye-images{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 auto 18px}
+.goodbye-images img{width:clamp(76px,17vw,112px);height:clamp(76px,17vw,112px);object-fit:cover;border-radius:50%;border:4px solid #fff;box-shadow:0 8px 26px rgba(20,80,52,.16);background:#f4f8f5}
+.goodbye-progress{height:4px;max-width:190px;margin:20px auto 0;border-radius:8px;background:#e8eee9;overflow:hidden}
+.goodbye-progress i{display:block;width:100%;height:100%;background:linear-gradient(90deg,#14764b,#f3c623,#1769a6);transform-origin:left;animation:goodbyeProgress 2.6s linear forwards}
+@keyframes goodbyeProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#drawerMenu .quicknav button[data-page="settings"]{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:relative!important;z-index:10!important;flex:0 0 auto!important;min-height:43px!important;white-space:nowrap!important}
+</style>
 <style id="webschool-login-baby-and-settings-fix">
 .login-hero{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:26px 18px 22px!important}
 .login-baby-image{display:block;width:clamp(82px,18vw,124px);height:clamp(82px,18vw,124px);object-fit:cover;border-radius:50%;border:4px solid #fff;box-shadow:0 8px 28px rgba(20,80,52,.18);background:linear-gradient(135deg,#eaf5ee,#fff4d7);margin:0 auto 4px}
@@ -1160,7 +1170,12 @@ body:has(#loginView:not(.hidden)) header.top #installAppBtn{
 <svg class="watercolor-flower one" viewBox="0 0 200 200" aria-hidden="true"><g fill="#e8a8b5" fill-opacity=".48" stroke="#d58b9b" stroke-opacity=".3" stroke-width="2"><ellipse cx="100" cy="48" rx="25" ry="48"/><ellipse cx="100" cy="48" rx="25" ry="48" transform="rotate(72 100 100)"/><ellipse cx="100" cy="48" rx="25" ry="48" transform="rotate(144 100 100)"/><ellipse cx="100" cy="48" rx="25" ry="48" transform="rotate(216 100 100)"/><ellipse cx="100" cy="48" rx="25" ry="48" transform="rotate(288 100 100)"/></g><circle cx="100" cy="100" r="18" fill="#e9c66f" fill-opacity=".75"/></svg>
 <svg class="watercolor-flower two" viewBox="0 0 200 200" aria-hidden="true"><g fill="#9dc9ad" fill-opacity=".48" stroke="#6ea887" stroke-opacity=".35" stroke-width="2"><ellipse cx="100" cy="48" rx="25" ry="48"/><ellipse cx="100" cy="48" rx="25" ry="48" transform="rotate(72 100 100)"/><ellipse cx="100" cy="48" rx="25" ry="48" transform="rotate(144 100 100)"/><ellipse cx="100" cy="48" rx="25" ry="48" transform="rotate(216 100 100)"/><ellipse cx="100" cy="48" rx="25" ry="48" transform="rotate(288 100 100)"/></g><circle cx="100" cy="100" r="18" fill="#e9c66f" fill-opacity=".75"/></svg>
 <svg class="watercolor-flower three" viewBox="0 0 200 200" aria-hidden="true"><g fill="#a9c8e3" fill-opacity=".55"><ellipse cx="100" cy="48" rx="25" ry="48"/><ellipse cx="100" cy="48" rx="25" ry="48" transform="rotate(72 100 100)"/><ellipse cx="100" cy="48" rx="25" ry="48" transform="rotate(144 100 100)"/><ellipse cx="100" cy="48" rx="25" ry="48" transform="rotate(216 100 100)"/><ellipse cx="100" cy="48" rx="25" ry="48" transform="rotate(288 100 100)"/></g><circle cx="100" cy="100" r="18" fill="#e9c66f"/></svg>
-<div class="welcome-card"><div id="welcomeLogoFallback" class="welcome-logo-fallback">241</div><img id="welcomeLogo" class="welcome-logo hidden" alt="Logo de l'établissement"><div class="welcome-eyebrow">Votre espace éducatif</div><h1 id="welcomeGreeting">Bienvenue</h1><div id="welcomeSchool" class="welcome-school">Web School 241</div><div id="welcomeMotto" class="welcome-motto">Suivi, rigueur et discipline</div><div id="welcomeParent" class="welcome-parent hidden"></div><div class="welcome-count">VOTRE ESPACE S'OUVRE DANS UN INSTANT</div></div></section><footer class="foot">© École en ligne 241 · Web School 241 · Gabon</footer>
+<div class="welcome-card"><div id="welcomeLogoFallback" class="welcome-logo-fallback">241</div><img id="welcomeLogo" class="welcome-logo hidden" alt="Logo de l'établissement"><div class="welcome-eyebrow">Votre espace éducatif</div><h1 id="welcomeGreeting">Bienvenue</h1><div id="welcomeSchool" class="welcome-school">Web School 241</div><div id="welcomeMotto" class="welcome-motto">Suivi, rigueur et discipline</div><div id="welcomeParent" class="welcome-parent hidden"></div><div class="welcome-count">VOTRE ESPACE S'OUVRE DANS UN INSTANT</div>
+</div></section>
+<section id="goodbyeScreen" class="welcome-screen hidden" aria-live="polite" aria-label="Fermeture de session">
+ <svg class="watercolor-flower one" viewBox="0 0 200 200" aria-hidden="true"><g fill="#e8a8b5" fill-opacity=".42"><ellipse cx="100" cy="48" rx="25" ry="48"/><ellipse cx="100" cy="48" rx="25" ry="48" transform="rotate(72 100 100)"/><ellipse cx="100" cy="48" rx="25" ry="48" transform="rotate(144 100 100)"/><ellipse cx="100" cy="48" rx="25" ry="48" transform="rotate(216 100 100)"/><ellipse cx="100" cy="48" rx="25" ry="48" transform="rotate(288 100 100)"/></g></svg>
+ <div class="welcome-card goodbye-card"><div class="goodbye-images"><img id="goodbyeAvatar" alt="Photo de profil"><img id="goodbyeSchoolLogo" alt="Logo de l’établissement"></div><div class="welcome-eyebrow">Web School 241</div><h1 id="goodbyeGreeting">Au revoir !</h1><div id="goodbyeName" class="welcome-school"></div><div id="goodbyeSchoolName" class="welcome-motto"></div><div class="welcome-count">AU REVOIR, BYE BYE ! À LA PROCHAINE…</div><div class="goodbye-progress"><i></i></div></div>
+</section><footer class="foot">© École en ligne 241 · Web School 241 · Gabon</footer>
 </div>
 <div id="installHelp" class="hidden" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle"><div class="install-card"><button type="button" class="install-close" id="closeInstallHelp">Fermer</button><h2 id="installHelpTitle">Installer Web School 241</h2><p>Ajoutez Web School 241 à l’écran d’accueil de votre téléphone pour l’ouvrir comme une application.</p><ol id="installHelpSteps"><li>Ouvrez le menu de votre navigateur (⋮ sur Android ou Partager sur iPhone).</li><li>Choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».</li><li>Confirmez. L’icône Web School 241 apparaîtra sur votre téléphone.</li></ol><p class="sub">L’installation dépend des possibilités de votre navigateur. Une connexion Internet reste nécessaire pour les données et les espaces sécurisés.</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
@@ -1300,7 +1315,7 @@ function setupQuickNav(view){
  restoredSettingsButton.style.setProperty("opacity","1","important");
  restoredSettingsButton.style.setProperty("white-space","nowrap","important");
  restoredSettingsButton.onclick=()=>set("settings");
- set(wm?"schools":"home");if(!wm)loadManagedServices();setupDrawerProfile();
+ set(wm?"schools":"home");if(!wm)loadManagedServices();setupDrawerProfile();restoredSettingsButton=nav.querySelector("[data-page=settings]");if(restoredSettingsButton){restoredSettingsButton.classList.remove("hidden");restoredSettingsButton.hidden=false;restoredSettingsButton.style.setProperty("display","flex","important");restoredSettingsButton.style.setProperty("visibility","visible","important");restoredSettingsButton.onclick=()=>set("settings")}
 }
 $("openSchoolMessaging")?.addEventListener("click",()=>showMessagingChannel("school"));
 $("openPlatformMessaging")?.addEventListener("click",()=>showMessagingChannel("official"));
@@ -2966,7 +2981,35 @@ $("accountingPaymentForm").addEventListener("submit",async e=>{e.preventDefault(
 $("accountingExpenseForm").addEventListener("submit",async e=>{e.preventDefault();const msg=$("accountingExpenseMessage"),button=e.submitter,due=Number($("accountingExpenseDue").value),paid=Number($("accountingExpensePaid").value);if(!Number.isInteger(due)||!Number.isInteger(paid)||due<0||paid<0||paid>due){msg.textContent="Le montant payé doit être compris entre 0 et le montant à payer.";return}const payload={category:$("accountingExpenseCategory").value,label:$("accountingExpenseLabel").value.trim(),provider:$("accountingExpenseProvider").value.trim()||null,billing_month:accountingMonthValue(),amount_due_cfa:due,amount_paid_cfa:paid,due_date:$("accountingExpenseDueDate").value||null,paid_at:$("accountingExpensePaidDate").value||null,is_recurring:$("accountingExpenseRecurring").value==="true",notes:$("accountingExpenseNotes").value.trim()||null};button.disabled=true;msg.textContent="Enregistrement…";const {error}=await client.from("platform_expenses").insert(payload);button.disabled=false;if(error){msg.textContent="Erreur : "+error.message;return}e.target.reset();$("accountingExpensePaid").value="0";msg.textContent="Dépense enregistrée.";await refreshAccounting()});
 $("accountingPaymentDate").value=new Date().toISOString().slice(0,10);
 
-async function logout(){if(globalPresenceChannel){await client.removeChannel(globalPresenceChannel);globalPresenceChannel=null}document.documentElement.style.setProperty("--g","#14764b");document.documentElement.style.setProperty("--gd","#0d5637");document.documentElement.style.setProperty("--y","#f3c623");document.documentElement.style.setProperty("--b","#1769a6");document.documentElement.style.setProperty("--ws-accent","#f3c623");if(schoolBrandingChannel){client.removeChannel(schoolBrandingChannel);schoolBrandingChannel=null}if(webmasterSupportChannel){client.removeChannel(webmasterSupportChannel);webmasterSupportChannel=null}if(webmasterNotificationChannel){client.removeChannel(webmasterNotificationChannel);webmasterNotificationChannel=null}if(memberNotificationChannel){client.removeChannel(memberNotificationChannel);memberNotificationChannel=null}await client.auth.signOut();currentUser=null;currentProfile=null;$("password").value="";show("loginView")}
+let logoutInProgress=false;
+async function logout(){
+ if(logoutInProgress)return;logoutInProgress=true;
+ const profile=currentProfile||{},school=currentSchoolData||{};
+ const avatar=$("goodbyeAvatar"),schoolLogo=$("goodbyeSchoolLogo");
+ const avatarUrl=profile.avatar_url||$("drawerAvatar")?.src||"";
+ const logoUrl=school.logo_url||$("brandLogo")?.src||"./app-icon.svg";
+ if(avatar){avatar.src=avatarUrl||"./app-icon.svg";avatar.alt=avatarUrl?"Photo de profil de "+(profile.display_name||"l’utilisateur"):"Identité Web School 241"}
+ if(schoolLogo){schoolLogo.src=logoUrl;schoolLogo.alt="Logo de "+(school.name||"Web School 241")}
+ $("goodbyeGreeting").textContent="Au revoir"+(profile.first_name?" "+profile.first_name:"")+" !";
+ $("goodbyeName").textContent=profile.display_name||"";
+ $("goodbyeSchoolName").textContent=school.name||"Web School 241";
+ $("goodbyeScreen")?.classList.remove("hidden");
+ try{
+  await new Promise(resolve=>setTimeout(resolve,2700));
+  if(globalPresenceChannel){await client.removeChannel(globalPresenceChannel);globalPresenceChannel=null}
+  document.documentElement.style.setProperty("--g","#14764b");document.documentElement.style.setProperty("--gd","#0d5637");document.documentElement.style.setProperty("--y","#f3c623");document.documentElement.style.setProperty("--b","#1769a6");document.documentElement.style.setProperty("--ws-accent","#f3c623");
+  if(schoolBrandingChannel){client.removeChannel(schoolBrandingChannel);schoolBrandingChannel=null}
+  if(webmasterSupportChannel){client.removeChannel(webmasterSupportChannel);webmasterSupportChannel=null}
+  if(webmasterNotificationChannel){client.removeChannel(webmasterNotificationChannel);webmasterNotificationChannel=null}
+  if(memberNotificationChannel){client.removeChannel(memberNotificationChannel);memberNotificationChannel=null}
+  await client.auth.signOut();currentUser=null;currentProfile=null;currentSchoolData=null;
+  $("password").value="";$("goodbyeScreen")?.classList.add("hidden");show("loginView");
+ }catch(err){
+  $("goodbyeGreeting").textContent="Déconnexion impossible";
+  $("goodbyeSchoolName").textContent=err?.message||"Réessaie dans un instant.";
+  await new Promise(resolve=>setTimeout(resolve,1800));$("goodbyeScreen")?.classList.add("hidden");
+ }finally{logoutInProgress=false}
+}
 $("logoutButton").addEventListener("click",logout);$("memberLogout").addEventListener("click",logout);
 (async()=>{const {data}=await client.auth.getSession();await loadPlatformOpeningImage();await loadSchools();if(data.session)await renderSession(data.session.user)})().catch(err=>{console.error("Initialisation Web School 241 :",err);show("loginView");error("loginError","Le chargement a rencontré un problème. Actualise la page et réessaie.")});
 </script>
