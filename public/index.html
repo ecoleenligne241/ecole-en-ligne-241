@@ -951,6 +951,52 @@ body:has(#loginView:not(.hidden)) main{
  body:has(#loginView:not(.hidden)) main{height:calc(100dvh - 64px)!important;max-height:calc(100dvh - 64px)!important}
 }
 </style>
+<style id="webschool-login-clean-hero-and-global-content-scroll">
+/* Connexion : la petite identité reste dans la navbar, pas de grande bulle au-dessus du titre. */
+body:has(#loginView:not(.hidden)) #loginBabyImage{display:none!important}
+body:has(#loginView:not(.hidden)) .shell{min-height:100dvh!important;height:auto!important;overflow:visible!important}
+body:has(#loginView:not(.hidden)){overflow-x:hidden!important;overflow-y:auto!important}
+body:has(#loginView:not(.hidden)) main{
+ height:auto!important;min-height:calc(100dvh - 76px)!important;
+ max-height:none!important;overflow:visible!important;
+ display:block!important;padding:clamp(18px,4vh,38px) 14px 32px!important;
+ margin:0 auto!important;touch-action:pan-y!important;
+}
+body:has(#loginView:not(.hidden)) #loginView{
+ height:auto!important;min-height:0!important;max-height:none!important;
+ overflow:visible!important;justify-content:flex-start!important;
+ gap:16px!important;padding:0 0 20px!important;
+}
+body:has(#loginView:not(.hidden)) #loginView .hero{margin:0 auto 4px!important}
+body:has(#loginView:not(.hidden)) #loginView .columns{margin:0 auto!important}
+@media(max-width:540px){
+ body:has(#loginView:not(.hidden)) main{min-height:calc(100dvh - 64px)!important;padding:18px 12px 28px!important}
+}
+/* Règle générale : un conteneur ne coupe plus son contenu.
+   Les espaces à hauteur fixe deviennent défilables uniquement si leur contenu dépasse. */
+html,body{overscroll-behavior-y:auto}
+body:not(.parent-scroll-mode){overflow-x:hidden}
+body.dashboard-fixed main,
+body.webmaster-dashboard main,
+body.member-dashboard main{
+ min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+ overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;
+}
+body.dashboard-fixed main>section>.panel[data-nav-page],
+body.webmaster-dashboard main>section>.panel[data-nav-page],
+body.member-dashboard main>section>.panel[data-nav-page]{
+ min-height:0!important;max-height:calc(100dvh - var(--ws-top-height,62px) - 24px)!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+ overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;
+}
+body.dashboard-fixed #notificationPage,
+body.webmaster-dashboard #notificationPage,
+body.member-dashboard #notificationPage,
+body.dashboard-fixed .app-drawer #drawerMenu{
+ overflow-y:auto!important;overscroll-behavior-y:contain!important;
+ -webkit-overflow-scrolling:touch!important;
+}
+</style>
 </head>
 <body>
 <div class="shell">
