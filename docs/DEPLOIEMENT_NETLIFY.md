@@ -1,16 +1,18 @@
-# Web School 241 — Préparation Netlify
+# Web School 241 — Déploiement Netlify (secours)
 
-## Contenu du paquet
-Cette branche contient l'application statique `index.html`, le manifeste PWA, le service worker, les icônes, les documents fonctionnels, les migrations SQL et une fonction Supabase Edge.
+Cloudflare Workers est la cible de déploiement officielle. Netlify reste une solution de secours historique et ne doit pas être configuré comme déploiement de production concurrent.
 
 ## Paramètres Netlify
 - Dépôt : `ecoleenligne241/ecole-en-ligne-241`
-- Branche de test : `prototype-tests`
-- Répertoire à publier : `.`
+- Branche : `main`
+- Répertoire à publier : `public`
 - Commande de build : aucune (site HTML statique)
 - Fichier de configuration : `netlify.toml`
 
-Ne pas déployer la branche `main` à la place de `prototype-tests` pour tester les changements de cette branche.
+La publication est limitée aux ressources du site dans `public/`; ne pas remplacer ce répertoire par la racine du dépôt.
+
+## Déploiement officiel Cloudflare
+Le déploiement Cloudflare Workers est lancé automatiquement par GitHub Actions lors d'un push sur `main`. Voir [`DEPLOIEMENT_CLOUDFLARE.md`](DEPLOIEMENT_CLOUDFLARE.md) pour les prérequis et secrets.
 
 ## Avant tout usage réel
 1. Vérifier les politiques RLS et les migrations sur un projet Supabase de test distinct.
