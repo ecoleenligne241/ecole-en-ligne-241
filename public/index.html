@@ -4769,3 +4769,33 @@ body.member-dashboard .parent-theme-banner img{box-sizing:border-box!important;w
 .app-drawer #drawerMenu .quicknav{display:flex!important;flex-direction:column!important;align-items:stretch!important;overflow:visible!important}
 .app-drawer #drawerMenu .quicknav>button[data-page="settings"]{display:flex!important;visibility:visible!important;opacity:1!important;flex:0 0 44px!important;min-height:44px!important;height:44px!important;white-space:nowrap!important}
 </style>
+
+<style id="webschool-search-field-above-tricolor-fix">
+/* Le champ de recherche recouvre le trait lumineux lorsqu'il est ouvert. */
+body.dashboard-fixed .top::after,
+body.parent-scroll-mode .top::after{
+  z-index:1!important;
+}
+body.dashboard-fixed .top #globalSearchPanel,
+body.webmaster-dashboard .top #globalSearchPanel,
+body.member-dashboard .top #globalSearchPanel{
+  z-index:100020!important;
+  background:#fff!important;
+  isolation:isolate!important;
+}
+body.dashboard-fixed .top #globalSearchInput,
+body.webmaster-dashboard .top #globalSearchInput,
+body.member-dashboard .top #globalSearchInput{
+  position:relative!important;
+  z-index:100021!important;
+  background:#fff!important;
+  opacity:1!important;
+}
+body.dashboard-fixed .top #globalSearchResults,
+body.webmaster-dashboard .top #globalSearchResults,
+body.member-dashboard .top #globalSearchResults{
+  position:relative!important;
+  z-index:100022!important;
+  background:#fff!important;
+}
+</style>
