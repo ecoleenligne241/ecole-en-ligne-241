@@ -15,18 +15,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+
+  # 1. RECUPERATION ET VALIDATION
   validate:
-    name: Validate SHA-256 repository and Worker
+    name: Validate SHA-256 and Cloudflare Worker
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
-      - name: Initialize SHA-256 Git repository
+      - name: Initialize SHA-256 repository
         env:
           GH_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
+          REPOSITORY: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -35,111 +38,97 @@ jobs:
 
           FORMAT="$(git rev-parse --show-object-format)"
           if [ "$FORMAT" != "sha256" ]; then
-            echo "::error::Git repository was not initialized with SHA-256."
+            echo "::error::Expected SHA-256 Git repository."
             exit 1
           fi
 
-          git remote add origin \
-            "https://github.com/${GITHUB_REPOSITORY}.git"
+          git remote add origin "https://github.com/${REPOSITORY}.git"
 
           printf 'https://x-access-token:%s@github.com\n' \
             "$GH_TOKEN" > "$RUNNER_TEMP/git-credentials"
+
           chmod 600 "$RUNNER_TEMP/git-credentials"
           trap 'rm -f "$RUNNER_TEMP/git-credentials"' EXIT
 
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            if [ -z "${PR_NUMBER:-}" ]; then
-              echo "::error::Pull Request number is missing."
-              exit 1
-            fi
             SOURCE_REF="refs/pull/${PR_NUMBER}/head"
           else
             SOURCE_REF="refs/heads/main"
           fi
 
-          echo "Fetching source: $SOURCE_REF"
+          echo "Fetching $SOURCE_REF"
 
-          if ! git -c credential.helper="store --file=$RUNNER_TEMP/git-credentials" \
-            fetch --no-tags --depth=1 origin "$SOURCE_REF"; then
-            echo "::error::Unable to fetch the requested Git reference."
-            exit 1
-          fi
+          git -c credential.helper="store --file=$RUNNER_TEMP/git-credentials" \
+            fetch --no-tags --depth=1 origin "$SOURCE_REF"
 
           git checkout --detach FETCH_HEAD
 
-          COMMIT="$(git rev-parse HEAD)"
+          ACTUAL_SHA="$(git rev-parse HEAD)"
 
-          if ! [[ "$COMMIT" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "::error::The checked-out commit is not a valid SHA-256 hash."
+          if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+            echo "::error::The fetched commit does not match the event commit."
+            echo "Expected: $EXPECTED_SHA"
+            echo "Received: $ACTUAL_SHA"
             exit 1
           fi
 
-          echo "Successfully checked out SHA-256 commit: $COMMIT"
+          if ! [[ "$ACTUAL_SHA" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Invalid SHA-256 commit."
+            exit 1
+          fi
+
+          echo "SHA-256 verification successful: $ACTUAL_SHA"
 
       - name: Set up Node.js
         uses: actions/setup-node@v5
         with:
           node-version: 22
 
-      - name: Validate Cloudflare Worker
+      - name: Validate Worker configuration
         shell: bash
         run: |
           set -Eeuo pipefail
-
-          echo "Checking Wrangler configuration..."
-
           npx --yes wrangler@4 deploy --dry-run
+          echo "Worker validation successful."
 
-          echo "Cloudflare validation successful."
+      - name: Package validated source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          git archive --format=tar HEAD | gzip -9 > source.tar.gz
+          test -s source.tar.gz
+          echo "Validated source packaged successfully."
 
+      - name: Upload validated source
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudflare-worker-source-${{ github.run_id }}-${{ github.run_attempt }}
+          path: source.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  # 2. DEPLOIEMENT DE PRODUCTION
   deploy:
-    name: Deploy production Worker
+    name: Deploy validated source to Cloudflare
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
     steps:
-      - name: Initialize and fetch SHA-256 main branch
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
+      - name: Download validated source
+        uses: actions/download-artifact@v4
+        with:
+          name: cloudflare-worker-source-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Extract validated source
         shell: bash
         run: |
           set -Eeuo pipefail
-
-          git init --object-format=sha256 .
-
-          FORMAT="$(git rev-parse --show-object-format)"
-          if [ "$FORMAT" != "sha256" ]; then
-            echo "::error::SHA-256 initialization failed."
-            exit 1
-          fi
-
-          git remote add origin \
-            "https://github.com/${GITHUB_REPOSITORY}.git"
-
-          printf 'https://x-access-token:%s@github.com\n' \
-            "$GH_TOKEN" > "$RUNNER_TEMP/git-credentials"
-          chmod 600 "$RUNNER_TEMP/git-credentials"
-          trap 'rm -f "$RUNNER_TEMP/git-credentials"' EXIT
-
-          if ! git -c credential.helper="store --file=$RUNNER_TEMP/git-credentials" \
-            fetch --no-tags --depth=1 origin refs/heads/main; then
-            echo "::error::Unable to fetch main branch."
-            exit 1
-          fi
-
-          git checkout --detach FETCH_HEAD
-
-          COMMIT="$(git rev-parse HEAD)"
-
-          if ! [[ "$COMMIT" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "::error::Invalid SHA-256 commit."
-            exit 1
-          fi
-
-          echo "Production source commit: $COMMIT"
+          mkdir worker-source
+          tar -xzf source.tar.gz -C worker-source
+          test -d worker-source
+          echo "Validated source restored."
 
       - name: Set up Node.js
         uses: actions/setup-node@v5
@@ -165,11 +154,11 @@ jobs:
           fi
 
           if ! [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[0-9a-fA-F]{32}$ ]]; then
-            echo "::error::CLOUDFLARE_ACCOUNT_ID must contain 32 hexadecimal characters."
+            echo "::error::Invalid Cloudflare Account ID format."
             exit 1
           fi
 
-          echo "Cloudflare credentials are present and Account ID format is valid."
+          echo "Cloudflare credentials are present."
 
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
@@ -177,4 +166,8 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
+          workingDirectory: worker-source
           command: deploy
+
+      - name: Deployment completed
+        run: echo "Cloudflare deployment command completed successfully."
