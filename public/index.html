@@ -1226,7 +1226,19 @@ function setupQuickNav(view){
  nav.querySelectorAll("button[data-page]").forEach(b=>b.onclick=()=>set(b.dataset.page));
  $("globalMessagingShortcut").onclick=()=>set("messaging-hub");
  if(installButton&&installButton.parentElement!==$("drawerMenu"))$("drawerMenu").appendChild(installButton);
- $("drawerMenu").appendChild(nav);set(wm?"schools":"home");if(!wm)loadManagedServices();setupDrawerProfile();
+ $("drawerMenu").appendChild(nav);
+ // Réinstaller explicitement l’entrée Paramètres après toute reconstruction du menu.
+ let restoredSettingsButton=nav.querySelector('button[data-page="settings"]');
+ if(!restoredSettingsButton){restoredSettingsButton=document.createElement("button");restoredSettingsButton.type="button";restoredSettingsButton.dataset.page="settings";nav.appendChild(restoredSettingsButton);}
+ restoredSettingsButton.textContent="⚙ Paramètres";
+ restoredSettingsButton.hidden=false;restoredSettingsButton.disabled=false;
+ restoredSettingsButton.classList.remove("hidden");
+ restoredSettingsButton.style.setProperty("display","flex","important");
+ restoredSettingsButton.style.setProperty("visibility","visible","important");
+ restoredSettingsButton.style.setProperty("opacity","1","important");
+ restoredSettingsButton.style.setProperty("white-space","nowrap","important");
+ restoredSettingsButton.onclick=()=>set("settings");
+ set(wm?"schools":"home");if(!wm)loadManagedServices();setupDrawerProfile();
 }
 $("openSchoolMessaging")?.addEventListener("click",()=>showMessagingChannel("school"));
 $("openPlatformMessaging")?.addEventListener("click",()=>showMessagingChannel("official"));
@@ -4517,6 +4529,13 @@ body.ws-fx-snowy #notificationBell{border:0!important;border-radius:0!important;
 })();
 </script>
 
+<style id="webschool-restore-settings-menu-entry-2026">
+.app-drawer #drawerMenu .quicknav>button[data-page="settings"]{
+ display:flex!important;visibility:visible!important;opacity:1!important;
+ flex:0 0 44px!important;width:100%!important;height:44px!important;min-height:44px!important;
+ max-height:44px!important;white-space:nowrap!important;overflow:hidden!important;
+}
+</style>
 </body>
 </html>
 
