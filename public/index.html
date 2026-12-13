@@ -4049,21 +4049,701 @@ html:has(body.dashboard-fixed),html:has(body.parent-scroll-mode){
 }
 body.dashboard-fixed,body.parent-scroll-mode{
  display:block!important;width:100%!important;height:auto!important;min-height:100vh!important;
+ max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;
+ overscroll-behavior-y:auto!important;-webkit-overflow-scrolling:touch!important;
+}
+body.dashboard-fixed .shell,body.parent-scroll-mode .shell{
+ display:flex!important;flex-direction:column!important;width:100%!important;
+ height:auto!important;min-height:100vh!important;max-height:none!important;overflow:visible!important;
+}
+body.dashboard-fixed .top,body.parent-scroll-mode .top{
+ position:sticky!important;top:0!important;z-index:100010!important;flex:none!important;
+}
+body.dashboard-fixed main,body.parent-scroll-mode main{
+ position:relative!important;display:block!important;flex:1 0 auto!important;
+ width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+ margin:0!important;padding:12px 14px calc(36px + env(safe-area-inset-bottom))!important;
+ overflow:visible!important;overscroll-behavior: auto!important;touch-action:pan-y!important;
+}
+body.dashboard-fixed main>section:not(.hidden),body.parent-scroll-mode main>section:not(.hidden){
+ display:block!important;position:relative!important;inset:auto!important;
+ width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+ margin:0!important;overflow:visible!important;overscroll-behavior:auto!important;
+}
+body.dashboard-fixed main>#webmasterView:not(.hidden),
+body.dashboard-fixed main>#memberView:not(.hidden),
+body.dashboard-fixed main>#notificationPage:not(.hidden),
+body.dashboard-fixed main>#parentPublicView:not(.hidden){
+ position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+ width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+ margin:0!important;padding:12px 0 calc(36px + env(safe-area-inset-bottom))!important;
+ overflow:visible!important;overscroll-behavior:auto!important;touch-action:pan-y!important;
+}
+body.dashboard-fixed main>section>.panel[data-nav-page]:not(.hidden),
+body.parent-scroll-mode main>section>.panel[data-nav-page]:not(.hidden),
+body.dashboard-fixed #studentWorkspace:not(.hidden),
+body.dashboard-fixed #parentJspPanel:not(.hidden),
+body.dashboard-fixed #parentPublicContent,
+body.dashboard-fixed #parentStudentDashboard,
+body.dashboard-fixed #parentChildResults,
+body.dashboard-fixed #parentSchoolContent{
+ position:relative!important;inset:auto!important;display:block!important;
+ width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+ overflow:visible!important;overscroll-behavior:auto!important;touch-action:pan-y!important;
+}
+body.dashboard-fixed main>section>.panel[data-nav-page]:not(.hidden){flex:none!important}
+body.dashboard-fixed .quicknav{position:relative!important;top:auto!important;max-height:none!important}
+body.dashboard-fixed .foot,body.parent-scroll-mode .foot{display:block!important}
+body.dashboard-fixed .app-drawer{position:fixed!important;overflow:hidden!important}
+body.dashboard-fixed .app-drawer #drawerMenu{min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}
+body.dashboard-fixed .app-drawer .quicknav{overflow:visible!important}
+@media(max-width:640px){
+ body.dashboard-fixed main,body.parent-scroll-mode main{padding:10px 10px calc(32px + env(safe-area-inset-bottom))!important}
+ body.dashboard-fixed main>#webmasterView:not(.hidden),
+ body.dashboard-fixed main>#memberView:not(.hidden),
+ body.dashboard-fixed main>#notificationPage:not(.hidden),
+ body.dashboard-fixed main>#parentPublicView:not(.hidden){padding:8px 0 calc(32px + env(safe-area-inset-bottom))!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html:has(body.dashboard-fixed),html:has(body.parent-scroll-mode){scroll-behavior:auto!important}
+}
+</style>
+<style id="webschool-webmaster-live-presence">.ws-presence-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ws-presence-metrics .metric>span{display:flex;align-items:center;gap:8px}.ws-presence-dot{display:inline-block;width:10px;height:10px;min-width:10px;border-radius:50%;vertical-align:middle}.ws-presence-dot.online{background:#16a34a;box-shadow:0 0 0 3px #16a34a20}.ws-presence-dot.offline{background:#dc2626;box-shadow:0 0 0 3px #dc262620}@media(max-width:420px){.ws-presence-metrics{grid-template-columns:1fr}}</style>
+<style id="webschool-complete-content-scroll">
+/* Correctif global : aucun conteneur de contenu ne doit enfermer ou tronquer
+   les informations. Le document devient l'espace de défilement de référence. */
+html:has(body.dashboard-fixed),html:has(body.parent-scroll-mode){
+  overflow-x:hidden!important;overflow-y:auto!important;
+  height:auto!important;min-height:100%!important;max-height:none!important;
+}
+body.dashboard-fixed,body.parent-scroll-mode{
+  overflow-x:hidden!important;overflow-y:auto!important;
+  height:auto!important;min-height:100vh!important;max-height:none!important;
+}
+body.dashboard-fixed main,body.parent-scroll-mode main,
+body.dashboard-fixed #webmasterView,body.dashboard-fixed #memberView,
+body.dashboard-fixed #notificationPage,body.dashboard-fixed #parentPublicView,
+body.parent-scroll-mode main>*{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow-x:visible!important;overflow-y:visible!important;
+}
+body.dashboard-fixed main *,
+body.parent-scroll-mode main *{
+  max-height:none!important;
+  overflow-y:visible!important;
+  overscroll-behavior-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+body.dashboard-fixed main .panel,
+body.dashboard-fixed main [data-nav-page],
+body.dashboard-fixed main .message-layout,
+body.dashboard-fixed main .message-sidebar,
+body.dashboard-fixed main .message-thread,
+body.dashboard-fixed main .message-thread-body,
+body.parent-scroll-mode main .panel{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;flex-shrink:0!important;
+}
+body.dashboard-fixed main .message-thread-body{
+  flex:0 0 auto!important;min-height:0!important;
+}
+body.dashboard-fixed main .message-layout{align-items:stretch!important}
+body.dashboard-fixed main,body.dashboard-fixed main *,
+body.parent-scroll-mode main,body.parent-scroll-mode main *{scroll-margin-top:76px}
+@media(prefers-reduced-motion:reduce){
+  html:has(body.dashboard-fixed),html:has(body.parent-scroll-mode){scroll-behavior:auto!important}
+}
+</style>
+
+
+<style id="webschool-navigation-visibility-repair">
+/* Navigation toujours visible dans les espaces authentifiés. */
+body.dashboard-fixed #webmasterNav,
+body.dashboard-fixed #memberNav{
+ display:flex!important;position:relative!important;visibility:visible!important;opacity:1!important;
+ width:100%!important;height:auto!important;min-height:44px!important;max-height:none!important;
+ flex:0 0 auto!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;
+ justify-content:flex-start!important;gap:8px!important;margin:10px 0 16px!important;padding:8px!important;
+ overflow:visible!important;clip:auto!important;transform:none!important;
+ background:var(--card,#fff)!important;border:1px solid var(--line,#e5ebe7)!important;
+ border-radius:14px!important;box-shadow:0 3px 12px rgba(20,55,35,.06)!important;z-index:20!important;
+}
+body.dashboard-fixed #webmasterNav button,
+body.dashboard-fixed #memberNav button{
+ display:inline-flex!important;flex:0 1 auto!important;align-items:center!important;justify-content:center!important;
+ min-height:40px!important;width:auto!important;max-width:100%!important;margin:0!important;
+ padding:10px 13px!important;border:1px solid transparent!important;border-radius:10px!important;
+ background:transparent!important;color:var(--ink,#20352a)!important;font:600 12px/1.25 system-ui,sans-serif!important;
+ white-space:normal!important;text-align:center!important;cursor:pointer!important;
+}
+body.dashboard-fixed #webmasterNav button.active,
+body.dashboard-fixed #memberNav button.active{
+ background:#e8f5ec!important;border-color:#cce7d5!important;color:#17633d!important;
+ box-shadow:inset 0 -2px #17633d!important;
+}
+body.dashboard-fixed #webmasterNav button:focus-visible,
+body.dashboard-fixed #memberNav button:focus-visible{outline:3px solid rgba(20,118,75,.35)!important;outline-offset:2px!important}
+body.dashboard-fixed main>section:not(.hidden),
+body.dashboard-fixed main>#webmasterView:not(.hidden),
+body.dashboard-fixed main>#memberView:not(.hidden){min-width:0!important}
+body.dashboard-fixed .app-drawer{z-index:100020!important}
+body.dashboard-fixed .app-drawer #drawerMenu,
+body.dashboard-fixed .app-drawer .quicknav{display:flex!important;visibility:visible!important;opacity:1!important}
+@media(max-width:640px){
+ body.dashboard-fixed #webmasterNav,body.dashboard-fixed #memberNav{gap:6px!important;padding:7px!important;margin:8px 0 13px!important}
+ body.dashboard-fixed #webmasterNav button,body.dashboard-fixed #memberNav button{
+  flex:1 1 calc(50% - 6px)!important;min-width:0!important;min-height:42px!important;padding:10px 8px!important;font-size:11px!important;
+ }
+}
+</style>
+
+
+<style id="webschool-fixed-nav-content-scroll">
+/* La barre de navigation ne défile jamais : seul le panneau actif défile. */
+html:has(body.dashboard-fixed){height:100%!important;overflow:hidden!important}
+body.dashboard-fixed{height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;overflow:hidden!important}
+body.dashboard-fixed .shell{height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;overflow:hidden!important}
+body.dashboard-fixed .top{position:relative!important;top:auto!important;flex:0 0 auto!important;z-index:100010!important}
+body.dashboard-fixed main{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;height:auto!important;overflow:hidden!important;padding:8px 12px!important}
+body.dashboard-fixed main>#webmasterView:not(.hidden),
+body.dashboard-fixed main>#memberView:not(.hidden){
+ display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+ min-height:0!important;height:100%!important;max-height:none!important;overflow:hidden!important;
+}
+body.dashboard-fixed #webmasterNav,body.dashboard-fixed #memberNav{
+ display:flex!important;position:relative!important;top:auto!important;z-index:30!important;
+ flex:0 0 auto!important;flex-shrink:0!important;max-height:none!important;height:auto!important;
+ overflow:visible!important;overscroll-behavior:none!important;touch-action:pan-y!important;
+ margin:4px 0 10px!important;
+}
+body.dashboard-fixed #webmasterNav button,body.dashboard-fixed #memberNav button{flex-shrink:0!important}
+body.dashboard-fixed #webmasterView>.panel[data-nav-page]:not(.hidden),
+body.dashboard-fixed #memberView>.panel[data-nav-page]:not(.hidden),
+body.dashboard-fixed #schoolBlogPanel:not(.hidden){
+ display:block!important;position:relative!important;flex:1 1 auto!important;
+ min-height:0!important;height:auto!important;max-height:none!important;
+ overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;
+ -webkit-overflow-scrolling:touch!important;touch-action:pan-y!important;
+ scrollbar-width:thin;
+}
+body.dashboard-fixed #schoolBlogPanel #blogFeed{min-height:0!important;overflow:visible!important;padding-bottom:32px!important}
+body.dashboard-fixed #webmasterView>.dashhead,body.dashboard-fixed #memberView>.dashhead{flex:0 0 auto!important}
+body.dashboard-fixed #ws-season-layer{position:fixed!important;inset:0!important;pointer-events:none!important;z-index:100005!important}
+.blog-card-head{align-items:flex-start!important}
+.blog-author{align-items:flex-start!important;min-width:0!important;gap:10px!important}
+.blog-author-identity{display:flex;flex-direction:column;min-width:0;gap:3px}
+.blog-author-name-line{display:flex;align-items:center;gap:9px;flex-wrap:nowrap;min-width:0}
+.blog-author-name-line>b{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.blog-author-date{display:block!important;flex:none!important;margin:0!important;white-space:nowrap;font-size:10px!important}
+.blog-author-function{display:block!important;margin:0!important;font-size:11px!important}
+.blog-avatar-open{display:block;flex:0 0 42px;width:42px;height:42px;padding:0;border:2px solid #fff;border-radius:50%;overflow:hidden;background:#e8f1eb;box-shadow:0 1px 6px #10251d25;cursor:zoom-in}
+.blog-avatar-open .blog-mini-avatar{display:block;width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover}
+.blog-avatar-lightbox{position:fixed;inset:0;z-index:200000;background:#07130eeF;display:flex;align-items:center;justify-content:center;padding:18px}
+.blog-avatar-lightbox-panel{position:relative;display:flex;flex-direction:column;align-items:center;gap:13px;width:min(520px,100%);max-height:92dvh;padding:18px;background:#fff;border-radius:18px;overflow:auto}
+.blog-avatar-lightbox-panel img{display:block;width:min(76vw,420px);height:min(76vw,420px);max-height:62dvh;object-fit:contain;border-radius:50%;background:#f1f4f2}
+.blog-avatar-lightbox-name{font-size:16px;font-weight:800;text-align:center}
+.blog-avatar-lightbox-close{position:absolute;right:9px;top:9px;z-index:2;width:36px;height:36px;border:0;border-radius:50%;background:#e9efeb;color:#183528;font-size:25px}
+@media(max-width:640px){
+ body.dashboard-fixed main{padding:6px 9px!important}
+ body.dashboard-fixed #webmasterNav,body.dashboard-fixed #memberNav{margin:3px 0 7px!important}
+ .blog-author-name-line{gap:6px}
+ .blog-author-name-line>b{font-size:12px}
+ .blog-author-date{font-size:9px!important}
+}
+</style>
+
+
+<style id="webschool-compact-cold-settings-2026">
+/* Paramètres compacts, défilants et sans encadrés superflus. */
+body.account-settings-open main>#accountSettingsPanel{display:flex!important;flex:1 1 auto!important;min-height:0!important;max-height:calc(100dvh - var(--ws-top-height,58px))!important;overflow:hidden!important}
+body.account-settings-open #accountSettingsPanel>.panel{display:block!important;flex:1 1 auto!important;min-height:0!important;max-height:calc(100dvh - var(--ws-top-height,58px) - 16px)!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;padding:clamp(12px,2.5vw,22px)!important}
+#accountSettingsPanel .settings-shortcuts{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:3px!important;margin:8px 0 14px!important}
+#accountSettingsPanel .settings-shortcut{display:block!important;width:100%!important;min-height:0!important;padding:5px 0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left!important;color:#183b55!important;font-size:14px!important;font-weight:850!important;line-height:1.45!important;text-shadow:0 -1px 0 rgba(190,225,255,.82),0 1px 1px rgba(27,75,110,.08)!important}
+#accountSettingsPanel .settings-shortcut:hover,#accountSettingsPanel .settings-shortcut:active{background:transparent!important;transform:none!important;color:#17618b!important}
+#accountSettingsPanel .account-settings-card{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;margin:12px 0 18px!important}
+#accountSettingsPanel .account-settings-card h3,#accountSettingsPanel .settings-cover-title{font-weight:850!important;color:#183b55!important;text-shadow:0 -1px 0 rgba(190,225,255,.82),0 1px 1px rgba(27,75,110,.08)!important}
+#accountSettingsPanel .settings-cover-title{display:block;margin:0 0 10px!important;font-size:15px!important}
+#accountSettingsPanel .profile-media-option{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0!important}
+#accountSettingsPanel .account-settings-card .field{margin:9px 0!important}
+@media(max-width:640px){body.account-settings-open #accountSettingsPanel>.panel{padding:12px!important}}
+</style>
+
+<style id="webschool-profile-identity-centered-media-2026">
+/* Identité publique : cadrage centré et légèrement rapproché dans toutes les bulles. */
+.blog-mini-avatar,.message-author-avatar,.blog-mention-chip img,.blog-comment img{
+ object-fit:cover!important;object-position:50% 32%!important;overflow:hidden!important;
+ border-radius:50%!important;clip-path:circle(50% at 50% 50%);
+}
+.blog-avatar-open .blog-mini-avatar{transform:scale(1.07);transform-origin:center center}
+.message-bubble .message-author-avatar{transform:scale(1.06);transform-origin:center center}
+.blog-author .blog-mini-avatar,.blog-comment .blog-mini-avatar{flex:0 0 34px;width:34px;height:34px}
+.blog-comment .blog-mini-avatar{width:30px;height:30px;flex-basis:30px}
+/* En-tête de profil du menu : couverture derrière, portrait au premier plan. */
+.drawer-profile{position:relative!important}
+.drawer-cover{position:relative!important;overflow:hidden!important;cursor:pointer!important}
+.drawer-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(8,25,18,.18),rgba(8,25,18,.03));pointer-events:none}
+.drawer-profile-main{align-items:center!important}
+.drawer-avatar-wrap{position:relative;z-index:2;flex:0 0 52px;width:52px;height:52px;margin-top:0}
+.drawer-avatar-wrap .drawer-avatar,.drawer-avatar-wrap .drawer-avatar-fallback{position:absolute;inset:0;width:52px!important;height:52px!important;object-fit:cover!important;object-position:50% 32%!important;border-radius:50%!important;overflow:hidden!important}
+.drawer-avatar-wrap .drawer-avatar-edit{position:absolute;z-index:4;right:-7px;bottom:-5px}
+.drawer-media-edit{border:1px solid rgba(255,255,255,.9)!important;border-radius:999px!important;background:rgba(13,45,32,.78)!important;color:#fff!important;width:27px!important;height:27px!important;display:grid!important;place-items:center!important;font-size:17px!important;font-weight:850!important;line-height:1!important;padding:0!important;box-shadow:0 2px 8px rgba(0,0,0,.2)!important;cursor:pointer!important}
+.drawer-cover-edit{position:absolute!important;z-index:3!important;right:8px!important;bottom:7px!important}
+.drawer-identity{display:flex!important;flex-direction:column!important;gap:3px!important;min-width:0!important}
+.drawer-identity #drawerName{display:flex!important;align-items:baseline!important;gap:7px!important;flex-wrap:wrap!important;font-size:13px!important;font-weight:900!important;line-height:1.2!important;color:var(--ink)!important}
+.drawer-identity #drawerName span:first-child{font-weight:950!important}
+.drawer-identity #drawerRole{display:block!important;font-size:10px!important;font-weight:750!important;color:var(--muted)!important}
+.drawer-identity #drawerSchool{display:block!important;font-size:10px!important;font-weight:900!important;line-height:1.25!important;color:var(--ws-accent,var(--g))!important}
+@media(max-width:640px){.drawer-media-edit{font-size:8px!important;padding:5px 7px!important}.drawer-identity #drawerName{gap:5px!important;font-size:12px!important}}
+</style>
+<style id="webschool-assistant-draggable-bubble">#wsAssistantBubble{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}#wsAssistantBubble:active{cursor:grabbing}#wsAssistantPanel{right:auto;bottom:auto;max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain}</style><style id="admin-management-styles">
+#adminManagementPanel{width:100%;max-width:100%;overflow:auto}.admin-actions-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.admin-actions-grid .rolebox{min-width:0;padding:16px}.admin-actions-grid .field{margin:10px 0}.admin-actions-grid input,.admin-actions-grid select{width:100%;min-width:0;border:1px solid #dce6de;border-radius:10px;padding:11px 12px;background:#fff;color:var(--ink)}.admin-actions-grid .btn.primary{margin-top:8px}.admin-staff-card{border:1px solid var(--line);border-radius:13px;padding:13px;margin:10px 0;background:#fff}.admin-staff-head{display:flex;justify-content:space-between;gap:12px}.admin-staff-head strong,.admin-staff-head small{display:block;overflow-wrap:anywhere}.admin-staff-head small{font-size:11px;color:var(--muted);margin:3px 0}.admin-staff-edit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.admin-staff-edit .field{margin:4px 0}.admin-staff-edit input,.admin-staff-edit select{width:100%;min-width:0;border:1px solid #dce6de;border-radius:9px;padding:9px;background:#fff}.admin-staff-buttons{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.admin-staff-buttons button{width:auto!important;margin:0!important}.admin-staff-edit .hidden{display:none!important}@media(max-width:700px){.admin-actions-grid,.admin-staff-edit{grid-template-columns:1fr}.admin-staff-buttons{grid-column:auto}.admin-staff-buttons button{flex:1}}
+</style>
+<script id="school-cashbook-script">
+const schoolCashMoney=n=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:0}).format(Number(n)||0)+" FCFA";
+const schoolCashCategoryLabel=v=>({school_fees:"Frais scolaires",registration:"Inscription",canteen:"Cantine",transport:"Transport",salary:"Personnel / salaires",supplies:"Fournitures",maintenance:"Entretien",other:"Autre"})[v]||v||"Autre";
+const schoolCashMethodLabel=v=>({cash:"Espèces",bank_transfer:"Virement bancaire",mobile_money:"Mobile money (saisi manuellement)",cheque:"Chèque",other:"Autre"})[v]||v||"Autre";
+async function loadSchoolCashbook(){
+ const host=$("schoolCashEntries");if(!host||!currentProfile?.school_id)return;
+ host.innerHTML='<div class="empty">Chargement du journal…</div>';
+ const allowed=["school_founder","school_director"].includes(currentProfile.role)||(currentProfile.role==="school_staff"&&/(comptab|tr[eé]sor)/i.test(currentProfile.position_title||""));
+ if(!allowed){host.innerHTML='<div class="empty">Accès réservé à la direction et aux responsables financiers habilités.</div>';return}
+ const {data,error}=await client.from("school_cash_entries").select("id,entry_type,category,description,amount_cfa,payment_method,reference,occurred_at,created_at").eq("school_id",currentProfile.school_id).order("occurred_at",{ascending:false}).limit(100);
+ if(error){host.innerHTML='<div class="empty">Journal indisponible : '+escapeHtml(error.message)+'</div>';return}
+ const rows=data||[],income=rows.filter(x=>x.entry_type==="income").reduce((a,x)=>a+Number(x.amount_cfa||0),0),expense=rows.filter(x=>x.entry_type==="expense").reduce((a,x)=>a+Number(x.amount_cfa||0),0);
+ $("schoolCashIncome").textContent=schoolCashMoney(income);$("schoolCashExpense").textContent=schoolCashMoney(expense);$("schoolCashBalance").textContent=schoolCashMoney(income-expense);$("schoolCashCount").textContent=String(rows.length);
+ host.innerHTML=rows.length?rows.map(x=>'<article style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)"><div style="min-width:0"><strong>'+escapeHtml(x.description||"Opération")+'</strong><small style="display:block;color:var(--muted)">'+escapeHtml(schoolCashCategoryLabel(x.category))+' · '+escapeHtml(schoolCashMethodLabel(x.payment_method))+' · '+new Date(x.occurred_at||x.created_at).toLocaleDateString("fr-FR")+(x.reference?" · Réf. "+escapeHtml(x.reference):"")+'</small></div><strong style="white-space:nowrap;color:'+(x.entry_type==="income"?"#176b45":"#a33a3a")+'">'+(x.entry_type==="income"?"+":"−")+schoolCashMoney(x.amount_cfa)+'</strong></article>').join(""):'<div class="empty">Aucune opération enregistrée pour cet établissement.</div>';
+}
+if($("schoolCashDate"))$("schoolCashDate").value=new Date().toISOString().slice(0,10);
+$("refreshSchoolCashbook")?.addEventListener("click",loadSchoolCashbook);
+$("schoolCashEntryForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const allowed=["school_founder","school_director"].includes(currentProfile?.role)||(currentProfile?.role==="school_staff"&&/(comptab|tr[eé]sor)/i.test(currentProfile?.position_title||""));
+ if(!allowed){$("schoolCashMessage").textContent="Vous n’êtes pas autorisé à enregistrer une opération de caisse.";return}
+ const btn=$("schoolCashSave"),msg=$("schoolCashMessage"),amount=Number($("schoolCashAmount").value);
+ if(!Number.isSafeInteger(amount)||amount<=0){msg.textContent="Saisissez un montant entier positif en FCFA.";return}
+ btn.disabled=true;msg.textContent="Enregistrement de l’opération…";
+ try{
+  const {error}=await client.from("school_cash_entries").insert({school_id:currentProfile.school_id,entry_type:$("schoolCashType").value,category:$("schoolCashCategory").value,description:$("schoolCashDescription").value.trim(),amount_cfa:amount,payment_method:$("schoolCashMethod").value,reference:$("schoolCashReference").value.trim()||null,occurred_at:new Date($("schoolCashDate").value+"T12:00:00").toISOString(),created_by:currentUser.id});
+  if(error)throw error;
+  msg.textContent="Opération enregistrée dans le registre de l’établissement.";e.target.reset();$("schoolCashDate").value=new Date().toISOString().slice(0,10);await loadSchoolCashbook();
+ }catch(err){msg.textContent="Enregistrement impossible : "+(err.message||String(err))}
+ finally{btn.disabled=false}
+});
+</script>
+<script id="admin-management-script">
+let adminClassOptions=[];
+const adminRoleLabels={school_director:"Directeur / Directrice",school_staff:"Personnel administratif",teacher:"Enseignant(e)"};
+function adminIsSecretary(){return currentProfile?.role==="school_staff"&&/secr[ée]tariat|secr[ée]taire/i.test(String(currentProfile?.position_title||""))}
+function adminCanManageStaff(){return ["school_founder","school_director"].includes(currentProfile?.role)||adminIsSecretary()}
+function adminAllowedRoles(){return currentProfile?.role==="school_founder"?["school_director","school_staff","teacher"]:["school_staff","teacher"]}
+function adminClassSelectOptions(selected=""){return '<option value="">'+(selected?"Aucune classe":"Choisir une classe")+'</option>'+adminClassOptions.map(c=>'<option value="'+escapeHtml(c.id)+'" '+(c.id===selected?"selected":"")+'>'+escapeHtml(c.name)+(c.grade_level?' — '+escapeHtml(c.grade_level):'')+'</option>').join("")}
+function adminToggleClassField(role,wrap,select){if(wrap)wrap.classList.toggle("hidden",role!=="teacher");if(select)select.required=role==="teacher"}
+function adminTogglePositionField(role,wrap,select){if(wrap)wrap.classList.toggle("hidden",role!=="school_staff");if(select)select.required=role==="school_staff"}
+function adminPositionSelect(selected="Personnel administratif"){const options=[["Personnel administratif","Personnel administratif"],["Secrétariat","Responsable du secrétariat"],["Coordination pédagogique","Coordinateur / Coordinatrice pédagogique"],["Vie scolaire","Responsable de vie scolaire"],["Cantine","Responsable de cantine"],["Comptabilité","Responsable de la comptabilité"],["Trésorerie","Responsable de la trésorerie"]];return options.map(([value,label])=>'<option value="'+value+'" '+(selected===value?"selected":"")+'>'+label+'</option>').join("")}
+async function loadAdminClassOptions(){
+ const allowed=adminCanManageStaff();
+ if(!allowed||!currentProfile?.school_id)return;
+ const founder=currentProfile.role==="school_founder",secretary=adminIsSecretary();
+ $("adminHierarchyHint").textContent=founder?"La fondatrice dispose de l’autorité complète : direction, personnel administratif et enseignants.":secretary?"Le secrétariat autorisé peut ajouter et gérer les membres du personnel et leurs affectations. La nomination du directeur reste réservée à la fondatrice.":"Le directeur gère les membres placés sous son autorité. La fondatrice reste seule habilitée à nommer ou remplacer un directeur.";
+ $("adminCreateStaffBox")?.classList.toggle("hidden",!allowed);
+ $("adminAddStudentBox")?.classList.toggle("hidden",!founder);
+ const roles=adminAllowedRoles();
+ $("adminStaffRole").innerHTML=roles.map(r=>'<option value="'+r+'">'+adminRoleLabels[r]+'</option>').join("");
+ const {data:classes,error}=await client.from("classrooms").select("id,name,grade_level").eq("school_id",currentProfile.school_id).order("name");
+ if(error){$("adminStaffMessage").textContent="Classes indisponibles : "+error.message;return}
+ adminClassOptions=classes||[];
+ $("adminStaffClass").innerHTML=adminClassSelectOptions();
+ $("adminStudentClass").innerHTML=adminClassSelectOptions();
+ adminToggleClassField($("adminStaffRole").value,$("adminStaffClassWrap"),$("adminStaffClass"));
+ adminTogglePositionField($("adminStaffRole").value,$("adminStaffPositionWrap"),$("adminStaffPosition"));
+ await loadAdminStaff();
+}
+async function loadAdminStaff(){
+ const host=$("adminStaffList");if(!host)return;
+ host.innerHTML='<div class="empty">Chargement du personnel…</div>';
+ const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"list-staff"}});
+ if(error||data?.error){host.innerHTML='<div class="empty">Liste indisponible : '+escapeHtml(data?.error||error?.message||"erreur inconnue")+'</div>';return}
+ const staff=data?.staff||[];$("adminStaffCount").textContent=staff.length+" membre(s)";
+ if(!staff.length){host.innerHTML='<div class="empty">Aucun membre du personnel enregistré pour le moment.</div>';return}
+ host.innerHTML=staff.map(p=>{
+  const full=[p.first_name,p.last_name].filter(Boolean).join(" ")||p.display_name||"Membre du personnel";
+  const canEdit=currentProfile.role==="school_founder"||p.role!=="school_director";
+  const roleOptions=adminAllowedRoles().map(r=>'<option value="'+r+'" '+(p.role===r?"selected":"")+'>'+adminRoleLabels[r]+'</option>').join("");
+  const positionOptions=adminPositionSelect(p.position_title||"Personnel administratif");
+  const classes=(p.classrooms||[]).map(c=>c.name).filter(Boolean).join(", ");
+  return '<article class="admin-staff-card" data-staff-card="'+escapeHtml(p.user_id)+'"><div class="admin-staff-head"><div><strong>'+escapeHtml(full)+'</strong><small>'+escapeHtml(p.email||"E-mail non renseigné")+' · '+escapeHtml(p.phone||"Téléphone non renseigné")+'</small><span class="tag">'+escapeHtml(p.position_title||adminRoleLabels[p.role]||p.role)+'</span>'+(classes?'<small>Classe(s) : '+escapeHtml(classes)+'</small>':'')+'</div></div>'+
+  (canEdit?'<div class="admin-staff-edit"><div class="field"><label>Prénom</label><input data-field="first_name" value="'+escapeHtml(p.first_name||"")+'" maxlength="80"></div><div class="field"><label>Nom</label><input data-field="last_name" value="'+escapeHtml(p.last_name||"")+'" maxlength="80"></div><div class="field"><label>Téléphone</label><input data-field="phone" value="'+escapeHtml(p.phone||"")+'"></div><div class="field"><label>Fonction</label><select data-field="role">'+roleOptions+'</select></div><div class="field" data-edit-position-wrap><label>Service / responsabilité</label><select data-field="position_title">'+positionOptions+'</select></div><div class="field" data-edit-class-wrap><label>Classe (pour un enseignant)</label><select data-field="classroom_id">'+adminClassSelectOptions(p.classrooms?.[0]?.id||"")+'</select></div><div class="field"><label>Date de prise de fonction / changement</label><input data-field="effective_date" type="date" value="'+(p.effective_date?String(p.effective_date).slice(0,10):new Date().toISOString().slice(0,10))+'"></div><div class="admin-staff-buttons"><button type="button" class="btn secondary" data-staff-save="'+escapeHtml(p.user_id)+'">Promouvoir / enregistrer le nouveau poste</button><button type="button" class="btn danger" data-staff-remove="'+escapeHtml(p.user_id)+'">Retirer du poste</button></div></div>':'<p class="sub">Seule la fondatrice peut modifier le poste de directeur.</p>')+'</article>';
+ }).join("");
+ host.querySelectorAll("[data-staff-card]").forEach(card=>{
+  const role=card.querySelector('[data-field="role"]');const wrap=card.querySelector("[data-edit-class-wrap]");const select=card.querySelector('[data-field="classroom_id"]');
+  const positionWrap=card.querySelector("[data-edit-position-wrap]");const positionSelect=card.querySelector('[data-field="position_title"]');
+  const toggle=()=>{adminToggleClassField(role?.value,wrap,select);adminTogglePositionField(role?.value,positionWrap,positionSelect)};role?.addEventListener("change",toggle);toggle();
+ });
+ host.querySelectorAll("[data-staff-save]").forEach(btn=>btn.addEventListener("click",async()=>{
+  const card=btn.closest("[data-staff-card]"),get=k=>card.querySelector('[data-field="'+k+'"]')?.value||"";
+  const role=get("role");if(role==="teacher"&&!get("classroom_id")){$("adminStaffMessage").textContent="Choisissez une classe pour cet enseignant.";return}
+  btn.disabled=true;$("adminStaffMessage").textContent="Enregistrement des modifications…";
+  try{const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"update-staff",user_id:btn.dataset.staffSave,first_name:get("first_name"),last_name:get("last_name"),phone:get("phone"),role,position_title:get("position_title"),classroom_id:get("classroom_id"),effective_date:get("effective_date")}});if(error||data?.error)throw new Error(data?.error||error?.message);$("adminStaffMessage").textContent=data.message||"Modifications enregistrées.";await loadAdminStaff()}catch(err){$("adminStaffMessage").textContent="Modification impossible : "+(err.message||String(err))}finally{btn.disabled=false}
+ }));
+ host.querySelectorAll("[data-staff-remove]").forEach(btn=>btn.addEventListener("click",async()=>{
+  const card=btn.closest("[data-staff-card]"),name=card.querySelector("strong")?.textContent||"ce membre";
+  if(!confirm("Retirer "+name+" de ses fonctions dans cet établissement ? Son compte de connexion ne sera pas supprimé."))return;
+  btn.disabled=true;$("adminStaffMessage").textContent="Retrait du poste…";
+  try{const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"remove-staff",user_id:btn.dataset.staffRemove}});if(error||data?.error)throw new Error(data?.error||error?.message);$("adminStaffMessage").textContent=data.message||"Fonction retirée.";await loadAdminStaff()}catch(err){$("adminStaffMessage").textContent="Retrait impossible : "+(err.message||String(err))}finally{btn.disabled=false}
+ }));
+}
+$("refreshAdminClasses")?.addEventListener("click",loadAdminClassOptions);
+$("adminStaffRole")?.addEventListener("change",()=>{adminToggleClassField($("adminStaffRole").value,$("adminStaffClassWrap"),$("adminStaffClass"));adminTogglePositionField($("adminStaffRole").value,$("adminStaffPositionWrap"),$("adminStaffPosition"))});
+$("adminJumpAddStaff")?.addEventListener("click",()=>{$("adminCreateStaffBox")?.scrollIntoView({behavior:"smooth",block:"start"});$("adminStaffFirst")?.focus({preventScroll:true})});
+$("adminAddStaffForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const btn=$("adminCreateStaffBtn"),msg=$("adminStaffCreateMessage"),role=$("adminStaffRole").value;
+ if(role==="teacher"&&!$("adminStaffClass").value){msg.textContent="Choisissez une classe pour cet enseignant.";return}
+ btn.disabled=true;msg.textContent="Création du compte et attribution du poste…";
+ try{const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"create-staff",first_name:$("adminStaffFirst").value,last_name:$("adminStaffLast").value,email:$("adminStaffEmail").value,phone:$("adminStaffPhone").value,password:$("adminStaffPassword").value,role,position_title:$("adminStaffPosition").value,classroom_id:$("adminStaffClass").value,effective_date:$("adminStaffStartDate").value}});if(error||data?.error)throw new Error(data?.error||error?.message);msg.textContent=(data.message||"Membre créé.")+" Identifiants : "+$("adminStaffEmail").value;e.target.reset();$("adminStaffStartDate").value=new Date().toISOString().slice(0,10);$("adminStaffRole").value=adminAllowedRoles().includes("teacher")?"teacher":adminAllowedRoles()[0];adminToggleClassField($("adminStaffRole").value,$("adminStaffClassWrap"),$("adminStaffClass"));adminTogglePositionField($("adminStaffRole").value,$("adminStaffPositionWrap"),$("adminStaffPosition"));await loadAdminStaff()}catch(err){msg.textContent="Création impossible : "+(err.message||String(err))}finally{btn.disabled=false}
+});
+$("adminAddStudentForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();if(currentProfile?.role!=="school_founder")return;const btn=$("adminCreateStudentBtn"),msg=$("adminStudentMessage");btn.disabled=true;msg.textContent="Inscription de l’élève…";
+ try{const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"create-student",classroom_id:$("adminStudentClass").value,first_name:$("adminStudentFirst").value,last_name:$("adminStudentLast").value,birth_date:$("adminStudentBirth").value||null,gender:$("adminStudentGender").value||null}});if(error||data?.error)throw new Error(data?.error||error?.message);msg.textContent=(data.message||"Élève inscrit.")+(data.student_number?" Numéro : "+data.student_number:"");e.target.reset();await loadAdminClassOptions()}catch(err){msg.textContent="Inscription impossible : "+(err.message||String(err))}finally{btn.disabled=false}
+});
+document.addEventListener("click",e=>{if(e.target.closest('#memberNav [data-page="admin"]'))loadAdminClassOptions()});
+</script>
+<style id="webschool-universal-mobile-entry">
+/* Saisie confortable sur téléphone sans modifier la structure commune des rôles */
+@media (max-width: 760px) {
+  html { -webkit-text-size-adjust: 100%; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select, textarea, [contenteditable="true"] {
+    font-size: 16px !important;
+    max-width: 100%;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select, textarea {
+    min-height: 44px;
+    scroll-margin-top: 112px;
+  }
+  textarea { min-height: 104px; line-height: 1.45; }
+  button, .btn, [role="button"] { touch-action: manipulation; }
+  .field, .form-grid, .grid, .detailgrid { min-width: 0; }
+  .field input, .field select, .field textarea { width: 100%; min-width: 0; }
+}
+@media (max-width: 420px) {
+  .panel { min-width: 0; }
+  .dashhead { gap: 9px; flex-wrap: wrap; }
+  .profile-actions { flex-wrap: wrap; }
+}
+</style>
+<style id="webschool-final-single-column-menu-and-navbar-icons">
+/* Menu latéral : une seule colonne, catégories repliables et défilement interne. */
+.app-drawer #drawerMenu{display:flex!important;flex:1 1 auto!important;min-height:0!important;overflow:hidden!important}
+.app-drawer #drawerMenu>.quicknav{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;width:100%!important;min-height:0!important;max-height:none!important;margin:0!important;padding:3px 3px 12px!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
+.app-drawer .quicknav-group{display:block!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;border:1px solid var(--line)!important;border-radius:10px!important;background:#fff!important;overflow:hidden!important}
+.app-drawer .quicknav-group-toggle{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;min-height:42px!important;padding:0 12px!important;border:0!important;border-radius:0!important;background:#f5f8f6!important;color:var(--ink)!important;font-size:12px!important;font-weight:850!important;text-align:left!important;white-space:nowrap!important}
+.app-drawer .quicknav-group-toggle[aria-expanded="true"]{background:#eaf4ee!important;color:var(--g)!important}
+.app-drawer .quicknav-group-items{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:2px!important;padding:4px!important}
+.app-drawer .quicknav-group-items[hidden]{display:none!important}
+.app-drawer .quicknav-group-items button[data-page]{display:flex!important;flex:0 0 40px!important;align-items:center!important;width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;padding:0 11px!important;border:0!important;border-radius:7px!important;background:transparent!important;color:var(--ink)!important;font-size:12px!important;font-weight:750!important;line-height:1!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.app-drawer .quicknav-group-items button[data-page].active{background:#fff1b8!important;color:#765900!important;box-shadow:inset 3px 0 #efc52b!important}
+.app-drawer .quicknav-group-chevron{font-size:17px;transition:transform .18s ease}
+.app-drawer .quicknav-group-toggle[aria-expanded="true"] .quicknav-group-chevron{transform:rotate(180deg)}
+/* Barre supérieure : trois raccourcis espacés, sans pastille ni contour circulaire. */
+#globalSearchToggle,#globalMessagingShortcut,#notificationBell{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;
+ padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+ outline:0!important;box-shadow:none!important;background:transparent!important;
+ color:#254d38!important;font-size:19px!important;line-height:1!important;
+}
+#globalSearchToggle{right:96px!important;top:50%!important;transform:translateY(-50%)!important}
+#globalMessagingShortcut{right:52px!important;top:50%!important;transform:translateY(-50%)!important}
+#notificationBell{right:8px!important;top:50%!important;transform:translateY(-50%)!important}
+body.ws-fx-snowy #notificationBell{border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;filter:none!important}
+#notificationCount{right:-5px!important;top:-5px!important}
+@media(max-width:640px){
+ #globalSearchToggle{right:94px!important;top:50%!important;transform:translateY(-50%)!important}
+ #globalMessagingShortcut{right:50px!important;top:50%!important;transform:translateY(-50%)!important}
+ #notificationBell{right:6px!important;top:50%!important;transform:translateY(-50%)!important}
+}
+</style>
+</body>
+</html>
+
+
+
+
+<style id="webschool-navbar-search-overlay-priority">
+/* La recherche ouverte doit passer au-dessus de la navbar et de son trait tricolore animé. */
+body.dashboard-fixed .top #globalSearchPanel,
+body.webmaster-dashboard .top #globalSearchPanel,
+body.member-dashboard .top #globalSearchPanel{
+  position:absolute!important;
+  z-index:100012!important;
+  isolation:isolate!important;
+}
+body.dashboard-fixed .top #globalSearchInput,
+body.webmaster-dashboard .top #globalSearchInput,
+body.member-dashboard .top #globalSearchInput{
+  position:relative!important;
+  z-index:100013!important;
+  background:#fff!important;
+  color:#18332a!important;
+  -webkit-text-fill-color:#18332a!important;
+  opacity:1!important;
+}
+body.dashboard-fixed .top #globalSearchResults,
+body.webmaster-dashboard .top #globalSearchResults,
+body.member-dashboard .top #globalSearchResults{
+  z-index:100014!important;
+}
+</style>
+
+<!-- Web School 241: finition de la barre, pleine hauteur et copyright unique -->
+<style id="webschool-full-height-navbar-glow-footer-fix">
+/* Barre compacte et fixe : trait lumineux fin immédiatement sous la navigation. */
+body.dashboard-fixed .top{
+  position:sticky!important;top:0!important;z-index:100010!important;
+  flex:0 0 var(--ws-top-height,62px)!important;
+  isolation:isolate!important;
+}
+body.dashboard-fixed .top::after{
+  content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;
+  pointer-events:none;z-index:100011;
+  background:linear-gradient(90deg,#14764b 0%,#f3c623 48%,#1769a6 100%);
+  background-size:220% 100%;
+  animation:ws-navbar-tricolor-shimmer 3.8s linear infinite;
+  box-shadow:0 1px 5px rgba(20,118,75,.2),0 0 7px rgba(243,198,35,.18);
+}
+@keyframes ws-navbar-tricolor-shimmer{
+  0%{background-position:100% 0;filter:brightness(.95)}
+  50%{background-position:0 0;filter:brightness(1.3)}
+  100%{background-position:-100% 0;filter:brightness(.95)}
+}
+/* Restaurer une page pleine hauteur avec défilement naturel du document.
+   La navbar reste fixe/sticky; les panneaux ne sont plus enfermés dans une petite fenêtre interne. */
+html:has(body.dashboard-fixed){
+  height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;
+}
+body.dashboard-fixed{
+  display:block!important;width:100%!important;height:auto!important;min-height:100vh!important;
+  max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:auto!important;
+}
+body.dashboard-fixed .shell{
+  display:flex!important;flex-direction:column!important;width:100%!important;
+  height:auto!important;min-height:100vh!important;max-height:none!important;overflow:visible!important;
+  background:#fff!important;
+}
+body.dashboard-fixed main{
+  display:block!important;position:relative!important;flex:1 0 auto!important;
+  width:100%!important;height:auto!important;min-height:calc(100vh - var(--ws-top-height,62px))!important;
+  max-height:none!important;margin:0!important;
+  padding:12px 14px calc(30px + env(safe-area-inset-bottom))!important;
+  overflow:visible!important;background:#fff!important;touch-action:pan-y!important;
+}
+body.dashboard-fixed main>#webmasterView:not(.hidden),
+body.dashboard-fixed main>#memberView:not(.hidden),
+body.dashboard-fixed main>#notificationPage:not(.hidden),
+body.dashboard-fixed main>#parentPublicView:not(.hidden){
+  display:block!important;position:relative!important;inset:auto!important;
+  width:100%!important;height:auto!important;min-height:calc(100vh - var(--ws-top-height,62px))!important;
+  max-height:none!important;margin:0!important;padding:10px 0 28px!important;
+  overflow:visible!important;background:transparent!important;
+}
+body.dashboard-fixed #webmasterView>.panel[data-nav-page]:not(.hidden),
+body.dashboard-fixed #memberView>.panel[data-nav-page]:not(.hidden),
+body.dashboard-fixed #schoolBlogPanel:not(.hidden),
+body.dashboard-fixed main>#studentWorkspace:not(.hidden){
+  display:block!important;position:relative!important;flex:none!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;overscroll-behavior:auto!important;
+}
+body.dashboard-fixed #webmasterNav,body.dashboard-fixed #memberNav{
+  position:relative!important;top:auto!important;flex:0 0 auto!important;
+  overflow:visible!important;margin:4px 0 10px!important;
+}
+body.dashboard-fixed .foot{display:none!important}
+/* Une seule mention du copyright : centrée, discrète, dans le décor bas. */
+#ws-festive-stage .ws-copyright{
+  left:50%!important;right:auto!important;bottom:5px!important;
+  transform:translateX(-50%)!important;text-align:center!important;
+  font-size:9px!important;font-weight:600!important;opacity:.82!important;
+  white-space:nowrap!important;
+}
+@media(max-width:600px){
+  body.dashboard-fixed main{padding:8px 9px calc(24px + env(safe-area-inset-bottom))!important}
+  body.dashboard-fixed main>#webmasterView:not(.hidden),
+  body.dashboard-fixed main>#memberView:not(.hidden){padding:8px 0 24px!important}
+  #ws-festive-stage .ws-copyright{left:50%!important;right:auto!important;bottom:4px!important;font-size:8px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  body.dashboard-fixed .top::after{animation:none!important;background-position:50% 0}
+}
+</style>
+
+<style id="webschool-blog-archive-link-and-festive-base-refinement">
+.blog-attach-row .blog-archive-download-link{display:inline-flex!important;align-items:center!important;flex-basis:100%!important;width:max-content!important;max-width:100%!important;margin:2px 0 0 2px!important;padding:3px 0!important;border:0!important;background:transparent!important;color:#1769a6!important;font-size:11px!important;font-weight:750!important;line-height:1.35!important;text-decoration:underline!important;text-underline-offset:2px!important;cursor:pointer!important;box-shadow:none!important}
+.blog-archive-download-link.hidden{display:none!important}.blog-archive-download-link.is-downloading{opacity:.55!important;pointer-events:none!important}
+.blog-photo-hint,.blog-expiry-notice{display:none!important}
+body.dashboard-fixed .shell,body.dashboard-fixed main,body.dashboard-fixed main>#webmasterView:not(.hidden),body.dashboard-fixed main>#memberView:not(.hidden){background:#fff!important}
+body.dashboard-fixed main{padding-bottom:158px!important;min-height:calc(100vh - var(--ws-top-height,58px) + 158px)!important}
+body.dashboard-fixed main>section>.panel[data-nav-page]:not(.hidden){padding-bottom:158px!important}
+#ws-festive-stage{background:linear-gradient(to top,rgba(255,255,255,.98) 0%,rgba(255,255,255,.94) 48%,rgba(255,255,255,.72) 72%,rgba(255,255,255,0) 100%)!important}
+#ws-festive-stage .ws-copyright{left:50%!important;right:auto!important;bottom:5px!important;transform:translateX(-50%)!important;text-align:center!important;width:max-content!important;max-width:90vw!important}
+@media(max-width:600px){body.dashboard-fixed main{padding-bottom:164px!important;min-height:calc(100vh - var(--ws-top-height,50px) + 164px)!important}body.dashboard-fixed main>section>.panel[data-nav-page]:not(.hidden){padding-bottom:164px!important}#ws-festive-stage .ws-copyright{left:50%!important;right:auto!important;bottom:4px!important;font-size:8px!important}}
+</style>
+<style id="webschool-blog-expiry-reminder-style">.blog-expiry-reminder{margin:9px 0 6px!important;padding:7px 10px!important;border-left:3px solid #e2ad36!important;border-radius:6px!important;background:#fff8df!important;color:#765b12!important;font-size:11px!important;font-weight:700!important}</style>
+
+<style id="webschool-unified-messaging-and-school-cover">.message-channel-switcher{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.messaging-channel-panel{margin-top:10px}.messaging-channel-panel.hidden{display:none!important}#settings-school-cover .profile-media-option{max-width:620px}.drawer-photo-action{display:none!important}</style>
+
+
+<style id="webschool-permanently-fixed-navbar-and-snowlight">
+/* Navbar fixe, sans diffusion de couleur sur la page. */
+body.dashboard-fixed .top,body.parent-scroll-mode .top{
+ position:fixed!important;top:0!important;left:0!important;right:0!important;width:100%!important;
+ height:var(--ws-top-height,58px)!important;min-height:var(--ws-top-height,58px)!important;
+ max-height:var(--ws-top-height,58px)!important;flex:none!important;z-index:100010!important;
+ isolation:isolate!important;transform:none!important;
+}
+body.dashboard-fixed .shell,body.parent-scroll-mode .shell{padding-top:var(--ws-top-height,58px)!important}
+/* Ligne lumineuse et halo limités à la frontière entre navbar et neige. */
+body.dashboard-fixed .top::after,body.parent-scroll-mode .top::after{
+ content:""!important;position:absolute!important;left:0!important;right:0!important;bottom:-2px!important;
+ height:3px!important;z-index:100012!important;pointer-events:none!important;
+ background:linear-gradient(90deg,#14764b 0%,#f3c623 48%,#1769a6 100%)!important;
+ background-size:220% 100%!important;animation:ws-navbar-tricolor-shimmer 2.8s linear infinite!important;
+ box-shadow:0 0 5px rgba(243,198,35,.85),0 0 11px rgba(20,118,75,.55),0 0 16px rgba(23,105,166,.45)!important;
+}
+@media(max-width:640px){
+ body.dashboard-fixed .top,body.parent-scroll-mode .top{height:56px!important;min-height:56px!important;max-height:56px!important}
+ body.dashboard-fixed .shell,body.parent-scroll-mode .shell{padding-top:56px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body.dashboard-fixed .top::after,body.parent-scroll-mode .top::after{animation:none!important}
+}
+</style>
+
+
+<style id="webschool-settings-full-scroll-and-school-cover-preview-2026">
+/* Paramètres : laisser toute la page défiler pour accéder à chaque réglage. */
+body.account-settings-open,
+body.account-settings-open .shell,
+body.account-settings-open main,
+body.dashboard-fixed.account-settings-open main{
+  height:auto!important;min-height:100vh!important;max-height:none!important;
+  overflow-x:hidden!important;overflow-y:visible!important;
+}
+body.account-settings-open main>#accountSettingsPanel,
+body.dashboard-fixed.account-settings-open main>#accountSettingsPanel{
+  display:block!important;height:auto!important;min-height:0!important;
+  max-height:none!important;overflow:visible!important;flex:none!important;
+}
+body.account-settings-open #accountSettingsPanel>.panel,
+body.dashboard-fixed.account-settings-open #accountSettingsPanel>.panel{
+  display:block!important;height:auto!important;min-height:0!important;
+  max-height:none!important;overflow:visible!important;
+  overflow-y:visible!important;overscroll-behavior:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+#accountSettingsPanel #settings-school-cover .profile-media-cover-preview{
+  height:107px!important;
+}
+@media(max-width:620px){
+  #accountSettingsPanel #settings-school-cover .profile-media-cover-preview{
+    height:125px!important;
+  }
+}
+</style>
+
+
+<style id="webschool-all-menu-interfaces-scroll-2026">
+/* Toutes les pages ouvertes depuis les menus doivent laisser défiler leur contenu. */
+html:has(body.dashboard-fixed),html:has(body.parent-scroll-mode){
+  height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;
+}
+body.dashboard-fixed,body.parent-scroll-mode{
+  height:auto!important;min-height:100vh!important;max-height:none!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+body.dashboard-fixed .shell,body.parent-scroll-mode .shell,
+body.dashboard-fixed main,body.parent-scroll-mode main,
+body.dashboard-fixed main>#webmasterView:not(.hidden),
+body.dashboard-fixed main>#memberView:not(.hidden),
+body.parent-scroll-mode main>#parentPublicView:not(.hidden){
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow-x:visible!important;overflow-y:visible!important;
+}
+body.dashboard-fixed main [data-nav-page]:not(.hidden),
+body.parent-scroll-mode main [data-nav-page]:not(.hidden),
+body.dashboard-fixed main>#schoolContractPanel:not(.hidden),
+body.dashboard-fixed main>#accountSettingsPanel:not(.hidden),
+body.dashboard-fixed main>#schoolBrandingPanel:not(.hidden),
+body.dashboard-fixed main>#canteenWorkspace:not(.hidden){
+  display:block!important;height:auto!important;min-height:0!important;
+  max-height:none!important;overflow:visible!important;
+  overflow-x:visible!important;overflow-y:visible!important;
+  flex:none!important;overscroll-behavior:auto!important;
+}
+body.dashboard-fixed main [data-nav-page]:not(.hidden)>.panel,
+body.parent-scroll-mode main [data-nav-page]:not(.hidden)>.panel,
+body.dashboard-fixed main>#schoolContractPanel:not(.hidden)>.panel,
+body.dashboard-fixed main>#accountSettingsPanel:not(.hidden)>.panel,
+body.dashboard-fixed main>#schoolBrandingPanel:not(.hidden)>.panel,
+body.dashboard-fixed main>#canteenWorkspace:not(.hidden)>.panel{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;overflow-x:visible!important;overflow-y:visible!important;
+}
+</style>
+
+<style id="webschool-school-semantic-theme-settings">
+/* Thème sémantique de l’établissement : chaque réglage cible une zone identifiée. */
+body.member-dashboard{color:var(--ws-text,var(--ink))!important;background:var(--ws-background,var(--bg))!important}
+body.member-dashboard .shell,body.member-dashboard main{background:var(--ws-background,var(--bg))!important}
+body.member-dashboard .panel,body.member-dashboard .account-settings-card,body.member-dashboard .rolebox,body.member-dashboard .metric{background-color:var(--ws-surface,#fff)!important;color:var(--ws-text,var(--ink))!important}
+body.member-dashboard h1,body.member-dashboard h2,body.member-dashboard h3,body.member-dashboard .dashhead h2,body.member-dashboard .sectionhead h3,body.member-dashboard .account-settings-card h3{color:var(--ws-title,var(--ink))!important}
+body.member-dashboard .sub,body.member-dashboard .dashhead p,body.member-dashboard .hero p,body.member-dashboard .metric span,body.member-dashboard .metric small{color:var(--ws-subtitle,var(--muted))!important}
+#schoolThemeBox .detailgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#schoolThemeBox input[type=color]{display:block;width:100%;height:44px;padding:4px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+#schoolThemeBox .field label{min-height:36px;line-height:1.35}
+@media(max-width:560px){#schoolThemeBox .detailgrid{grid-template-columns:1fr}}
+</style>
+
+
+<style id="webschool-compact-categorized-navigation-2026">
+.app-drawer .quicknav{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;overflow-y:auto!important;padding:2px 0 8px!important}
+.quicknav-group{display:block;width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.quicknav-group-toggle{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;border:0!important;border-radius:0!important;padding:12px 13px!important;background:#f7faf8!important;color:var(--ink)!important;font-size:13px!important;font-weight:850!important;text-align:left!important}
+.quicknav-group-toggle[aria-expanded="true"]{background:#eaf4ee!important;color:var(--g)!important}
+.quicknav-group-chevron{font-size:17px;transition:transform .18s ease}
+.quicknav-group-toggle[aria-expanded="true"] .quicknav-group-chevron{transform:rotate(180deg)}
+.quicknav-group-items{display:flex;flex-direction:column;gap:3px;padding:5px}
+.quicknav-group-items[hidden]{display:none!important}
+.quicknav-group-items button[data-page]{display:block!important;width:100%!important;flex:none!important;text-align:left!important;border:0!important;border-radius:8px!important;padding:10px 12px!important;background:transparent!important;color:var(--ink)!important;font-size:12px!important;white-space:normal!important}
+.quicknav-group-items button[data-page].active{background:#fff1b8!important;color:#765900!important;box-shadow:inset 3px 0 #efc52b!important}
+</style>
+
+<style id="webschool-single-item-navigation-2026">
+.app-drawer .quicknav>button[data-page]{display:block!important;width:100%!important;flex:none!important;text-align:left!important;border:1px solid var(--line)!important;border-radius:12px!important;padding:12px 13px!important;background:#fff!important;color:var(--ink)!important;font-size:13px!important;font-weight:800!important;white-space:normal!important}
+.app-drawer .quicknav>button[data-page].active{background:#fff1b8!important;color:#765900!important;border-color:#efc52b!important}
+</style>
+<style id="webschool-flat-menu-one-line">
+.app-drawer .quicknav{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;max-height:calc(100dvh - 190px)!important;overflow-y:auto!important;overflow-x:hidden!important;padding:4px 3px 12px!important;overscroll-behavior:contain!important}
+.app-drawer .quicknav>button[data-page]{display:flex!important;align-items:center!important;justify-content:flex-start!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:44px!important;height:44px!important;flex:0 0 44px!important;padding:0 13px!important;border:1px solid var(--line)!important;border-radius:10px!important;background:#fff!important;color:var(--ink)!important;font-size:13px!important;font-weight:800!important;line-height:1!important;text-align:left!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.app-drawer .quicknav>button[data-page].active{background:#fff1b8!important;color:#765900!important;border-color:#efc52b!important}
+.quicknav-group{display:none!important}
+</style>
 
 <style id="webschool-flat-menu-and-five-pixel-toolbar-2026">
-/* Menu latéral plat : une seule colonne, chaque option est un bouton autonome. */
 .app-drawer #drawerMenu{min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
 .app-drawer #drawerMenu .quicknav{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;width:100%!important;max-height:none!important;overflow:visible!important}
 .app-drawer #drawerMenu .quicknav>button[data-page]{display:flex!important;align-items:center!important;justify-content:flex-start!important;flex:0 0 44px!important;width:100%!important;height:44px!important;min-height:44px!important;max-height:44px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;overflow-wrap:normal!important;padding:0 12px!important}
 .app-drawer .quicknav-group,.app-drawer .quicknav-group-toggle,.app-drawer .quicknav-group-items{display:none!important}
-/* Trois raccourcis alignés sur une grille régulière : 5 px libres entre leurs cadres. */
 body.webmaster-dashboard,body.member-dashboard{--ws-toolbar-button:29px;--ws-toolbar-gap:5px}
 body.webmaster-dashboard #globalSearchToggle,body.member-dashboard #globalSearchToggle,
 body.webmaster-dashboard #globalMessagingShortcut,body.member-dashboard #globalMessagingShortcut,
 body.webmaster-dashboard #notificationBell,body.member-dashboard #notificationBell{
- position:absolute!important;top:50%!important;transform:translateY(-50%)!important;
- display:flex!important;align-items:center!important;justify-content:center!important;
- box-sizing:border-box!important;width:var(--ws-toolbar-button)!important;height:var(--ws-toolbar-button)!important;
+ position:absolute!important;top:50%!important;transform:translateY(-50%)!important;display:flex!important;
+ align-items:center!important;justify-content:center!important;box-sizing:border-box!important;
+ width:var(--ws-toolbar-button)!important;height:var(--ws-toolbar-button)!important;
  min-width:var(--ws-toolbar-button)!important;min-height:var(--ws-toolbar-button)!important;
  max-width:var(--ws-toolbar-button)!important;max-height:var(--ws-toolbar-button)!important;
  margin:0!important;padding:0!important;border:0!important;border-radius:7px!important;
@@ -4073,21 +4753,7 @@ body.webmaster-dashboard #notificationBell,body.member-dashboard #notificationBe
 body.webmaster-dashboard #globalMessagingShortcut,body.member-dashboard #globalMessagingShortcut{right:39px!important}
 body.webmaster-dashboard #globalSearchToggle,body.member-dashboard #globalSearchToggle{right:73px!important}
 body.webmaster-dashboard #notificationCount,body.member-dashboard #notificationCount{right:-4px!important;top:-4px!important}
-/* Logo de l’établissement présenté dans un cadre net sur l’accueil. */
-body.member-dashboard .parent-theme-banner img{
- box-sizing:border-box!important;width:92px!important;height:92px!important;padding:7px!important;
- object-fit:contain!important;border:3px solid rgba(255,255,255,.94)!important;
- border-radius:16px!important;background:#fff!important;
- box-shadow:0 4px 16px rgba(0,0,0,.16)!important
-}
-/* Réinitialisation du thème : commande circulaire à double flèche. */
-#resetSchoolTheme{display:inline-grid!important;place-items:center!important;flex:0 0 42px!important;
- width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
- padding:0!important;border-radius:50%!important;font-size:27px!important;line-height:1!important;
- font-weight:800!important}
-@media(max-width:640px){
- body.webmaster-dashboard #notificationBell,body.member-dashboard #notificationBell{right:5px!important}
- body.webmaster-dashboard #globalMessagingShortcut,body.member-dashboard #globalMessagingShortcut{right:39px!important}
- body.webmaster-dashboard #globalSearchToggle,body.member-dashboard #globalSearchToggle{right:73px!important}
-}
+body.member-dashboard .parent-theme-banner img{box-sizing:border-box!important;width:92px!important;height:92px!important;padding:7px!important;object-fit:contain!important;border:3px solid rgba(255,255,255,.94)!important;border-radius:16px!important;background:#fff!important;box-shadow:0 4px 16px rgba(0,0,0,.16)!important}
+#resetSchoolTheme{display:inline-grid!important;place-items:center!important;flex:0 0 42px!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;padding:0!important;border-radius:50%!important;font-size:27px!important;line-height:1!important;font-weight:800!important}
+@media(max-width:640px){body.webmaster-dashboard #notificationBell,body.member-dashboard #notificationBell{right:5px!important}body.webmaster-dashboard #globalMessagingShortcut,body.member-dashboard #globalMessagingShortcut{right:39px!important}body.webmaster-dashboard #globalSearchToggle,body.member-dashboard #globalSearchToggle{right:73px!important}}
 </style>
