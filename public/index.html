@@ -1555,8 +1555,9 @@ function setupQuickNav(view){
   /* Le panneau JSP est un panneau partagé placé directement dans main : le gérer explicitement évite qu'un parent de navigation le laisse masqué. */
   if(jspPanel){if(page==="jsp"){jspPanel.classList.remove("hidden");jspPanel.style.setProperty("display","block","important");jspPanel.style.setProperty("visibility","visible","important");jspPanel.style.setProperty("opacity","1","important");}else{jspPanel.classList.add("hidden");jspPanel.style.removeProperty("display");jspPanel.style.removeProperty("visibility");jspPanel.style.removeProperty("opacity");}}
   closeDrawer();
-  if(page==="settings")loadAccountSettings();if(page==="services")loadManagedServices();if(["school_founder","school_director"].includes(role)&&["home","admin","services","students"].includes(page))loadSchoolPeoplePanel();
-  if(page==="accounting-school")loadSchoolCashbook();
+  if(page==="settings")loadAccountSettings();if(page==="services")loadManagedServices();if(["school_founder","school_director"].includes(role)&&page==="admin")loadSchoolPeoplePanel();
+  if(page==="blog")loadSchoolBlog();
+   if(page==="accounting-school")loadSchoolCashbook();
   if(page==="messaging-hub"&&pendingSharedPostId){setTimeout(()=>{const status=$("messageStartStatus");if(status)status.textContent="La photo est prête à être partagée. Choisissez un destinataire, puis envoyez-la dans la conversation."},0)}
   if(role==="parent"&&page!=="parent-school"){document.documentElement.style.setProperty("--g","#14764b");document.documentElement.style.setProperty("--gd","#0d5637");document.documentElement.style.setProperty("--y","#f3c623")}
   if(page==="messaging-hub"){activeSchoolConversationId=null;activePlatformConversationId=null;$("schoolMessagingPanel")?.classList.remove("message-thread-open");$("platformMessagingPanel")?.classList.remove("message-thread-open");$("schoolMessagingPanel")?.classList.add("message-inbox-open");$("platformMessagingPanel")?.classList.add("message-inbox-open");const schoolAllowed=!wm;const officialAllowed=true;$("openSchoolMessaging")?.classList.toggle("hidden",!schoolAllowed);$("openPlatformMessaging")?.classList.toggle("hidden",!officialAllowed);showMessagingChannel(wm?"official":schoolAllowed?"school":"official");}
@@ -1584,7 +1585,7 @@ function setupQuickNav(view){
  restoredSettingsButton.style.setProperty("opacity","1","important");
  restoredSettingsButton.style.setProperty("white-space","nowrap","important");
  restoredSettingsButton.onclick=()=>set("settings");
- set(wm?"schools":"home",{root:true});if(!wm&&["school_founder","school_director"].includes(currentProfile?.role))loadSchoolPeoplePanel();if(!wm)loadManagedServices();setupDrawerProfile();restoredSettingsButton=nav.querySelector("[data-page=settings]");if(restoredSettingsButton){restoredSettingsButton.classList.remove("hidden");restoredSettingsButton.hidden=false;restoredSettingsButton.style.setProperty("display","flex","important");restoredSettingsButton.style.setProperty("visibility","visible","important");restoredSettingsButton.onclick=()=>set("settings")}
+ set(wm?"schools":"home",{root:true});if(!wm)loadManagedServices();setupDrawerProfile();restoredSettingsButton=nav.querySelector("[data-page=settings]");if(restoredSettingsButton){restoredSettingsButton.classList.remove("hidden");restoredSettingsButton.hidden=false;restoredSettingsButton.style.setProperty("display","flex","important");restoredSettingsButton.style.setProperty("visibility","visible","important");restoredSettingsButton.onclick=()=>set("settings")}
 }
 $("openSchoolMessaging")?.addEventListener("click",()=>showMessagingChannel("school"));
 $("openPlatformMessaging")?.addEventListener("click",()=>showMessagingChannel("official"));
@@ -1995,7 +1996,7 @@ let schoolPeopleCache=[];
 async function loadSchoolPeoplePanel(){
  const panel=$("schoolPeoplePanel"),role=currentProfile?.role,schoolId=currentProfile?.school_id;
  if(!panel||!schoolId||!["school_founder","school_director"].includes(role))return;
- panel.classList.remove("hidden");
+ // Le panneau reste masqué hors de la rubrique Personnel.
  $("schoolPeopleRows").innerHTML='<div class="empty">Actualisation des comptes…</div>';
  // Les affectations constituent la source fiable du personnel : le profil seul
  // ne suffit pas lorsque le compte a été créé par le module de gestion du personnel.
