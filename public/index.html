@@ -3380,20 +3380,17 @@ $("accountingExpenseForm").addEventListener("submit",async e=>{e.preventDefault(
 $("accountingPaymentDate").value=new Date().toISOString().slice(0,10);
 
 let logoutInProgress=false;
-async function logout(){
+function logout(){
  if(logoutInProgress)return;
  logoutInProgress=true;
- const profile=currentProfile||{},school=currentSchoolData||{};
- const safeText=(id,value)=>{const node=$(id);if(node)node.textContent=value};
- // Fermer l'interface immédiatement, sans animation ni attente réseau.
+ // Déclencher d'abord la fermeture Supabase, puis supprimer immédiatement
+ // la session persistée. Aucun appel réseau ne doit bloquer le retour au login.
  try{if(typeof closeDrawer==="function")closeDrawer()}catch(err){console.warn("Fermeture du menu :",err)}
+ const channels=[globalPresenceChannel,schoolPresenceChannel,schoolBrandingChannel,webmasterSupportChannel,webmasterNotificationChannel,memberNotificationChannel].filter(Boolean);
+ globalPresenceChannel=null;schoolPresenceChannel=null;schoolBrandingChannel=null;webmasterSupportChannel=null;webmasterNotificationChannel=null;memberNotificationChannel=null;
+ channels.forEach(channel=>{try{const pending=client.removeChannel(channel);pending?.catch?.(()=>{})}catch(_){}});
  currentUser=null;currentProfile=null;currentSchoolData=null;parentViewMode=false;
- try{if($("password"))$("password").value=""}catch(_){}
- try{
-  const channels=[globalPresenceChannel,schoolPresenceChannel,schoolBrandingChannel,webmasterSupportChannel,webmasterNotificationChannel,memberNotificationChannel].filter(Boolean);
-  globalPresenceChannel=null;schoolPresenceChannel=null;schoolBrandingChannel=null;webmasterSupportChannel=null;webmasterNotificationChannel=null;memberNotificationChannel=null;
-  channels.forEach(channel=>{try{const result=client.removeChannel(channel);result?.catch?.(err=>console.warn("Nettoyage canal :",err))}catch(err){console.warn("Nettoyage canal :",err)}});
- }catch(err){console.warn("Nettoyage des connexions temps réel :",err)}
+ try{$("password").value=""}catch(_){}
  try{
   document.documentElement.style.setProperty("--g","#14764b");
   document.documentElement.style.setProperty("--gd","#0d5637");
@@ -3403,52 +3400,20 @@ async function logout(){
   $("goodbyeScreen")?.classList.add("hidden");
   $("platformOpeningSplash")?.classList.add("hidden");
   show("loginView");
- }catch(err){
-  console.error("Affichage de la connexion :",err);
-  document.querySelectorAll(".shell main>section").forEach(section=>section.classList.toggle("hidden",section.id!=="loginView"));
-  $("loginView")?.classList.remove("hidden");
- }
- // Supabase ferme la session locale; si son verrouillage/stockage échoue,
- // on retire aussi la clé locale de ce projet pour empêcher la reconnexion implicite.
- const authKey="sb-moqqalncnmgjowwgiabb-auth-token";
- let closed=false;
- try{
-  const result=await Promise.race([
-   client.auth.signOut({scope:"local"}),
-   new Promise(resolve=>setTimeout(()=>resolve({error:new Error("Délai local dépassé")}),900))
-  ]);
-  if(!result?.error)closed=true;
-  else console.error("Supabase signOut :",result.error);
- }catch(err){console.error("Supabase signOut :",err)}
- if(!closed){
-  try{localStorage.removeItem(authKey)}catch(err){console.warn("Nettoyage localStorage :",err)}
-  try{sessionStorage.removeItem(authKey)}catch(err){console.warn("Nettoyage sessionStorage :",err)}
-  try{await client.auth.setSession({access_token:"",refresh_token:""})}catch(_){}
- }
- try{
-  const check=await client.auth.getSession();
-  if(check?.data?.session){
-   try{localStorage.removeItem(authKey)}catch(_){}
-   try{sessionStorage.removeItem(authKey)}catch(_){}
-  }
- }catch(err){console.warn("Vérification de session :",err)}
- // Recharger l'application sur l'écran de connexion, jamais sur un espace authentifié.
- logoutInProgress=false;
- try{window.location.replace(window.location.pathname+window.location.search.replace(/([?&])activate=1(&|$)/,"$1").replace(/[?&]$/,""))}
- catch(_){window.location.reload()}
+ }catch(err){console.warn("Réinitialisation visuelle :",err);document.querySelectorAll(".shell main>section").forEach(section=>section.classList.toggle("hidden",section.id!=="loginView"));$("loginView")?.classList.remove("hidden")}
+ const authKey=client.auth.storageKey||"sb-moqqalncnmgjowwgiabb-auth-token";
+ try{const pending=client.auth.signOut({scope:"local"});pending?.then?.(result=>{if(result?.error)console.warn("Supabase signOut :",result.error)}).catch(err=>console.warn("Supabase signOut :",err))}catch(err){console.warn("Supabase signOut :",err)}
+ try{localStorage.removeItem(authKey)}catch(err){console.warn("Suppression session locale :",err)}
+ try{sessionStorage.removeItem(authKey)}catch(err){console.warn("Suppression session temporaire :",err)}
+ // Recréer le client au prochain chargement : il ne pourra plus restaurer l'ancien jeton.
+ try{window.location.replace(window.location.pathname)}catch(_){window.location.reload()}
 }
-// Délégation en capture : fonctionne pour les trois emplacements et même si
-// le menu latéral est reconstruit après le chargement.
+// Un seul gestionnaire en capture pour les boutons du Webmaster, des membres et du menu.
 document.addEventListener("click",event=>{
  const button=event.target?.closest?.("#logoutButton,#memberLogout,#drawerLogout");
  if(!button)return;
  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
- if(!logoutInProgress)logout().catch(err=>{
-  console.error("Déconnexion impossible :",err);
-  const loginError=$("loginError");
-  if(loginError){loginError.textContent="La fermeture de session a échoué. Réessayez.";loginError.classList.remove("hidden")}
-  logoutInProgress=false;
- });
+ logout();
 },true);
 for(const id of ["logoutButton","memberLogout","drawerLogout"]){const button=$(id);if(button)button.type="button"}
 (async()=>{const {data}=await client.auth.getSession();await loadPlatformOpeningImage();await loadSchools();if(data.session)await renderSession(data.session.user)})().catch(err=>{console.error("Initialisation Web School 241 :",err);show("loginView");error("loginError","Le chargement a rencontré un problème. Actualise la page et réessaie.")});
