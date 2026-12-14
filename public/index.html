@@ -3181,7 +3181,7 @@ async function logout(){
  // Le nettoyage des canaux est secondaire et ne bloque jamais le retour à l’écran de connexion.
  const channels=[globalPresenceChannel,schoolBrandingChannel,webmasterSupportChannel,webmasterNotificationChannel,memberNotificationChannel].filter(Boolean);
  globalPresenceChannel=null;schoolBrandingChannel=null;webmasterSupportChannel=null;webmasterNotificationChannel=null;memberNotificationChannel=null;
- await Promise.allSettled(channels.map(channel=>client.removeChannel(channel)));
+ channels.forEach(channel=>{try{const cleanup=client.removeChannel(channel);cleanup?.catch?.(err=>console.warn("Nettoyage du canal temps réel :",err))}catch(err){console.warn("Nettoyage du canal temps réel :",err)}});
  $("goodbyeGreeting").textContent=signOutError?"Session fermée sur cet appareil":"Au revoir"+(profile.first_name?" "+profile.first_name:"")+" !";
  if(signOutError)console.warn("Déconnexion locale effectuée ; réponse du serveur :",signOutError);
  await new Promise(resolve=>setTimeout(resolve,700));
