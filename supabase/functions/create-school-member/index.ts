@@ -28,55 +28,65 @@ Deno.serve(async (req: Request) => {
     const { data: auth, error: authError } = await admin.auth.getUser(token);
     if (authError || !auth.user) return reply({ error: "Session invalide." }, 401);
     const { data: actor } = await admin.from("profiles").select("user_id,role,school_id").eq("user_id", auth.user.id).maybeSingle();
-    if (!actor || !actor.school_id) return reply({ error: "Accès réservé au personnel autorisé de l’établissement." }, 403);
+    if (!actor) return reply({ error: "Profil Web School 241 introuvable." }, 403);
+    const body = await req.json();
+    const isWebmaster = actor.role === "webmaster_admin";
+    let schoolId = actor.school_id;
+    if (isWebmaster) {
+      schoolId = String(body.school_id || "");
+      if (!schoolId) return reply({ error: "Sélectionnez un établissement à administrer." }, 400);
+      const { data: selectedSchool, error: schoolError } = await admin.from("schools").select("id").eq("id", schoolId).maybeSingle();
+      if (schoolError || !selectedSchool) return reply({ error: "Établissement introuvable." }, 404);
+    } else if (!schoolId) {
+      return reply({ error: "Accès réservé au personnel autorisé de l’établissement." }, 403);
+    }
     const isFounder = actor.role === "school_founder";
     const isDirector = actor.role === "school_director";
     let isSecretary = false;
     if (actor.role === "school_staff") {
       const { data: secretaryAssignments } = await admin.from("staff_assignments")
-        .select("position_title,position_code").eq("school_id", actor.school_id)
+        .select("position_title,position_code").eq("school_id", schoolId)
         .eq("user_id", actor.user_id).eq("is_active", true).is("service_schedule_id", null);
       isSecretary = (secretaryAssignments || []).some((a: any) =>
         /secr[ée]tariat|secr[ée]taire/i.test(String(a.position_title || "")) ||
         String(a.position_code || "").toLowerCase() === "secretariat"
       );
     }
-    const canManageStaff = isFounder || isDirector || isSecretary;
-    if (!canManageStaff) return reply({ error: "Cette fonction est réservée à la fondatrice, à la direction et au secrétariat autorisé." }, 403);
-    const body = await req.json();
+    const canManageStaff = isWebmaster || isFounder || isDirector || isSecretary;
+    if (!canManageStaff) return reply({ error: "Cette fonction est réservée au Webmaster, à la fondatrice, à la direction et au secrétariat autorisé." }, 403);
     const action = String(body.action || "");
 
     const getTarget = async (id: string) => {
       const { data, error } = await admin.from("profiles")
         .select("user_id,role,school_id,first_name,last_name,display_name,phone,gender,civility")
-        .eq("user_id", id).eq("school_id", actor.school_id).maybeSingle();
+        .eq("user_id", id).eq("school_id", schoolId).maybeSingle();
       if (error || !data) return { data: null, error: "Membre introuvable dans votre établissement." };
       if (data.role === "school_founder" || data.user_id === actor.user_id) return { data: null, error: "La fondatrice et votre propre compte ne peuvent pas être retirés par cette action." };
-      if (!isFounder && data.role === "school_director") return { data: null, error: "Seule la fondatrice peut gérer le directeur." };
+      if (!isFounder && !isWebmaster && data.role === "school_director") return { data: null, error: "Seule la fondatrice ou le Webmaster peut gérer le directeur." };
       return { data, error: null };
     };
-    const validRoleForActor = (role: string) => managedRoles.includes(role) && (isFounder || role !== "school_director");
+    const validRoleForActor = (role: string) => managedRoles.includes(role) && (isWebmaster || isFounder || role !== "school_director");
     const validateClass = async (classId: string) => {
       if (!classId) return { room: null, error: null };
       const { data, error } = await admin.from("classrooms").select("id,name,school_id")
-        .eq("id", classId).eq("school_id", actor.school_id).maybeSingle();
+        .eq("id", classId).eq("school_id", schoolId).maybeSingle();
       return { room: data, error: error || !data ? "Classe introuvable dans votre établissement." : null };
     };
     const syncClass = async (uid: string, role: string, classId: string | null) => {
-      await admin.from("classroom_teachers").delete().eq("school_id", actor.school_id).eq("teacher_user_id", uid);
+      await admin.from("classroom_teachers").delete().eq("school_id", schoolId).eq("teacher_user_id", uid);
       if (role === "teacher" && classId) {
         const { error } = await admin.from("classroom_teachers").insert({
-          school_id: actor.school_id, classroom_id: classId, teacher_user_id: uid
+          school_id: schoolId, classroom_id: classId, teacher_user_id: uid
         });
         if (error) throw new Error("Affectation à la classe impossible : " + error.message);
       }
     };
     const recordRole = async (uid: string, role: string, effectiveDate: string, customTitle?: string) => {
       await admin.from("staff_assignments").update({ is_active: false, ended_at: new Date(effectiveDate + "T00:00:00Z").toISOString() })
-        .eq("school_id", actor.school_id).eq("user_id", uid).is("service_schedule_id", null)
+        .eq("school_id", schoolId).eq("user_id", uid).is("service_schedule_id", null)
         .in("position_code", managedRoles).eq("is_active", true);
       const { error } = await admin.from("staff_assignments").insert({
-        school_id: actor.school_id, user_id: uid, position_code: role,
+        school_id: schoolId, user_id: uid, position_code: role,
         position_title: role === "school_staff" && customTitle ? customTitle : roleTitles[role], assigned_at: new Date(effectiveDate + "T00:00:00Z").toISOString(),
         is_active: true, created_by: actor.user_id
       });
@@ -84,7 +94,7 @@ Deno.serve(async (req: Request) => {
     };
     const notify = async (uid: string, title: string, message: string) => {
       await admin.from("notifications").insert({
-        user_id: uid, school_id: actor.school_id, notification_type: "staff_role_change",
+        user_id: uid, school_id: schoolId, notification_type: "staff_role_change",
         title, message
       });
     };
@@ -92,13 +102,13 @@ Deno.serve(async (req: Request) => {
     if (action === "list-staff") {
       const { data: profiles, error } = await admin.from("profiles")
         .select("user_id,role,first_name,last_name,display_name,phone,gender,civility,avatar_url,created_at")
-        .eq("school_id", actor.school_id).in("role", managedRoles).order("role").order("last_name");
+        .eq("school_id", schoolId).in("role", managedRoles).order("role").order("last_name");
       if (error) return reply({ error: "Liste du personnel indisponible : " + error.message }, 500);
       const staff = await Promise.all((profiles || []).map(async (p) => {
         const [{ data: authUser }, { data: assignments }, { data: roleRows }] = await Promise.all([
           admin.auth.admin.getUserById(p.user_id),
-          admin.from("classroom_teachers").select("classroom_id,classrooms(name)").eq("teacher_user_id", p.user_id).eq("school_id", actor.school_id),
-          admin.from("staff_assignments").select("assigned_at,position_title").eq("school_id", actor.school_id).eq("user_id", p.user_id).is("service_schedule_id", null).in("position_code", managedRoles).eq("is_active", true).order("assigned_at", {ascending:false}).limit(1)
+          admin.from("classroom_teachers").select("classroom_id,classrooms(name)").eq("teacher_user_id", p.user_id).eq("school_id", schoolId),
+          admin.from("staff_assignments").select("assigned_at,position_title").eq("school_id", schoolId).eq("user_id", p.user_id).is("service_schedule_id", null).in("position_code", managedRoles).eq("is_active", true).order("assigned_at", {ascending:false}).limit(1)
         ]);
         return { ...p, email: authUser?.user?.email || "", effective_date: roleRows?.[0]?.assigned_at || null, position_title: roleRows?.[0]?.position_title || roleTitles[p.role] || "", classrooms: (assignments || []).map((a: any) => ({ id: a.classroom_id, name: a.classrooms?.name || "" })) };
       }));
@@ -129,7 +139,7 @@ Deno.serve(async (req: Request) => {
       if (createError || !created.user) return reply({ error: createError?.message || "Création du compte impossible." }, 400);
       const uid = created.user.id;
       const { error: profileError } = await admin.from("profiles").insert({
-        user_id: uid, school_id: actor.school_id, role, first_name: first, last_name: last,
+        user_id: uid, school_id: schoolId, role, first_name: first, last_name: last,
         display_name: first + " " + last, phone: phone || null, must_change_password: true
       });
       if (profileError) { await admin.auth.admin.deleteUser(uid); return reply({ error: "Profil non enregistré : " + profileError.message }, 500); }
@@ -154,11 +164,11 @@ Deno.serve(async (req: Request) => {
         // Revoke all access to this school while preserving audit/history rows.
         const { error } = await admin.from("profiles").update({
           school_id: null, updated_at: new Date().toISOString()
-        }).eq("user_id", uid).eq("school_id", actor.school_id);
+        }).eq("user_id", uid).eq("school_id", schoolId);
         if (error) return reply({ error: "Retrait du poste impossible : " + error.message }, 500);
         await syncClass(uid, "former_staff", null);
         await admin.from("staff_assignments").update({ is_active: false, ended_at: new Date().toISOString() })
-          .eq("school_id", actor.school_id).eq("user_id", uid).is("service_schedule_id", null).in("position_code", managedRoles).eq("is_active", true);
+          .eq("school_id", schoolId).eq("user_id", uid).is("service_schedule_id", null).in("position_code", managedRoles).eq("is_active", true);
         await notify(uid, "Fin de votre fonction", "Vos droits d’accès à cet établissement ont été retirés. Contactez la direction si vous pensez qu’il s’agit d’une erreur.");
         return reply({
           success: true,
@@ -174,7 +184,7 @@ Deno.serve(async (req: Request) => {
       const effectiveDate = String(body.effective_date || new Date().toISOString().slice(0,10));
       const classId = String(body.classroom_id || "");
       const requestedTitle = String(body.position_title || "").trim();
-      const { data: activeAssignment } = await admin.from("staff_assignments").select("position_title").eq("school_id", actor.school_id).eq("user_id", uid).is("service_schedule_id", null).in("position_code", managedRoles).eq("is_active", true).order("assigned_at", {ascending:false}).limit(1).maybeSingle();
+      const { data: activeAssignment } = await admin.from("staff_assignments").select("position_title").eq("school_id", schoolId).eq("user_id", uid).is("service_schedule_id", null).in("position_code", managedRoles).eq("is_active", true).order("assigned_at", {ascending:false}).limit(1).maybeSingle();
       const currentPositionTitle = activeAssignment?.position_title || roleTitles[target.role] || "";
       const positionTitle = role === "school_staff" && allowedStaffTitles.includes(requestedTitle) ? requestedTitle : (role === "school_staff" ? (currentPositionTitle || roleTitles[role]) : roleTitles[role]);
       if (role === "school_staff" && requestedTitle && !allowedStaffTitles.includes(requestedTitle)) return reply({ error: "Fonction administrative non autorisée." }, 400);
@@ -186,7 +196,7 @@ Deno.serve(async (req: Request) => {
       const { error } = await admin.from("profiles").update({
         role, first_name: first, last_name: last, display_name: first + " " + last,
         phone: phone || null, updated_at: new Date().toISOString()
-      }).eq("user_id", uid).eq("school_id", actor.school_id);
+      }).eq("user_id", uid).eq("school_id", schoolId);
       if (error) return reply({ error: "Modification impossible : " + error.message }, 500);
       try {
         if (role !== target.role || positionTitle !== currentPositionTitle) await recordRole(uid, role, effectiveDate, positionTitle);
@@ -202,19 +212,19 @@ Deno.serve(async (req: Request) => {
       if (!isFounder) return reply({ error: "Seule la fondatrice peut inscrire un élève depuis cet espace." }, 403);
       const classId = String(body.classroom_id || "");
       if (!classId) return reply({ error: "Choisissez une classe." }, 400);
-      const { data: room, error: roomError } = await admin.from("classrooms").select("id,name,capacity,school_id").eq("id", classId).eq("school_id", actor.school_id).single();
+      const { data: room, error: roomError } = await admin.from("classrooms").select("id,name,capacity,school_id").eq("id", classId).eq("school_id", schoolId).single();
       if (roomError || !room) return reply({ error: "Classe introuvable dans votre établissement." }, 404);
       const first = String(body.first_name || "").trim();
       const last = String(body.last_name || "").trim();
       const birth = body.birth_date ? String(body.birth_date) : null;
       const gender = ["male","female","other","undisclosed"].includes(String(body.gender || "")) ? String(body.gender) : null;
       if (!first || !last) return reply({ error: "Prénom et nom de l’élève obligatoires." }, 400);
-      const { count, error: countError } = await admin.from("student_enrollments").select("id", { count: "exact", head: true }).eq("classroom_id", classId).eq("school_id", actor.school_id).eq("academic_year", academicYear()).eq("status", "active");
+      const { count, error: countError } = await admin.from("student_enrollments").select("id", { count: "exact", head: true }).eq("classroom_id", classId).eq("school_id", schoolId).eq("academic_year", academicYear()).eq("status", "active");
       if (countError) return reply({ error: "Vérification des places impossible : " + countError.message }, 500);
       if (Number(count || 0) >= Number(room.capacity || 0)) return reply({ error: "Cette classe est complète. Choisissez une autre classe." }, 409);
       const { data: student, error: studentError } = await admin.from("students").insert({ first_name: first, last_name: last, birth_date: birth, gender }).select("id,student_number").single();
       if (studentError || !student) return reply({ error: "Inscription de l’élève impossible : " + (studentError?.message || "erreur inconnue") }, 500);
-      const { error: enrollmentError } = await admin.from("student_enrollments").insert({ student_id: student.id, school_id: actor.school_id, classroom_id: classId, academic_year: academicYear(), status: "active" });
+      const { error: enrollmentError } = await admin.from("student_enrollments").insert({ student_id: student.id, school_id: schoolId, classroom_id: classId, academic_year: academicYear(), status: "active" });
       if (enrollmentError) { await admin.from("students").delete().eq("id", student.id); return reply({ error: "Affectation en classe impossible : " + enrollmentError.message }, 500); }
       return reply({ success: true, student_number: student.student_number, message: "Élève inscrit dans la classe " + room.name + "." });
     }

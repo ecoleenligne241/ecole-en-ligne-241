@@ -1385,7 +1385,7 @@ body.dashboard-fixed #notificationPage,body.dashboard-fixed #schoolBlogPanel,bod
 <div class="panel hidden" data-nav-page="messaging-hub" id="messagingHubPanel"><div class="dashhead"><div><div class="eyebrow">Communication</div><h2>Messagerie</h2><p class="sub">Choisissez le type de destinataire : correspondant de l’établissement ou contact officiel de la plateforme.</p></div></div><div class="message-channel-switcher"><button type="button" id="openSchoolMessaging" class="btn primary">Personne de l’établissement</button><button type="button" id="openPlatformMessaging" class="btn secondary">Message officiel</button></div></div><section id="adminManagementPanel" class="panel hidden" data-nav-page="admin">
 <div id="adminStaffDetailView" class="hidden"></div>
 <div class="dashhead"><div><div class="eyebrow">Administration de l’établissement</div><h2>Gestion du personnel</h2><p class="sub" id="adminHierarchyHint">La direction gère les équipes de l’établissement.</p></div><div class="profile-actions"><button type="button" class="btn primary" id="adminJumpAddStaff">＋ Ajouter un travailleur</button><button type="button" class="btn secondary" id="refreshAdminClasses">Actualiser</button></div></div>
-<div class="rolebox"><div class="sectionhead"><h3>Corps administratif et pédagogique</h3><span class="tag" id="adminStaffCount">Chargement…</span></div><p class="sub">Recrutez de nouveaux travailleurs ou promouvez les membres déjà présents : enseignant, personnel administratif, secrétariat, coordination pédagogique, vie scolaire, cantine, comptabilité ou trésorerie. Chaque changement de poste est daté et notifié au membre concerné.</p><div id="adminStaffList"><div class="empty">Chargement du personnel…</div></div><p id="adminStaffMessage" class="sub" role="status"></p></div>
+<div class="rolebox hidden" id="adminSchoolScope"><div class="field"><label for="adminSchoolSelect">Établissement à administrer</label><select id="adminSchoolSelect"><option value="">Choisir un établissement</option></select></div><p class="sub">Le Webmaster peut gérer le personnel de chaque établissement. Les responsables locaux restent limités à leur propre établissement.</p></div><div class="rolebox"><div class="sectionhead"><h3>Corps administratif et pédagogique</h3><span class="tag" id="adminStaffCount">Chargement…</span></div><p class="sub">Recrutez de nouveaux travailleurs ou promouvez les membres déjà présents : enseignant, personnel administratif, secrétariat, coordination pédagogique, vie scolaire, cantine, comptabilité ou trésorerie. Chaque changement de poste est daté et notifié au membre concerné.</p><div id="adminStaffList"><div class="empty">Chargement du personnel…</div></div><p id="adminStaffMessage" class="sub" role="status"></p></div>
 <div class="admin-actions-grid" style="margin-top:14px">
 <div class="rolebox" id="adminCreateStaffBox"><h3>Ajouter un travailleur / une travailleuse</h3><p class="sub">Créez son compte, attribuez-lui un poste et, si nécessaire, une classe. La fondatrice peut nommer un directeur ; le directeur gère les postes placés sous sa responsabilité.</p><form id="adminAddStaffForm">
 <div class="field"><label for="adminStaffFirst">Prénom</label><input id="adminStaffFirst" required maxlength="80"></div>
@@ -1479,7 +1479,7 @@ function setupQuickNav(view){
  if(!wm&&["parent","school_founder","school_director","school_staff","teacher"].includes(role)&&!nav.querySelector('[data-page="students"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="students">Élèves & classes</button>');
  if(!wm&&["school_founder","school_director","school_staff"].includes(role)){let b=nav.querySelector('[data-page="services"]');if(!b){nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="services">Mes services</button>');b=nav.querySelector('[data-page="services"]')}if(b)b.textContent="Mes services";}
  if(!wm&&["school_founder","school_director"].includes(role)&&!nav.querySelector('[data-page="contract"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="contract">Contrat</button>');
- if(!wm&&(["school_founder","school_director"].includes(role)||(role==="school_staff"&&/secr[ée]tariat|secr[ée]taire/i.test(currentProfile?.position_title||"")))&&!nav.querySelector('[data-page="admin"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="admin">Administration du personnel</button>');
+ if((wm||["school_founder","school_director"].includes(role)||(role==="school_staff"&&/secr[ée]tariat|secr[ée]taire/i.test(currentProfile?.position_title||"")))&&!nav.querySelector('[data-page="admin"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="admin">Personnel</button>');
  const financeAccess=!wm&&(role==="school_founder"||(role==="school_staff"&&/(comptab|tr[eé]sor)/i.test(currentProfile?.position_title||"")));
  if(financeAccess&&!nav.querySelector('[data-page="accounting-school"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="accounting-school">Comptabilité & trésorerie</button>');
  if(!wm&&role==="teacher"&&!nav.querySelector('[data-page="parent-password"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="parent-password">Mot de passe d’un parent</button>');
@@ -1555,7 +1555,7 @@ function setupQuickNav(view){
   /* Le panneau JSP est un panneau partagé placé directement dans main : le gérer explicitement évite qu'un parent de navigation le laisse masqué. */
   if(jspPanel){if(page==="jsp"){jspPanel.classList.remove("hidden");jspPanel.style.setProperty("display","block","important");jspPanel.style.setProperty("visibility","visible","important");jspPanel.style.setProperty("opacity","1","important");}else{jspPanel.classList.add("hidden");jspPanel.style.removeProperty("display");jspPanel.style.removeProperty("visibility");jspPanel.style.removeProperty("opacity");}}
   closeDrawer();
-  if(page==="settings")loadAccountSettings();if(page==="services")loadManagedServices();if(["school_founder","school_director"].includes(role)&&page==="admin")loadSchoolPeoplePanel();
+  if(page==="settings")loadAccountSettings();if(page==="services")loadManagedServices();if(page==="admin"){if(wm)loadAdminSchoolOptions();else if(["school_founder","school_director"].includes(role)){loadSchoolPeoplePanel();loadAdminClassOptions();}}
   if(page==="blog")loadSchoolBlog();
    if(page==="accounting-school")loadSchoolCashbook();
   if(page==="messaging-hub"&&pendingSharedPostId){setTimeout(()=>{const status=$("messageStartStatus");if(status)status.textContent="La photo est prête à être partagée. Choisissez un destinataire, puis envoyez-la dans la conversation."},0)}
@@ -3390,15 +3390,14 @@ async function logout(){
  const channels=[globalPresenceChannel,schoolPresenceChannel,schoolBrandingChannel,webmasterSupportChannel,webmasterNotificationChannel,memberNotificationChannel].filter(Boolean);
  globalPresenceChannel=null;schoolPresenceChannel=null;schoolBrandingChannel=null;webmasterSupportChannel=null;webmasterNotificationChannel=null;memberNotificationChannel=null;
  channels.forEach(channel=>{try{const pending=client.removeChannel(channel);pending?.catch?.(()=>{})}catch(_){}});
- // Terminer réellement la session Supabase avant de recharger la page.
- try{
-  const result=await client.auth.signOut({scope:"local"});
-  if(result?.error)console.warn("Supabase signOut :",result.error);
- }catch(err){console.warn("Supabase signOut :",err)}
- // Nettoyage local de secours, même si le SDK a rencontré une erreur.
+ // Déclencher la révocation locale sans laisser un réseau lent bloquer le retour à la connexion.
+ let signOutTask;try{signOutTask=client.auth.signOut({scope:"local"});signOutTask?.catch?.(err=>console.warn("Supabase signOut :",err))}catch(err){console.warn("Supabase signOut :",err)}
+ // La copie locale doit disparaître même si l’API Auth ne répond pas.
  const authKey=client.auth.storageKey||"sb-moqqalncnmgjowwgiabb-auth-token";
- try{localStorage.removeItem(authKey)}catch(err){console.warn("Suppression session locale :",err)}
- try{sessionStorage.removeItem(authKey)}catch(err){console.warn("Suppression session temporaire :",err)}
+ const authKeys=new Set([authKey,"sb-moqqalncnmgjowwgiabb-auth-token"]);
+ try{for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&(authKeys.has(key)||(/^sb-[a-z0-9]+-auth-token$/i).test(key)))localStorage.removeItem(key)}}catch(err){console.warn("Suppression session locale :",err)}
+ try{for(let i=sessionStorage.length-1;i>=0;i--){const key=sessionStorage.key(i);if(key&&(authKeys.has(key)||(/^sb-[a-z0-9]+-auth-token$/i).test(key)))sessionStorage.removeItem(key)}}catch(err){console.warn("Suppression session temporaire :",err)}
+ try{await Promise.race([Promise.resolve(signOutTask),new Promise(resolve=>setTimeout(resolve,1200))])}catch(err){console.warn("Fin de session Supabase :",err)}
  currentUser=null;currentProfile=null;currentSchoolData=null;parentViewMode=false;
  try{$("password").value=""}catch(_){}
  try{
@@ -3412,7 +3411,7 @@ async function logout(){
   show("loginView");
  }catch(err){console.warn("Réinitialisation visuelle :",err)}
  // Rechargement complet : l'écran d'identification est affiché sans session restaurable.
- window.location.replace(window.location.pathname);
+ window.location.replace(window.location.origin+"/");
 }
 // Un seul bouton commun à tous les profils : celui du menu latéral.
 document.addEventListener("click",event=>{
@@ -4824,23 +4823,36 @@ $("schoolCashEntryForm")?.addEventListener("submit",async e=>{
 <script id="admin-management-script">
 let adminClassOptions=[];
 const adminRoleLabels={school_founder:"Fondateur / Fondatrice",school_director:"Directeur / Directrice",school_staff:"Personnel administratif",teacher:"Enseignant(e)"};
+let adminSelectedSchoolId="";
+function adminIsWebmaster(){return currentProfile?.role==="webmaster_admin"}
+function adminManagedSchoolId(){return adminIsWebmaster()?adminSelectedSchoolId:currentProfile?.school_id||""}
 function adminIsSecretary(){return currentProfile?.role==="school_staff"&&/secr[ée]tariat|secr[ée]taire/i.test(String(currentProfile?.position_title||""))}
-function adminCanManageStaff(){return ["school_founder","school_director"].includes(currentProfile?.role)||adminIsSecretary()}
-function adminAllowedRoles(){return currentProfile?.role==="school_founder"?["school_director","school_staff","teacher"]:["school_staff","teacher"]}
+function adminCanManageStaff(){return adminIsWebmaster()||["school_founder","school_director"].includes(currentProfile?.role)||adminIsSecretary()}
+function adminAllowedRoles(){return adminIsWebmaster()||currentProfile?.role==="school_founder"?["school_director","school_staff","teacher"]:["school_staff","teacher"]}
+async function loadAdminSchoolOptions(){
+ const wrap=$("adminSchoolScope"),select=$("adminSchoolSelect");if(!adminIsWebmaster()||!wrap||!select)return;
+ wrap.classList.remove("hidden");select.disabled=true;select.innerHTML='<option value="">Chargement des établissements…</option>';
+ const {data,error}=await client.from("schools").select("id,name,status").order("name");
+ if(error){select.innerHTML='<option value="">Établissements indisponibles</option>';$("adminHierarchyHint").textContent="Chargement impossible : "+error.message;return}
+ select.innerHTML='<option value="">Choisir un établissement</option>'+(data||[]).map(s=>'<option value="'+escapeHtml(s.id)+'">'+escapeHtml(s.name)+(s.status==="active"?"":" — "+escapeHtml(s.status||"inactif"))+'</option>').join("");
+ select.disabled=false;select.value=adminSelectedSchoolId||"";
+ if(!select.dataset.bound){select.addEventListener("change",()=>{adminSelectedSchoolId=select.value;adminStaffClose();if(adminSelectedSchoolId)loadAdminClassOptions();else{$("adminStaffList").innerHTML='<div class="empty">Choisissez un établissement pour afficher son personnel.</div>';$("adminStaffCount").textContent="—";$("adminCreateStaffBox")?.classList.add("hidden")}});select.dataset.bound="1"}
+ if(adminSelectedSchoolId)await loadAdminClassOptions();else{$("adminHierarchyHint").textContent="Choisissez un établissement pour gérer ses membres et leurs fonctions.";$("adminStaffList").innerHTML='<div class="empty">Choisissez un établissement pour afficher son personnel.</div>';$("adminStaffCount").textContent="—";$("adminCreateStaffBox")?.classList.add("hidden")}
+}
 function adminClassSelectOptions(selected=""){return '<option value="">'+(selected?"Aucune classe":"Choisir une classe")+'</option>'+adminClassOptions.map(c=>'<option value="'+escapeHtml(c.id)+'" '+(c.id===selected?"selected":"")+'>'+escapeHtml(c.name)+(c.grade_level?' — '+escapeHtml(c.grade_level):'')+'</option>').join("")}
 function adminToggleClassField(role,wrap,select){if(wrap)wrap.classList.toggle("hidden",role!=="teacher");if(select)select.required=role==="teacher"}
 function adminTogglePositionField(role,wrap,select){if(wrap)wrap.classList.toggle("hidden",role!=="school_staff");if(select)select.required=role==="school_staff"}
 function adminPositionSelect(selected="Personnel administratif"){const options=[["Personnel administratif","Personnel administratif"],["Secrétariat","Responsable du secrétariat"],["Coordination pédagogique","Coordinateur / Coordinatrice pédagogique"],["Vie scolaire","Responsable de vie scolaire"],["Cantine","Responsable de cantine"],["Comptabilité","Responsable de la comptabilité"],["Trésorerie","Responsable de la trésorerie"]];return options.map(([value,label])=>'<option value="'+value+'" '+(selected===value?"selected":"")+'>'+label+'</option>').join("")}
 async function loadAdminClassOptions(){
- const allowed=adminCanManageStaff();
- if(!allowed||!currentProfile?.school_id)return;
- const founder=currentProfile.role==="school_founder",secretary=adminIsSecretary();
- $("adminHierarchyHint").textContent=founder?"La fondatrice peut ajouter, modifier et retirer tous les membres de son établissement : directeur, personnel administratif et enseignants.":secretary?"Le secrétariat autorisé peut ajouter et gérer les membres du personnel et leurs affectations. La nomination du directeur reste réservée à la fondatrice.":"Le directeur peut ajouter, modifier et retirer les membres placés sous son autorité. La fondatrice reste seule habilitée à gérer le poste de directeur.";
+ const allowed=adminCanManageStaff(),schoolId=adminManagedSchoolId();
+ if(!allowed||!schoolId){$("adminCreateStaffBox")?.classList.add("hidden");return;}
+ const founder=currentProfile.role==="school_founder",secretary=adminIsSecretary(),webmaster=adminIsWebmaster();
+ $("adminHierarchyHint").textContent=webmaster?"Le Webmaster peut gérer les directeurs, les personnels administratifs et les enseignants de l’établissement sélectionné.":founder?"La fondatrice peut ajouter, modifier et retirer tous les membres de son établissement : directeur, personnel administratif et enseignants.":secretary?"Le secrétariat autorisé peut ajouter et gérer les membres du personnel et leurs affectations. La nomination du directeur reste réservée à la fondatrice.":"Le directeur peut ajouter, modifier et retirer les membres placés sous son autorité. La fondatrice reste seule habilitée à gérer le poste de directeur.";
  $("adminCreateStaffBox")?.classList.toggle("hidden",!allowed);
  $("adminAddStudentBox")?.classList.toggle("hidden",!founder);
  const roles=adminAllowedRoles();
  $("adminStaffRole").innerHTML=roles.map(r=>'<option value="'+r+'">'+adminRoleLabels[r]+'</option>').join("");
- const {data:classes,error}=await client.from("classrooms").select("id,name,grade_level").eq("school_id",currentProfile.school_id).order("name");
+ const {data:classes,error}=await client.from("classrooms").select("id,name,grade_level").eq("school_id",schoolId).order("name");
  if(error){$("adminStaffMessage").textContent="Classes indisponibles : "+error.message;return}
  adminClassOptions=classes||[];
  $("adminStaffClass").innerHTML=adminClassSelectOptions();
@@ -4858,15 +4870,16 @@ async function adminStaffOpen(p){
  panel.classList.add("staff-detail-open");detail.classList.remove("hidden");detail.scrollTop=0;
  detail.innerHTML='<div class="empty">Chargement de la fiche…</div>';
  const classes=p.classrooms||[];
+ const managedSchoolId=adminManagedSchoolId();
  const [counts,totalClassesResult]=await Promise.all([
-  Promise.all(classes.map(async c=>{const {count,error}=await client.from("student_enrollments").select("id",{count:"exact",head:true}).eq("school_id",currentProfile.school_id).eq("classroom_id",c.id).eq("status","active");return {...c,studentCount:error?null:Number(count||0)}})),
-  client.from("classrooms").select("id",{count:"exact",head:true}).eq("school_id",currentProfile.school_id)
+  Promise.all(classes.map(async c=>{const {count,error}=await client.from("student_enrollments").select("id",{count:"exact",head:true}).eq("school_id",managedSchoolId).eq("classroom_id",c.id).eq("status","active");return {...c,studentCount:error?null:Number(count||0)}})),
+  client.from("classrooms").select("id",{count:"exact",head:true}).eq("school_id",managedSchoolId)
  ]);
  const totalStudents=counts.reduce((n,c)=>n+(c.studentCount||0),0);
  const totalSchoolClasses=Number(totalClassesResult.count||0);
  const initials=adminStaffName(p).split(/\s+/).map(x=>x[0]||"").slice(0,2).join("").toUpperCase();
  const avatar=p.avatar_url?'<img class="admin-staff-hero-avatar" src="'+escapeHtml(p.avatar_url)+'" alt="Photo de profil de '+escapeHtml(adminStaffName(p))+'">':'<div class="admin-staff-hero-avatar admin-staff-avatar-fallback">'+escapeHtml(initials)+'</div>';
- const canManage=p.user_id!==currentUser.id&&(currentProfile.role==="school_founder"?(p.role!=="school_founder"):(p.role!=="school_founder"&&p.role!=="school_director"));
+ const canManage=p.user_id!==currentUser.id&&((adminIsWebmaster()||currentProfile.role==="school_founder")?p.role!=="school_founder":(p.role!=="school_founder"&&p.role!=="school_director"));
  const classCards=counts.length?counts.map(c=>'<div class="admin-staff-class-card"><div><strong>'+escapeHtml(c.name||"Classe")+'</strong><small>Classe attribuée</small></div><b>'+(c.studentCount===null?"—":c.studentCount)+' <small>élèves</small></b></div>').join(""):'<div class="admin-staff-no-class">Aucune classe attribuée à cette personne.</div>';
  const isTeacher=p.role==="teacher";
  detail.innerHTML='<div class="admin-staff-fullpage"><div class="admin-staff-topbar"><button type="button" class="btn secondary" id="adminStaffBack">← Retour</button><span>FICHE DU PERSONNEL</span></div><section class="admin-staff-identity">'+avatar+'<h1>'+escapeHtml(adminStaffName(p))+'</h1><div class="admin-staff-profession">'+escapeHtml(adminStaffTitle(p))+'</div></section><section class="admin-staff-contact"><div class="admin-staff-phone"><span class="admin-staff-info-icon">☎</span><div><small>NUMÉRO DE TÉLÉPHONE</small><strong>'+(p.phone?'<a href="tel:'+escapeHtml(p.phone)+'">'+escapeHtml(p.phone)+'</a>':'Non renseigné')+'</strong></div></div><div class="admin-staff-phone"><span class="admin-staff-info-icon">✉</span><div><small>ADRESSE E-MAIL</small><strong>'+escapeHtml(p.email||"Non renseignée")+'</strong></div></div></section><section class="admin-staff-assignment"><h2>Affectations professionnelles</h2><div class="admin-staff-stats"><div><strong>'+counts.length+'</strong><span>Classe(s) attribuée(s)</span></div><div><strong>'+(isTeacher?totalStudents:"—")+'</strong><span>Élèves encadrés</span></div><div><strong>'+totalSchoolClasses+'</strong><span>Classes dans l’établissement</span></div></div><h3>'+ (isTeacher?"Classes prises en charge":"Classes de l’établissement")+'</h3><div class="admin-staff-class-list">'+(isTeacher?classCards:'<div class="admin-staff-no-class">Les affectations par classe concernent les enseignants.</div>')+'</div></section>'+(p.effective_date?'<p class="admin-staff-effective">En fonction depuis le '+new Date(p.effective_date).toLocaleDateString("fr-FR")+'</p>':'')+(canManage?'<section class="admin-staff-actions"><h2>Gestion du personnel</h2><button class="admin-staff-action-btn admin-staff-fire" id="adminStaffFire" type="button"><span>Virer</span><small>Retirer immédiatement tous ses droits dans cet établissement.</small></button><button class="admin-staff-action-btn admin-staff-replace" id="adminStaffReplace" type="button"><span>Remplacer</span><small>Créer le compte du nouveau titulaire puis retirer l’ancien.</small></button><button class="admin-staff-action-btn admin-staff-delete" id="adminStaffDelete" type="button"><span>Supprimer</span><small>Retirer définitivement sa fiche de la liste du personnel. L’historique administratif est conservé.</small></button><div id="adminStaffActionArea"></div></section>':'<p class="admin-staff-readonly">Vous pouvez consulter cette fiche, mais vous ne pouvez pas modifier ce profil.</p>')+'</div>';
@@ -4875,7 +4888,7 @@ async function adminStaffOpen(p){
   const message=kind==="delete-staff"?"Supprimer cette fiche du répertoire du personnel ? Les historiques administratifs seront conservés.":"Virer "+adminStaffName(p)+" ? Tous ses droits dans cet établissement seront retirés immédiatement. Son compte et l’historique administratif seront conservés.";
   if(!confirm(message))return;
   const b=kind==="delete-staff"?$("adminStaffDelete"):$("adminStaffFire");b.disabled=true;
-  try{const {data,error}=await client.functions.invoke("create-school-member",{body:{action:kind,user_id:p.user_id}});if(error||data?.error)throw new Error(data?.error||error?.message);adminStaffClose();await loadAdminStaff();$("adminStaffMessage").textContent=data.message||"Accès retiré."}
+  try{const {data,error}=await client.functions.invoke("create-school-member",{body:{action:kind,user_id:p.user_id,school_id:adminManagedSchoolId()}});if(error||data?.error)throw new Error(data?.error||error?.message);adminStaffClose();await loadAdminStaff();$("adminStaffMessage").textContent=data.message||"Accès retiré."}
   catch(e){$("adminStaffActionArea").textContent="Opération impossible : "+(e.message||String(e));b.disabled=false}
  };
  $("adminStaffFire")?.addEventListener("click",()=>removeStaff("remove-staff"));
@@ -4886,9 +4899,9 @@ async function adminStaffOpen(p){
   const role=$("newStaffRole"),toggle=()=>{adminToggleClassField(role.value,$("newStaffClassWrap"),$("newStaffClass"));adminTogglePositionField(role.value,$("newStaffPosWrap"),$("newStaffPos"))};role.addEventListener("change",toggle);toggle();
   $("staffReplaceForm").addEventListener("submit",async e=>{e.preventDefault();if(role.value==="teacher"&&!$("newStaffClass").value){alert("Choisissez une classe pour le nouvel enseignant.");return}const b=e.submitter;b.disabled=true;b.textContent="Création du compte…";
    try{
-    const {data:created,error:createError}=await client.functions.invoke("create-school-member",{body:{action:"create-staff",first_name:$("newStaffFirst").value,last_name:$("newStaffLast").value,email:$("newStaffEmail").value,phone:$("newStaffPhone").value,password:$("newStaffPassword").value,role:role.value,position_title:$("newStaffPos").value,classroom_id:$("newStaffClass").value,effective_date:$("newStaffDate").value}});
+    const {data:created,error:createError}=await client.functions.invoke("create-school-member",{body:{action:"create-staff",school_id:adminManagedSchoolId(),first_name:$("newStaffFirst").value,last_name:$("newStaffLast").value,email:$("newStaffEmail").value,phone:$("newStaffPhone").value,password:$("newStaffPassword").value,role:role.value,position_title:$("newStaffPos").value,classroom_id:$("newStaffClass").value,effective_date:$("newStaffDate").value}});
     if(createError||created?.error)throw new Error(created?.error||createError?.message);
-    const {data:removed,error:removeError}=await client.functions.invoke("create-school-member",{body:{action:"remove-staff",user_id:p.user_id}});
+    const {data:removed,error:removeError}=await client.functions.invoke("create-school-member",{body:{action:"remove-staff",user_id:p.user_id,school_id:adminManagedSchoolId()}});
     if(removeError||removed?.error)throw new Error("Le nouveau compte est créé ("+$("newStaffEmail").value+"), mais le retrait de l’ancien titulaire a échoué. Contactez le webmaster. "+(removed?.error||removeError?.message));
     adminStaffClose();await loadAdminStaff();$("adminStaffMessage").textContent="Remplacement effectué. Nouvel identifiant : "+$("newStaffEmail").value;
    }catch(err){area.insertAdjacentHTML("beforeend",'<p class="sub">Remplacement incomplet : '+escapeHtml(err.message||String(err))+'</p>');b.disabled=false;b.textContent="Créer le nouveau compte et remplacer"}
@@ -4897,7 +4910,7 @@ async function adminStaffOpen(p){
 }
 async function loadAdminStaff(){
  const host=$("adminStaffList");if(!host)return;host.innerHTML='<div class="empty">Chargement du personnel…</div>';
- const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"list-staff"}});
+ const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"list-staff",school_id:adminManagedSchoolId()}});
  if(error||data?.error){host.innerHTML='<div class="empty">Liste indisponible : '+escapeHtml(data?.error||error?.message||"erreur inconnue")+'</div>';return}
  adminStaffCache=data?.staff||[];$("adminStaffCount").textContent=adminStaffCache.length+" membre(s)";
  if(!adminStaffCache.length){host.innerHTML='<div class="empty">Aucun membre du personnel enregistré.</div>';return}
@@ -4911,13 +4924,13 @@ $("adminAddStaffForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("adminCreateStaffBtn"),msg=$("adminStaffCreateMessage"),role=$("adminStaffRole").value;
  if(role==="teacher"&&!$("adminStaffClass").value){msg.textContent="Choisissez une classe pour cet enseignant.";return}
  btn.disabled=true;msg.textContent="Création du compte et attribution du poste…";
- try{const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"create-staff",first_name:$("adminStaffFirst").value,last_name:$("adminStaffLast").value,email:$("adminStaffEmail").value,phone:$("adminStaffPhone").value,password:$("adminStaffPassword").value,role,position_title:$("adminStaffPosition").value,classroom_id:$("adminStaffClass").value,effective_date:$("adminStaffStartDate").value}});if(error||data?.error)throw new Error(data?.error||error?.message);msg.textContent=(data.message||"Membre créé.")+" Identifiants : "+$("adminStaffEmail").value;e.target.reset();$("adminStaffStartDate").value=new Date().toISOString().slice(0,10);$("adminStaffRole").value=adminAllowedRoles().includes("teacher")?"teacher":adminAllowedRoles()[0];adminToggleClassField($("adminStaffRole").value,$("adminStaffClassWrap"),$("adminStaffClass"));adminTogglePositionField($("adminStaffRole").value,$("adminStaffPositionWrap"),$("adminStaffPosition"));await loadAdminStaff()}catch(err){msg.textContent="Création impossible : "+(err.message||String(err))}finally{btn.disabled=false}
+ try{const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"create-staff",school_id:adminManagedSchoolId(),first_name:$("adminStaffFirst").value,last_name:$("adminStaffLast").value,email:$("adminStaffEmail").value,phone:$("adminStaffPhone").value,password:$("adminStaffPassword").value,role,position_title:$("adminStaffPosition").value,classroom_id:$("adminStaffClass").value,effective_date:$("adminStaffStartDate").value}});if(error||data?.error)throw new Error(data?.error||error?.message);msg.textContent=(data.message||"Membre créé.")+" Identifiants : "+$("adminStaffEmail").value;e.target.reset();$("adminStaffStartDate").value=new Date().toISOString().slice(0,10);$("adminStaffRole").value=adminAllowedRoles().includes("teacher")?"teacher":adminAllowedRoles()[0];adminToggleClassField($("adminStaffRole").value,$("adminStaffClassWrap"),$("adminStaffClass"));adminTogglePositionField($("adminStaffRole").value,$("adminStaffPositionWrap"),$("adminStaffPosition"));await loadAdminStaff()}catch(err){msg.textContent="Création impossible : "+(err.message||String(err))}finally{btn.disabled=false}
 });
 $("adminAddStudentForm")?.addEventListener("submit",async e=>{
  e.preventDefault();if(currentProfile?.role!=="school_founder")return;const btn=$("adminCreateStudentBtn"),msg=$("adminStudentMessage");btn.disabled=true;msg.textContent="Inscription de l’élève…";
  try{const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"create-student",classroom_id:$("adminStudentClass").value,first_name:$("adminStudentFirst").value,last_name:$("adminStudentLast").value,birth_date:$("adminStudentBirth").value||null,gender:$("adminStudentGender").value||null}});if(error||data?.error)throw new Error(data?.error||error?.message);msg.textContent=(data.message||"Élève inscrit.")+(data.student_number?" Numéro : "+data.student_number:"");e.target.reset();await loadAdminClassOptions()}catch(err){msg.textContent="Inscription impossible : "+(err.message||String(err))}finally{btn.disabled=false}
 });
-document.addEventListener("click",e=>{if(e.target.closest('#memberNav [data-page="admin"]'))loadAdminClassOptions()});
+document.addEventListener("click",e=>{if(e.target.closest('#memberNav [data-page="admin"]')||e.target.closest('#webmasterNav [data-page="admin"]')){if(adminIsWebmaster())loadAdminSchoolOptions();else loadAdminClassOptions()}});
 </script>
 <style id="webschool-universal-mobile-entry">
 /* Saisie confortable sur téléphone sans modifier la structure commune des rôles */
