@@ -2398,7 +2398,7 @@ async function showWelcome(profile,school){const first=(profile.first_name||((pr
   $("welcomeParent").classList.remove("hidden")
 }const logo=profile.avatar_url||platformOpeningImageUrl||school?.logo_url;$("welcomeLogo").style.borderRadius="50%";$("welcomeLogo").style.objectFit="cover";$("welcomeLogo").alt=profile.avatar_url?"Photo de profil de "+(profile.display_name||"l’utilisateur"):"Logo de "+(school?.name||"Web School 241");if(logo){$("welcomeLogo").src=logo;$("welcomeLogo").classList.remove("hidden");$("welcomeLogoFallback").classList.add("hidden")}else{$("welcomeLogo").removeAttribute("src");$("welcomeLogo").classList.add("hidden");$("welcomeLogoFallback").classList.remove("hidden")}const root=$("welcomeScreen");root.classList.remove("hidden","leaving");await new Promise(resolve=>setTimeout(resolve,5000));root.classList.add("leaving");await new Promise(resolve=>setTimeout(resolve,750));root.classList.add("hidden");}
 async function removeWhiteBackground(file){const decoded=await decodeImageForCompression(file);try{const scale=Math.min(1,1200/Math.max(decoded.width,decoded.height));const w=Math.max(1,Math.round(decoded.width*scale)),h=Math.max(1,Math.round(decoded.height*scale));const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)throw new Error("Préparation du logo impossible.");ctx.drawImage(decoded.image,0,0,w,h);const image=ctx.getImageData(0,0,w,h),d=image.data,total=w*h,seen=new Uint8Array(total),queue=new Int32Array(total);let head=0,tail=0;const add=(i)=>{if(i>=0&&i<total&&!seen[i]){const p=i*4;if(d[p]>218&&d[p+1]>218&&d[p+2]>218){seen[i]=1;queue[tail++]=i}}};for(let x=0;x<w;x++){add(x);add((h-1)*w+x)}for(let y=0;y<h;y++){add(y*w);add(y*w+w-1)}while(head<tail){const i=queue[head++],x=i%w,y=(i/w)|0;d[i*4+3]=0;if(x>0)add(i-1);if(x<w-1)add(i+1);if(y>0)add(i-w);if(y<h-1)add(i+w)}ctx.putImageData(image,0,0);for(const quality of [.84,.74,.64,.54]){const blob=await canvasToWebP(canvas,quality);if(blob.size<=850000)return blob}throw new Error("Logo trop lourd après compression. Choisis une autre image.")}finally{decoded.close()}}
-let globalPresenceChannel=null,webmasterPresenceTotalProfiles=null;
+let globalPresenceChannel=null,schoolPresenceChannel=null,webmasterPresenceTotalProfiles=null;
 function updateWebmasterPresenceCounts(){
  if(currentProfile?.role!=="webmaster_admin")return;
  const state=globalPresenceChannel?.presenceState?.()||{};
@@ -2409,21 +2409,60 @@ function updateWebmasterPresenceCounts(){
  if(offlineNode)offlineNode.textContent=webmasterPresenceTotalProfiles===null?"—":Math.max(0,webmasterPresenceTotalProfiles-online).toLocaleString("fr-FR");
  if(status)status.textContent=webmasterPresenceTotalProfiles===null?"Présence en direct. Total des comptes en attente de chargement.":"Mise à jour automatique · "+webmasterPresenceTotalProfiles.toLocaleString("fr-FR")+" compte(s) enregistré(s).";
 }
+function updateSchoolPresence(){
+ const node=$("wsSchoolPresence");if(!node||!schoolPresenceChannel)return;
+ const state=schoolPresenceChannel.presenceState?.()||{};
+ const people=Object.values(state).flat().filter(p=>p?.userId);
+ const unique=[...new Map(people.map(p=>[p.userId,p])).values()];
+ const count=$("wsSchoolPresenceCount"),list=$("wsSchoolPresenceList"),status=$("wsSchoolPresenceStatus");
+ if(count)count.textContent=String(unique.length);
+ if(list)list.innerHTML=unique.map(p=>'<span class="ws-presence-person"><i class="ws-presence-dot"></i>'+escapeHtml(p.displayName||"Membre de l’établissement")+' · '+escapeHtml(roleLabel(p.role||"school_staff"))+'</span>').join("")||'<span class="sub">Aucun autre membre connecté pour le moment.</span>';
+ if(status)status.textContent="Présence en direct · "+unique.length+" compte(s) connecté(s) dans cet établissement.";
+}
+function ensureSchoolPresencePanel(){
+ const roles=["school_founder","school_director","school_auditor","auditor","auditeur","auditrice"];
+ if(!roles.includes(currentProfile?.role))return;
+ const section=$("memberView");if(!section||$("wsSchoolPresence"))return;
+ const head=section.querySelector(":scope > .dashhead");
+ if(!head)return;
+ const panel=document.createElement("div");panel.id="wsSchoolPresence";
+ panel.innerHTML='<strong>Présence de l’établissement</strong><div><span class="ws-presence-dot"></span><b id="wsSchoolPresenceCount">—</b> personne(s) en ligne</div><div id="wsSchoolPresenceList" class="ws-presence-list"></div><small id="wsSchoolPresenceStatus" class="sub">Connexion au suivi en direct…</small>';
+ head.insertAdjacentElement("afterend",panel);
+}
 function startWebSchoolGlobalPresence(user){
  if(globalPresenceChannel){client.removeChannel(globalPresenceChannel);globalPresenceChannel=null}
+ if(schoolPresenceChannel){client.removeChannel(schoolPresenceChannel);schoolPresenceChannel=null}
  const isWebmaster=currentProfile?.role==="webmaster_admin";
+ const schoolId=currentProfile?.school_id||null;
  const channel=client.channel("webschool241-global-presence",{config:{private:true}});
  if(isWebmaster)channel.on("presence",{event:"sync"},updateWebmasterPresenceCounts);
  globalPresenceChannel=channel;
  channel.subscribe(async status=>{
   if(status==="SUBSCRIBED"){
-   try{await channel.track({userId:user.id,onlineAt:new Date().toISOString()});if(isWebmaster)updateWebmasterPresenceCounts()}
-   catch(err){console.warn("Suivi de présence indisponible:",err?.message||err);const node=$("webmasterPresenceStatus");if(isWebmaster&&node)node.textContent="Suivi de présence indisponible pour le moment."}
+   try{
+    await channel.track({userId:user.id,schoolId,role:currentProfile?.role||"",displayName:currentProfile?.display_name||"",onlineAt:new Date().toISOString()});
+    if(isWebmaster)updateWebmasterPresenceCounts();
+   }catch(err){console.warn("Suivi de présence globale indisponible:",err?.message||err);const node=$("webmasterPresenceStatus");if(isWebmaster&&node)node.textContent="Suivi de présence indisponible pour le moment."}
   }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
    const node=$("webmasterPresenceStatus");if(isWebmaster&&node)node.textContent="Connexion au suivi de présence interrompue.";
   }
  });
+ if(!schoolId||isWebmaster)return;
+ ensureSchoolPresencePanel();
+ const schoolChannel=client.channel("webschool241-school-presence:"+schoolId,{config:{private:true}});
+ schoolChannel.on("presence",{event:"sync"},updateSchoolPresence);
+ schoolPresenceChannel=schoolChannel;
+ schoolChannel.subscribe(async status=>{
+  const statusNode=$("wsSchoolPresenceStatus");
+  if(status==="SUBSCRIBED"){
+   try{await schoolChannel.track({userId:user.id,schoolId,role:currentProfile?.role||"",displayName:currentProfile?.display_name||"",onlineAt:new Date().toISOString()});updateSchoolPresence()}
+   catch(err){console.warn("Présence de l’établissement indisponible:",err?.message||err);if(statusNode)statusNode.textContent="Suivi en direct indisponible pour le moment."}
+  }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
+   if(statusNode)statusNode.textContent="Connexion au suivi en direct interrompue.";
+  }
+ });
 }
+
 async function syncAssistantAvailability(){
  const bubble=document.getElementById("wsAssistantBubble"),panel=document.getElementById("wsAssistantPanel");
  if(!bubble||!panel)return;
