@@ -3162,21 +3162,32 @@ async function logout(){
  $("goodbyeName").textContent=profile.display_name||"";
  $("goodbyeSchoolName").textContent=school.name||"Web School 241";
  $("goodbyeScreen")?.classList.remove("hidden");
+
+ // Fermer la session immédiatement : aucun délai d’animation ni canal temps réel
+ // ne doit pouvoir empêcher la déconnexion.
+ let signOutError=null;
  try{
-  await new Promise(resolve=>setTimeout(resolve,2700));
-  if(globalPresenceChannel){await client.removeChannel(globalPresenceChannel);globalPresenceChannel=null}
-  document.documentElement.style.setProperty("--g","#14764b");document.documentElement.style.setProperty("--gd","#0d5637");document.documentElement.style.setProperty("--y","#f3c623");document.documentElement.style.setProperty("--b","#1769a6");document.documentElement.style.setProperty("--ws-accent","#f3c623");
-  if(schoolBrandingChannel){client.removeChannel(schoolBrandingChannel);schoolBrandingChannel=null}
-  if(webmasterSupportChannel){client.removeChannel(webmasterSupportChannel);webmasterSupportChannel=null}
-  if(webmasterNotificationChannel){client.removeChannel(webmasterNotificationChannel);webmasterNotificationChannel=null}
-  if(memberNotificationChannel){client.removeChannel(memberNotificationChannel);memberNotificationChannel=null}
-  await client.auth.signOut();currentUser=null;currentProfile=null;currentSchoolData=null;
-  $("password").value="";$("goodbyeScreen")?.classList.add("hidden");show("loginView");
- }catch(err){
-  $("goodbyeGreeting").textContent="Déconnexion impossible";
-  $("goodbyeSchoolName").textContent=err?.message||"Réessaie dans un instant.";
-  await new Promise(resolve=>setTimeout(resolve,1800));$("goodbyeScreen")?.classList.add("hidden");
- }finally{logoutInProgress=false}
+  const result=await client.auth.signOut({scope:"local"});
+  signOutError=result?.error||null;
+ }catch(err){signOutError=err}
+ currentUser=null;currentProfile=null;currentSchoolData=null;
+ if($("password"))$("password").value="";
+ document.documentElement.style.setProperty("--g","#14764b");
+ document.documentElement.style.setProperty("--gd","#0d5637");
+ document.documentElement.style.setProperty("--y","#f3c623");
+ document.documentElement.style.setProperty("--b","#1769a6");
+ document.documentElement.style.setProperty("--ws-accent","#f3c623");
+
+ // Le nettoyage des canaux est secondaire et ne bloque jamais le retour à l’écran de connexion.
+ const channels=[globalPresenceChannel,schoolBrandingChannel,webmasterSupportChannel,webmasterNotificationChannel,memberNotificationChannel].filter(Boolean);
+ globalPresenceChannel=null;schoolBrandingChannel=null;webmasterSupportChannel=null;webmasterNotificationChannel=null;memberNotificationChannel=null;
+ await Promise.allSettled(channels.map(channel=>client.removeChannel(channel)));
+ $("goodbyeGreeting").textContent=signOutError?"Session fermée sur cet appareil":"Au revoir"+(profile.first_name?" "+profile.first_name:"")+" !";
+ if(signOutError)console.warn("Déconnexion locale effectuée ; réponse du serveur :",signOutError);
+ await new Promise(resolve=>setTimeout(resolve,700));
+ $("goodbyeScreen")?.classList.add("hidden");
+ show("loginView");
+ logoutInProgress=false;
 }
 $("logoutButton").addEventListener("click",logout);$("memberLogout").addEventListener("click",logout);
 (async()=>{const {data}=await client.auth.getSession();await loadPlatformOpeningImage();await loadSchools();if(data.session)await renderSession(data.session.user)})().catch(err=>{console.error("Initialisation Web School 241 :",err);show("loginView");error("loginError","Le chargement a rencontré un problème. Actualise la page et réessaie.")});
