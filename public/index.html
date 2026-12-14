@@ -1038,7 +1038,20 @@ body.dashboard-fixed main>section>.panel[data-nav-page],body.dashboard-fixed mai
 body.dashboard-fixed main .panel,body.dashboard-fixed main .rolebox{overscroll-behavior: auto}
 body.dashboard-fixed main [data-nav-page].hidden{display:none!important}
 body.dashboard-fixed main{scrollbar-gutter:stable}
-</style></head>
+</style><style id="ws-universal-scroll-and-presence">
+html,body{overscroll-behavior-y:auto!important}
+body.dashboard-fixed{height:100dvh!important;min-height:100dvh!important;overflow:hidden!important}
+body.dashboard-fixed .shell{height:100dvh!important;min-height:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+body.dashboard-fixed main{flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important}
+body.dashboard-fixed main>section:not(.hidden){height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;display:block!important}
+body.dashboard-fixed main>section>.panel[data-nav-page],body.dashboard-fixed main>section>#studentWorkspace{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;touch-action:pan-y!important}
+body.dashboard-fixed #notificationPage,body.dashboard-fixed #schoolBlogPanel,body.dashboard-fixed #appDrawer #drawerMenu{overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:auto!important}
+#wsSchoolPresence{margin:0 0 14px;padding:12px;border:1px solid var(--line,#dfe8e2);border-radius:14px;background:var(--panel,#fff)}
+#wsSchoolPresence .ws-presence-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+#wsSchoolPresence .ws-presence-person{font-size:12px;padding:6px 9px;border-radius:20px;background:rgba(20,118,75,.09);overflow-wrap:anywhere}
+#wsSchoolPresence .ws-presence-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#1ca765;margin-right:6px}
+</style>
+</head>
 <body>
 <div class="shell">
 <header class="top"><div class="brand"><img id="brandLogo" class="mark" src="./app-icon.svg" alt="Logo Web School 241"><div class="mark" id="brandLogoFallback" aria-hidden="true">241</div><div class="brand-copy"><span id="brandName">WEB SCHOOL 241</span><small id="topAccountLabel">PLATEFORME ÉDUCATIVE</small></div></div><button id="installAppBtn" class="btn secondary" type="button" aria-label="Installer Web School 241" title="Installer Web School 241">＋ Installer</button><button id="menuToggle" class="btn secondary hidden" type="button" aria-label="Ouvrir le menu">☰</button><button id="globalSearchToggle" class="btn secondary hidden" type="button" aria-label="Rechercher dans l’établissement" title="Recherche">🔍</button><button id="globalMessagingShortcut" class="btn secondary hidden" type="button" aria-label="Ouvrir la messagerie" title="Messagerie">✉️</button><div id="globalSearchPanel" class="hidden" role="search"><input id="globalSearchInput" type="search" placeholder="Rechercher une rubrique ou un élève…" autocomplete="off"><div id="globalSearchResults" role="listbox" aria-label="Résultats de recherche"></div></div><button id="notificationBell" class="btn secondary hidden" type="button" aria-label="Notifications" title="Notifications">🔔 <span id="notificationCount">0</span></button><button id="nativeAppRefresh" class="btn secondary hidden" type="button" aria-label="Actualiser l’application" title="Actualiser l’application" style="width:34px;height:34px;min-width:34px;padding:0;margin:0 2px;font-size:15px;line-height:1">↻</button><div id="notificationPanel" class="hidden"></div></header><div id="drawerBackdrop" class="drawer-backdrop hidden"></div><aside id="appDrawer" class="app-drawer" aria-label="Menu principal"><div class="drawer-profile" id="drawerProfile"><div class="drawer-cover" id="drawerCover"><button id="drawerCoverEdit" class="drawer-media-edit drawer-cover-edit" type="button" aria-label="Modifier la photo de couverture" title="Modifier la couverture">✎</button></div><div class="drawer-profile-main"><div class="drawer-avatar-wrap"><img id="drawerAvatar" alt="Photo de profil" class="drawer-avatar hidden"><div id="drawerAvatarFallback" class="drawer-avatar-fallback">241</div><button id="drawerAvatarEdit" class="drawer-media-edit drawer-avatar-edit" type="button" aria-label="Modifier la photo de profil" title="Modifier la photo de profil">✎</button></div><div class="drawer-identity"><b id="drawerName">Mon espace</b><small id="drawerRole">Utilisateur</small><small id="drawerSchool"></small></div></div></div><input id="profileAvatarInput" type="file" accept="image/*,.heic,.heif" hidden><div id="profilePhotoProgress" class="hidden" style="padding:0 4px"><div style="height:8px;background:#e8eee9;border-radius:20px;overflow:hidden"><div id="profilePhotoProgressBar" style="height:100%;width:0;background:#14764b;transition:width .15s"></div></div><small id="profilePhotoProgressText" class="sub">Conversion WebP : 0 %</small><button id="saveProfilePhoto" class="btn primary hidden" type="button">Enregistrer la photo</button></div><div id="drawerMenu"></div><button id="drawerLogout" class="btn logout" type="button">Se déconnecter</button></aside>
@@ -3246,54 +3259,59 @@ $("accountingPaymentDate").value=new Date().toISOString().slice(0,10);
 
 let logoutInProgress=false;
 async function logout(){
- if(logoutInProgress)return;logoutInProgress=true;
+ if(logoutInProgress)return;
+ logoutInProgress=true;
  const profile=currentProfile||{},school=currentSchoolData||{};
- const avatar=$("goodbyeAvatar"),schoolLogo=$("goodbyeSchoolLogo");
- const avatarUrl=profile.avatar_url||$("drawerAvatar")?.src||"";
- const logoUrl=school.logo_url||$("brandLogo")?.src||"./app-icon.svg";
- if(avatar){avatar.src=avatarUrl||"./app-icon.svg";avatar.alt=avatarUrl?"Photo de profil de "+(profile.display_name||"l’utilisateur"):"Identité Web School 241"}
- if(schoolLogo){schoolLogo.src=logoUrl;schoolLogo.alt="Logo de "+(school.name||"Web School 241")}
- $("goodbyeGreeting").textContent="Au revoir"+(profile.first_name?" "+profile.first_name:"")+" !";
- $("goodbyeName").textContent=profile.display_name||"";
- $("goodbyeSchoolName").textContent=school.name||"Web School 241";
- $("goodbyeScreen")?.classList.remove("hidden","leaving");
-
- // La session locale est fermée avant les animations : elles ne peuvent jamais
- // retarder ni annuler le retour à la connexion.
- let signOutError=null;
- try{const result=await client.auth.signOut({scope:"local"});signOutError=result?.error||null}
- catch(err){signOutError=err}
- currentUser=null;currentProfile=null;currentSchoolData=null;parentViewMode=false;
- if($("password"))$("password").value="";
- document.documentElement.style.setProperty("--g","#14764b");
- document.documentElement.style.setProperty("--gd","#0d5637");
- document.documentElement.style.setProperty("--y","#f3c623");
- document.documentElement.style.setProperty("--b","#1769a6");
- document.documentElement.style.setProperty("--ws-accent","#f3c623");
- const channels=[globalPresenceChannel,schoolBrandingChannel,webmasterSupportChannel,webmasterNotificationChannel,memberNotificationChannel].filter(Boolean);
- globalPresenceChannel=null;schoolBrandingChannel=null;webmasterSupportChannel=null;webmasterNotificationChannel=null;memberNotificationChannel=null;
- channels.forEach(channel=>{try{const cleanup=client.removeChannel(channel);cleanup?.catch?.(err=>console.warn("Nettoyage du canal temps réel :",err))}catch(err){console.warn("Nettoyage du canal temps réel :",err)}});
- if(signOutError)console.warn("Déconnexion locale effectuée ; réponse du serveur :",signOutError);
-
- // Séquence demandée : fermeture de l’espace, animation d’ouverture Web School,
- // puis affichage direct du formulaire de connexion.
- await new Promise(resolve=>setTimeout(resolve,1000));
- $("goodbyeScreen")?.classList.add("leaving");
- await new Promise(resolve=>setTimeout(resolve,450));
- $("goodbyeScreen")?.classList.add("hidden");
- const splash=$("platformOpeningSplash");
- if(splash){
-  splash.classList.remove("hidden","leaving");
-  void splash.offsetWidth;
-  await new Promise(resolve=>setTimeout(resolve,1900));
-  splash.classList.add("leaving");
-  await new Promise(resolve=>setTimeout(resolve,700));
-  splash.classList.add("hidden");
+ const safeText=(id,value)=>{const node=$(id);if(node)node.textContent=value};
+ try{
+  // Fermer immédiatement les interactions et demander la fermeture locale de session.
+  closeDrawer?.();
+  const signOutPromise=Promise.resolve().then(()=>client.auth.signOut({scope:"local"}));
+  let signOutError=null;
+  try{
+   const result=await Promise.race([signOutPromise,new Promise(resolve=>setTimeout(()=>resolve({error:new Error("Délai de déconnexion dépassé")}),1200))]);
+   signOutError=result?.error||null;
+  }catch(err){signOutError=err}
+  currentUser=null;currentProfile=null;currentSchoolData=null;parentViewMode=false;
+  if($("password"))$("password").value="";
+  document.documentElement.style.setProperty("--g","#14764b");
+  document.documentElement.style.setProperty("--gd","#0d5637");
+  document.documentElement.style.setProperty("--y","#f3c623");
+  document.documentElement.style.setProperty("--b","#1769a6");
+  document.documentElement.style.setProperty("--ws-accent","#f3c623");
+  const channels=[globalPresenceChannel,schoolPresenceChannel,schoolBrandingChannel,webmasterSupportChannel,webmasterNotificationChannel,memberNotificationChannel].filter(Boolean);
+  globalPresenceChannel=null;schoolPresenceChannel=null;schoolBrandingChannel=null;webmasterSupportChannel=null;webmasterNotificationChannel=null;memberNotificationChannel=null;
+  channels.forEach(channel=>{try{const cleanup=client.removeChannel(channel);cleanup?.catch?.(err=>console.warn("Nettoyage du canal temps réel :",err))}catch(err){console.warn("Nettoyage du canal temps réel :",err)}});
+  if(signOutError)console.warn("Déconnexion locale demandée ; réponse :",signOutError);
+  const avatar=$("goodbyeAvatar"),schoolLogo=$("goodbyeSchoolLogo");
+  const avatarUrl=profile.avatar_url||$("drawerAvatar")?.src||"";
+  const logoUrl=school.logo_url||$("brandLogo")?.src||"./app-icon.svg";
+  if(avatar){avatar.src=avatarUrl||"./app-icon.svg";avatar.alt=avatarUrl?"Photo de profil de "+(profile.display_name||"l’utilisateur"):"Identité Web School 241"}
+  if(schoolLogo){schoolLogo.src=logoUrl;schoolLogo.alt="Logo de "+(school.name||"Web School 241")}
+  safeText("goodbyeGreeting","Au revoir"+(profile.first_name?" "+profile.first_name:"")+" !");
+  safeText("goodbyeName",profile.display_name||"");
+  safeText("goodbyeSchoolName",school.name||"Web School 241");
+  $("goodbyeScreen")?.classList.remove("hidden","leaving");
+  await new Promise(resolve=>setTimeout(resolve,650));
+  $("goodbyeScreen")?.classList.add("leaving");
+  await new Promise(resolve=>setTimeout(resolve,350));
+  $("goodbyeScreen")?.classList.add("hidden");
+  const splash=$("platformOpeningSplash");
+  if(splash){
+   splash.classList.remove("hidden","leaving");void splash.offsetWidth;
+   await new Promise(resolve=>setTimeout(resolve,1400));
+   splash.classList.add("leaving");
+   await new Promise(resolve=>setTimeout(resolve,350));
+   splash.classList.add("hidden");
+  }
+ }catch(err){console.error("Erreur pendant l’animation de déconnexion :",err)}
+ finally{
+  try{ $("goodbyeScreen")?.classList.add("hidden");$("platformOpeningSplash")?.classList.add("hidden");show("loginView"); }
+  catch(err){console.error("Retour à la connexion :",err);document.querySelectorAll(".shell main>section").forEach(section=>section.classList.toggle("hidden",section.id!=="loginView"));$("loginView")?.classList.remove("hidden")}
+  logoutInProgress=false;
  }
- show("loginView");
- logoutInProgress=false;
 }
-$("logoutButton").addEventListener("click",logout);$("memberLogout").addEventListener("click",logout);
+for(const id of ["logoutButton","memberLogout","drawerLogout"]){const button=$(id);if(button){button.type="button";button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();logout()})}}
 (async()=>{const {data}=await client.auth.getSession();await loadPlatformOpeningImage();await loadSchools();if(data.session)await renderSession(data.session.user)})().catch(err=>{console.error("Initialisation Web School 241 :",err);show("loginView");error("loginError","Le chargement a rencontré un problème. Actualise la page et réessaie.")});
 </script>
 
@@ -3332,14 +3350,8 @@ $("logoutButton").addEventListener("click",logout);$("memberLogout").addEventLis
 (function(){
   const $ = id => document.getElementById(id);
   const editable = el => !!(el && el.closest && el.closest('input,textarea,select,[contenteditable="true"],[contenteditable=""],[role="textbox"]'));
-  // Bloquer les gestes de défilement de la page, sans gêner les champs de saisie.
-  const allowedScroll = target => !!(target && target.closest && target.closest("main, #notificationPage, #schoolBlogPanel, #schoolProfilePanel.is-open, #appDrawer #drawerMenu"));
-  document.addEventListener('wheel', e => {
-    if (document.body.classList.contains('dashboard-fixed') && !editable(e.target) && !allowedScroll(e.target)) e.preventDefault();
-  }, {capture:true, passive:false});
-  document.addEventListener('touchmove', e => {
-    if (document.body.classList.contains('dashboard-fixed') && !editable(e.target) && !allowedScroll(e.target)) e.preventDefault();
-  }, {capture:true, passive:false});
+  // Ne jamais intercepter wheel/touchmove : le navigateur garde le défilement natif
+  // vertical sur toutes les pages, y compris les panneaux et les appareils tactiles.
   // Tout clic dans la zone principale referme le tiroir latéral.
   document.addEventListener('click', e => {
     const drawer = $('appDrawer');
