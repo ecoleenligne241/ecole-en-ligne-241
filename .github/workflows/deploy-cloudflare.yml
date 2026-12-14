@@ -59,9 +59,18 @@ jobs:
           echo "Fetching $SOURCE_REF"
 
           git -c credential.helper="store --file=$RUNNER_TEMP/git-credentials" \
-            fetch --no-tags --depth=1 origin "$SOURCE_REF"
+            fetch --no-tags origin "$SOURCE_REF"
 
-          git checkout --detach FETCH_HEAD
+          # Pin this run to its event commit even if main advances meanwhile.
+          if ! git cat-file -e "${EXPECTED_SHA}^{commit}" 2>/dev/null; then
+            echo "::error::The event commit is no longer reachable from the fetched source ref."
+            echo "Expected event commit: $EXPECTED_SHA"
+            exit 1
+          fi
+
+          git checkout --detach "$EXPECTED_SHA"
+
+          ACTUAL_SHA="$(git rev-parse HEAD)"
 
           ACTUAL_SHA="$(git rev-parse HEAD)"
 
