@@ -145,19 +145,27 @@ Deno.serve(async (req: Request) => {
       return reply({ success: true, message: "Compte créé : " + first + " " + last + " — " + positionTitle + ".", email });
     }
 
-    if (action === "update-staff" || action === "remove-staff") {
+    if (action === "update-staff" || action === "remove-staff" || action === "delete-staff") {
       const uid = String(body.user_id || "");
       if (!uid) return reply({ error: "Membre non précisé." }, 400);
       const { data: target, error: targetError } = await getTarget(uid);
       if (targetError || !target) return reply({ error: targetError }, 403);
-      if (action === "remove-staff") {
-        const { error } = await admin.from("profiles").update({ school_id: null, updated_at: new Date().toISOString() }).eq("user_id", uid);
+      if (action === "remove-staff" || action === "delete-staff") {
+        // Revoke all access to this school while preserving audit/history rows.
+        const { error } = await admin.from("profiles").update({
+          role: "former_staff", school_id: null, updated_at: new Date().toISOString()
+        }).eq("user_id", uid).eq("school_id", actor.school_id);
         if (error) return reply({ error: "Retrait du poste impossible : " + error.message }, 500);
         await syncClass(uid, "former_staff", null);
         await admin.from("staff_assignments").update({ is_active: false, ended_at: new Date().toISOString() })
           .eq("school_id", actor.school_id).eq("user_id", uid).is("service_schedule_id", null).in("position_code", managedRoles).eq("is_active", true);
-        await notify(uid, "Fin de votre fonction", "Votre fonction dans l’établissement a pris fin. Contactez la direction si vous pensez qu’il s’agit d’une erreur.");
-        return reply({ success: true, message: "Personne retirée de ses fonctions. Son compte de connexion n’a pas été supprimé." });
+        await notify(uid, "Fin de votre fonction", "Vos droits d’accès à cet établissement ont été retirés. Contactez la direction si vous pensez qu’il s’agit d’une erreur.");
+        return reply({
+          success: true,
+          message: action === "delete-staff"
+            ? "Fiche retirée du répertoire. L’identité de connexion et les historiques scolaires sont conservés."
+            : "Tous les droits dans cet établissement ont été retirés. Le compte et les historiques sont conservés."
+        });
       }
       const role = String(body.role || target.role);
       const first = String(body.first_name || target.first_name || "").trim();
