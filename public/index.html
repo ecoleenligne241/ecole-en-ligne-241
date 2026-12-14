@@ -2691,6 +2691,7 @@ function populateMessageRecipients(kind){
  $("selectAllRecipients").disabled=!candidates.length;$("clearAllRecipients").disabled=!candidates.length;
 }
 async function loadSchoolMessaging(){
+ ensureMessageInboxControls("schoolMessagingPanel","messageNewForm","schoolMessagingPanel","schoolMessageThread");
  const schoolId=messagingSchoolId();if(!schoolId){$("schoolConversationList").innerHTML='<div class="empty">Ouvrez d’abord l’espace d’un établissement pour accéder à sa messagerie.</div>';return}
  $("schoolConversationList").innerHTML='<div class="empty">Chargement…</div>';
  const {data:people,error:peopleError}=await client.rpc("school_message_identity_directory",{p_school_id:schoolId});
@@ -2820,6 +2821,7 @@ $("platformSelectAllCheckbox")?.addEventListener("change",e=>{const visible=plat
 
 function platformContactLabel(p){return [p.recipient_group||p.role||"Contact",p.display_name||"Membre",p.school_name,p.service_title].filter(Boolean).join(" — ")}
 async function loadPlatformMessaging(){
+ ensureMessageInboxControls("platformMessagingPanel","platformMessageNewForm","platformMessagingPanel","platformMessageThread");
  const list=$("platformConversationList"),hint=$("platformMessageDirectoryHint"),status=$("platformMessageStatus");if(!list)return;list.innerHTML='<div class="empty">Chargement…</div>';
  const {data:people,error:de}=await client.rpc("platform_message_identity_directory");if(de){list.textContent="Accès indisponible : "+de.message;if(hint)hint.textContent="Vérifiez les droits du compte.";return}
  platformMessageContacts=people||[];platformSelectedRecipientIds.clear();platformRecipientSelectionMode=false;populatePlatformSchoolFilter();renderPlatformRecipientList();
