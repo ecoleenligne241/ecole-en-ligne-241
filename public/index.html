@@ -2659,6 +2659,14 @@ function startSchoolBlog(){
  blogLiveChannel=client.channel("school-blog-"+schoolId).on("postgres_changes",{event:"*",schema:"public",table:"blog_posts",filter:"school_id=eq."+schoolId},()=>loadSchoolBlog(schoolId)).on("postgres_changes",{event:"*",schema:"public",table:"blog_comments"},()=>loadSchoolBlog(schoolId)).on("postgres_changes",{event:"*",schema:"public",table:"blog_likes"},()=>loadSchoolBlog(schoolId)).subscribe();
 }
 function messagingSchoolId(){return currentProfile?.school_id||currentSchoolData?.id||null}
+function ensureMessageInboxControls(panelId,formId,layoutId,threadId){
+ const panel=$(panelId),form=$(formId),layout=$(layoutId);if(!panel||!form||!layout)return;
+ let toggle=panel.querySelector("[data-message-new-toggle]");
+ if(!toggle){toggle=document.createElement("button");toggle.type="button";toggle.className="btn secondary message-new-toggle";toggle.dataset.messageNewToggle="1";toggle.textContent="＋ Nouveau message";form.parentElement.insertBefore(toggle,form);toggle.addEventListener("click",()=>{form.classList.toggle("message-form-open");toggle.textContent=form.classList.contains("message-form-open")?"Fermer le nouveau message":"＋ Nouveau message";if(form.classList.contains("message-form-open"))form.scrollIntoView({block:"nearest",behavior:"smooth"})})}
+ const thread=$(threadId);if(thread&&!thread.dataset.backControl){thread.dataset.backControl="1";thread.addEventListener("click",e=>{if(e.target.closest("[data-message-back]")){layout.classList.remove("message-thread-open");layout.classList.add("message-inbox-open");}})}
+ layout.classList.add("message-inbox-open");
+}
+
 let schoolMessageContacts=[];
 function messageContactLabel(p){
  const name=p.display_name||"Membre";
@@ -2715,7 +2723,7 @@ async function openSchoolConversation(conversationId,subject){
  const people=(profiles||[]).filter(p=>ids.includes(p.user_id));
  const {data:messages,error}=await client.from("school_messages").select("id,sender_id,body,created_at,shared_post_id").eq("conversation_id",conversationId).order("created_at",{ascending:true}).limit(100);
  if(error){$("schoolMessageThread").textContent="Messages indisponibles : "+error.message;return}
- let html='<div class="message-thread-head">'+escapeHtml(subject||"Conversation")+'</div><div class="message-thread-body" id="schoolMessageThreadBody">';
+ let html='<div class="message-thread-head"><button type="button" class="message-back-button" data-message-back aria-label="Retour aux conversations">‹</button><div><b>'+escapeHtml(subject||"Conversation")+'</b><small>Conversation privée</small></div><span class="message-online-dot" aria-label="Messagerie active"></span></div><div class="message-thread-body" id="schoolMessageThreadBody">';
  for(const m of messages||[]){
   const mine=m.sender_id===currentUser.id,author=people.find(p=>p.user_id===m.sender_id)||(mine?currentProfile:null);
   html+='<div class="message-bubble'+(mine?" mine":"")+'">'+messageAuthorMarkup(author,mine)+'<div class="message-bubble-text">'+escapeHtml(m.body)+'</div>';
@@ -2827,10 +2835,10 @@ async function openPlatformConversation(id,subject){
  const {data:members,error:me}=await client.from("platform_conversation_members").select("user_id").eq("conversation_id",id);if(me){$("platformMessageThread").textContent=me.message;return}
  const ids=(members||[]).map(x=>x.user_id),self={...currentProfile,user_id:currentUser.id,display_name:currentProfile?.display_name||currentUser?.email||"Mon compte"},people=[self,...platformMessageContacts].filter((p,i,a)=>ids.includes(p.user_id)&&a.findIndex(x=>x.user_id===p.user_id)===i);
  const {data:msgs,error}=await client.from("platform_messages").select("id,sender_id,body,created_at").eq("conversation_id",id).order("created_at",{ascending:true}).limit(150);if(error){$("platformMessageThread").textContent=error.message;return}
- let html='<div class="message-thread-head">'+escapeHtml(subject||"Échange officiel")+'</div><div class="message-thread-body" id="platformMessageThreadBody">';
+ let html='<div class="message-thread-head"><button type="button" class="message-back-button" data-message-back aria-label="Retour aux conversations">‹</button><div><b>'+escapeHtml(subject||"Échange officiel")+'</b><small>Correspondance officielle</small></div><span class="message-online-dot" aria-label="Messagerie active"></span></div><div class="message-thread-body" id="platformMessageThreadBody">';
  for(const m of msgs||[]){const mine=m.sender_id===currentUser.id,a=people.find(p=>p.user_id===m.sender_id)||(mine?self:null);html+='<div class="message-bubble'+(mine?" mine":"")+'">'+messageAuthorMarkup(a,mine)+'<div class="message-bubble-text">'+escapeHtml(m.body)+'</div><small>'+new Date(m.created_at).toLocaleString("fr-FR")+'</small></div>'}
  html+='</div><div class="message-emoji-tools">'+["😀","😊","🙏","👏","👍","❤️","📚","📄"].map(e=>'<button type="button" data-platform-emoji="'+e+'">'+e+'</button>').join("")+'</div><form id="platformMessageForm" class="message-compose"><input name="message" maxlength="5000" placeholder="Écrire un message officiel…" required><button class="btn primary" type="submit">Envoyer</button></form>';
- $("platformMessageThread").innerHTML=html;const body=$("platformMessageThreadBody");body.scrollTop=body.scrollHeight;
+ $("platformMessageThread").innerHTML=html;$("platformMessagingPanel")?.classList.remove("message-inbox-open");$("platformMessagingPanel")?.classList.add("message-thread-open");const body=$("platformMessageThreadBody");body.scrollTop=body.scrollHeight;
  $("platformMessageThread").querySelectorAll("[data-platform-emoji]").forEach(b=>b.onclick=()=>{const i=$("platformMessageForm")?.elements.message;if(!i)return;const a=i.selectionStart??i.value.length,z=i.selectionEnd??i.value.length,e=b.dataset.platformEmoji;i.value=i.value.slice(0,a)+e+i.value.slice(z);i.focus();i.setSelectionRange(a+e.length,a+e.length)});
  $("platformMessageForm").onsubmit=async e=>{e.preventDefault();const input=e.currentTarget.elements.message,bodyText=input.value.trim();if(!bodyText)return;const b=e.currentTarget.querySelector("button");b.disabled=true;const {error:se}=await client.from("platform_messages").insert({conversation_id:id,sender_id:currentUser.id,body:bodyText});b.disabled=false;if(se){alert("Message non envoyé : "+se.message);return}await openPlatformConversation(id,subject);await loadPlatformMessaging()};
  if(platformMessagingLiveChannel)client.removeChannel(platformMessagingLiveChannel);platformMessagingLiveChannel=client.channel("platform-messages-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"platform_messages",filter:"conversation_id=eq."+id},()=>openPlatformConversation(id,subject)).subscribe();
@@ -5015,6 +5023,36 @@ body.dashboard-fixed main>section>.panel[data-nav-page]:not(.hidden){padding-bot
 </style>
 <style id="webschool-blog-expiry-reminder-style">.blog-expiry-reminder{margin:9px 0 6px!important;padding:7px 10px!important;border-left:3px solid #e2ad36!important;border-radius:6px!important;background:#fff8df!important;color:#765b12!important;font-size:11px!important;font-weight:700!important}</style>
 
+<style id="webschool-chat-inbox-layout">
+/* Messagerie Web School : boîte de réception d'abord, discussion ensuite. */
+.message-new-toggle{width:100%;margin:0 0 10px;text-align:left}
+.message-new-form{display:none}
+.message-new-form.message-form-open{display:block}
+.message-conversation-row{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:5px!important;width:100%!important;padding:13px 12px!important;border:0!important;border-bottom:1px solid #e8efea!important;border-radius:0!important;background:#fff!important;text-align:left!important;color:var(--ink)!important}
+.message-conversation-row b{font-size:14px!important;font-weight:800!important}
+.message-conversation-row small{font-size:11px!important;color:var(--muted)!important}
+.message-thread-head{display:flex!important;align-items:center!important;gap:12px!important;min-height:64px!important;padding:10px 12px!important;border-bottom:1px solid #e5ece7!important;background:#fff!important}
+.message-thread-head>div{display:flex;flex-direction:column;min-width:0;flex:1}
+.message-thread-head b{font-size:15px!important;color:#18332a!important}
+.message-thread-head small{font-size:11px!important;color:#718078!important}
+.message-back-button{display:grid!important;place-items:center!important;width:38px!important;height:38px!important;flex:none!important;border:0!important;border-radius:50%!important;background:#eef5f0!important;color:#176b45!important;font-size:28px!important;line-height:1!important;padding:0!important}
+.message-online-dot{width:9px;height:9px;flex:none;border-radius:50%;background:#20a66a;box-shadow:0 0 0 4px #20a66a18}
+@media(max-width:680px){
+ #schoolMessagingPanel,#platformMessagingPanel{padding:0!important;overflow:hidden!important;border-radius:0!important;box-shadow:none!important;background:#f0f4f8!important}
+ #schoolMessagingPanel>.dashhead,#platformMessagingPanel>.dashhead{padding:12px 14px!important;margin:0!important;background:#12623f!important;color:#fff!important}
+ #schoolMessagingPanel>.dashhead h2,#platformMessagingPanel>.dashhead h2,#schoolMessagingPanel>.dashhead .eyebrow,#platformMessagingPanel>.dashhead .eyebrow,#schoolMessagingPanel>.dashhead .sub,#platformMessagingPanel>.dashhead .sub{color:#fff!important}
+ #schoolMessagingPanel .message-layout,#platformMessagingPanel .message-layout{display:flex!important;flex-direction:column!important;gap:0!important;min-height:calc(100dvh - 125px)!important;height:calc(100dvh - 125px)!important;background:#eef3f7!important}
+ #schoolMessagingPanel .message-sidebar,#platformMessagingPanel .message-sidebar{display:flex!important;flex-direction:column!important;gap:8px!important;max-height:none!important;height:100%!important;overflow:auto!important;padding:12px!important;border:0!important;border-radius:0!important;background:#fff!important}
+ #schoolMessagingPanel .message-thread,#platformMessagingPanel .message-thread{display:none!important;min-height:0!important;height:100%!important;overflow:hidden!important;padding:0!important;border:0!important;border-radius:0!important;background:#eef3f7!important}
+ #schoolMessagingPanel.message-thread-open .message-sidebar,#platformMessagingPanel.message-thread-open .message-sidebar{display:none!important}
+ #schoolMessagingPanel.message-thread-open .message-thread,#platformMessagingPanel.message-thread-open .message-thread{display:flex!important;flex-direction:column!important}
+ #schoolMessagingPanel .message-thread-body,#platformMessagingPanel .message-thread-body{height:auto!important;min-height:0!important;flex:1!important;overflow-y:auto!important;padding:16px 12px!important;background:#eef3f7!important}
+ #schoolMessagingPanel .message-compose,#platformMessagingPanel .message-compose{flex:none!important;padding:10px!important;background:#fff!important;border-top:1px solid #e3ebe6!important}
+ #schoolMessagingPanel .message-emoji-tools,#platformMessagingPanel .message-emoji-tools{flex:none!important;padding:6px 10px!important;background:#fff!important}
+ #schoolMessagingPanel .message-thread-open,#platformMessagingPanel .message-thread-open{min-height:0}
+ #schoolMessagingPanel .message-new-toggle,#platformMessagingPanel .message-new-toggle{min-height:44px!important;border-radius:12px!important}
+}
+</style>
 <style id="webschool-unified-messaging-and-school-cover">.message-channel-switcher{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.messaging-channel-panel{margin-top:10px}.messaging-channel-panel.hidden{display:none!important}#settings-school-cover .profile-media-option{max-width:620px}.drawer-photo-action{display:none!important}</style>
 
 
