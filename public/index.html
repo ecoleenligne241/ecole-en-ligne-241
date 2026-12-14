@@ -1438,6 +1438,7 @@ function setupQuickNav(view){
   if((role==="parent"||wm)&&page==="jsp"){loadParentJSP();requestAnimationFrame(()=>{jspPanel?.scrollIntoView({block:"start",behavior:"smooth"});$("parentChildSearch")?.focus({preventScroll:true})});}
   if(role==="parent"&&page==="establishments")loadParentEstablishments();
  };
+ window.__webschoolNavigate=set;
  nav.querySelectorAll("button[data-page]").forEach(b=>b.onclick=()=>set(b.dataset.page));
  $("globalMessagingShortcut").onclick=()=>set("messaging-hub");
  if(installButton&&installButton.parentElement!==$("drawerMenu"))$("drawerMenu").appendChild(installButton);
@@ -4789,10 +4790,9 @@ body.ws-fx-snowy #notificationBell{border:0!important;border-radius:0!important;
   if(name==="search"){openGlobalSearch();$("globalSearchToggle")?.classList.remove("ws-search-toggle-hidden");}
   if(name==="notifications")openNotifications();
   if(name==="messaging"){
-   const nav=$(currentProfile?.role==="webmaster_admin"?"webmasterNav":"memberNav");
-   const item=nav?.querySelector('[data-page="messaging-hub"]');
-   if(item)item.click();
-   else {show(dashboardView());setupQuickNav(dashboardView());}
+   if(typeof window.__webschoolNavigate==="function"){window.__webschoolNavigate("messaging-hub");return;}
+   const view=dashboardView();show(view);setupQuickNav(view);
+   if(typeof window.__webschoolNavigate==="function")window.__webschoolNavigate("messaging-hub");
   }
  }
  document.addEventListener("click",function(e){
