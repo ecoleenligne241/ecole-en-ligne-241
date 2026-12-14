@@ -1028,10 +1028,20 @@ body.webmaster-dashboard .metric strong,body.member-dashboard .metric strong{ove
 #schoolPeoplePanel .ws-person-row{display:flex;align-items:center;gap:10px;padding:10px;margin:7px 0;border:1px solid var(--line,#e4ebe6);border-radius:12px;min-width:0}
 #schoolPeoplePanel .ws-person-row button{min-width:0;max-width:100%;text-align:left;overflow-wrap:anywhere}
 #schoolPeoplePanel .ws-person-meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+</style><style id="ws-free-dashboard-scroll">
+html,body{scroll-behavior:auto;overscroll-behavior-y:auto}
+body.dashboard-fixed{height:100dvh!important;min-height:100dvh!important;overflow:hidden!important}
+body.dashboard-fixed .shell{height:100dvh!important;min-height:0!important}
+body.dashboard-fixed main{height:auto!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important}
+body.dashboard-fixed main>section:not(.hidden){height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;display:block!important}
+body.dashboard-fixed main>section>.panel[data-nav-page],body.dashboard-fixed main>section>#studentWorkspace,body.dashboard-fixed main>#schoolPeoplePanel{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;overscroll-behavior:auto!important;touch-action:pan-y!important}
+body.dashboard-fixed main .panel,body.dashboard-fixed main .rolebox{overscroll-behavior: auto}
+body.dashboard-fixed main [data-nav-page].hidden{display:none!important}
+body.dashboard-fixed main{scrollbar-gutter:stable}
 </style></head>
 <body>
 <div class="shell">
-<header class="top"><div class="brand"><img id="brandLogo" class="mark" src="./app-icon.svg" alt="Logo Web School 241"><div class="mark" id="brandLogoFallback" aria-hidden="true">241</div><div class="brand-copy"><span id="brandName">WEB SCHOOL 241</span><small id="topAccountLabel">PLATEFORME ÉDUCATIVE</small></div></div><button id="installAppBtn" class="btn secondary" type="button" aria-label="Installer Web School 241" title="Installer Web School 241">＋ Installer</button><button id="menuToggle" class="btn secondary hidden" type="button" aria-label="Ouvrir le menu">☰</button><button id="globalSearchToggle" class="btn secondary hidden" type="button" aria-label="Rechercher dans l’établissement" title="Recherche">🔍</button><button id="globalMessagingShortcut" class="btn secondary hidden" type="button" aria-label="Ouvrir la messagerie" title="Messagerie">✉️</button><div id="globalSearchPanel" class="hidden" role="search"><input id="globalSearchInput" type="search" placeholder="Rechercher une rubrique ou un élève…" autocomplete="off"><div id="globalSearchResults" role="listbox" aria-label="Résultats de recherche"></div></div><button id="notificationBell" class="btn secondary hidden" type="button" aria-label="Notifications" title="Notifications">🔔 <span id="notificationCount">0</span></button><div id="notificationPanel" class="hidden"></div></header><div id="drawerBackdrop" class="drawer-backdrop hidden"></div><aside id="appDrawer" class="app-drawer" aria-label="Menu principal"><div class="drawer-profile" id="drawerProfile"><div class="drawer-cover" id="drawerCover"><button id="drawerCoverEdit" class="drawer-media-edit drawer-cover-edit" type="button" aria-label="Modifier la photo de couverture" title="Modifier la couverture">✎</button></div><div class="drawer-profile-main"><div class="drawer-avatar-wrap"><img id="drawerAvatar" alt="Photo de profil" class="drawer-avatar hidden"><div id="drawerAvatarFallback" class="drawer-avatar-fallback">241</div><button id="drawerAvatarEdit" class="drawer-media-edit drawer-avatar-edit" type="button" aria-label="Modifier la photo de profil" title="Modifier la photo de profil">✎</button></div><div class="drawer-identity"><b id="drawerName">Mon espace</b><small id="drawerRole">Utilisateur</small><small id="drawerSchool"></small></div></div></div><input id="profileAvatarInput" type="file" accept="image/*,.heic,.heif" hidden><div id="profilePhotoProgress" class="hidden" style="padding:0 4px"><div style="height:8px;background:#e8eee9;border-radius:20px;overflow:hidden"><div id="profilePhotoProgressBar" style="height:100%;width:0;background:#14764b;transition:width .15s"></div></div><small id="profilePhotoProgressText" class="sub">Conversion WebP : 0 %</small><button id="saveProfilePhoto" class="btn primary hidden" type="button">Enregistrer la photo</button></div><div id="drawerMenu"></div><button id="drawerLogout" class="btn logout" type="button">Se déconnecter</button></aside>
+<header class="top"><div class="brand"><img id="brandLogo" class="mark" src="./app-icon.svg" alt="Logo Web School 241"><div class="mark" id="brandLogoFallback" aria-hidden="true">241</div><div class="brand-copy"><span id="brandName">WEB SCHOOL 241</span><small id="topAccountLabel">PLATEFORME ÉDUCATIVE</small></div></div><button id="installAppBtn" class="btn secondary" type="button" aria-label="Installer Web School 241" title="Installer Web School 241">＋ Installer</button><button id="menuToggle" class="btn secondary hidden" type="button" aria-label="Ouvrir le menu">☰</button><button id="globalSearchToggle" class="btn secondary hidden" type="button" aria-label="Rechercher dans l’établissement" title="Recherche">🔍</button><button id="globalMessagingShortcut" class="btn secondary hidden" type="button" aria-label="Ouvrir la messagerie" title="Messagerie">✉️</button><div id="globalSearchPanel" class="hidden" role="search"><input id="globalSearchInput" type="search" placeholder="Rechercher une rubrique ou un élève…" autocomplete="off"><div id="globalSearchResults" role="listbox" aria-label="Résultats de recherche"></div></div><button id="notificationBell" class="btn secondary hidden" type="button" aria-label="Notifications" title="Notifications"><button id="nativeAppRefresh" class="btn secondary hidden" type="button" aria-label="Actualiser l’application" title="Actualiser l’application" style="width:34px;height:34px;min-width:34px;padding:0;margin:0 2px;font-size:15px;line-height:1">↻</button>🔔 <span id="notificationCount">0</span></button><div id="notificationPanel" class="hidden"></div></header><div id="drawerBackdrop" class="drawer-backdrop hidden"></div><aside id="appDrawer" class="app-drawer" aria-label="Menu principal"><div class="drawer-profile" id="drawerProfile"><div class="drawer-cover" id="drawerCover"><button id="drawerCoverEdit" class="drawer-media-edit drawer-cover-edit" type="button" aria-label="Modifier la photo de couverture" title="Modifier la couverture">✎</button></div><div class="drawer-profile-main"><div class="drawer-avatar-wrap"><img id="drawerAvatar" alt="Photo de profil" class="drawer-avatar hidden"><div id="drawerAvatarFallback" class="drawer-avatar-fallback">241</div><button id="drawerAvatarEdit" class="drawer-media-edit drawer-avatar-edit" type="button" aria-label="Modifier la photo de profil" title="Modifier la photo de profil">✎</button></div><div class="drawer-identity"><b id="drawerName">Mon espace</b><small id="drawerRole">Utilisateur</small><small id="drawerSchool"></small></div></div></div><input id="profileAvatarInput" type="file" accept="image/*,.heic,.heif" hidden><div id="profilePhotoProgress" class="hidden" style="padding:0 4px"><div style="height:8px;background:#e8eee9;border-radius:20px;overflow:hidden"><div id="profilePhotoProgressBar" style="height:100%;width:0;background:#14764b;transition:width .15s"></div></div><small id="profilePhotoProgressText" class="sub">Conversion WebP : 0 %</small><button id="saveProfilePhoto" class="btn primary hidden" type="button">Enregistrer la photo</button></div><div id="drawerMenu"></div><button id="drawerLogout" class="btn logout" type="button">Se déconnecter</button></aside>
 <main><section id="notificationPage" class="hidden"><div class="notification-page-head"><div><div class="eyebrow">Votre espace</div><h2 style="margin:0">Notifications</h2><p class="sub">Appuyez sur une notification pour consulter son contenu.</p></div></div><div id="notificationItems" class="panel"></div><button id="enableBrowserAlerts" class="btn secondary" type="button" style="margin-top:10px">Activer les alertes de ce navigateur</button><p id="browserAlertStatus" class="sub"></p></section>
 <section id="parentPublicView" class="hidden"><div class="dashhead"><div><div class="eyebrow">Espace famille</div><h2 id="parentPublicTitle">Espace parent</h2><p id="parentPublicSubtitle">Suivi de votre enfant</p></div><button class="btn secondary" id="closeParentPublicView" type="button">Fermer</button></div><div id="parentPublicContent" class="panel" style="flex:1;min-height:0;overflow:auto"></div></section>
 <section id="loginView" class="login-screen">
@@ -1137,7 +1147,8 @@ body.webmaster-dashboard .metric strong,body.member-dashboard .metric strong{ove
  </aside><section class="message-thread"><div id="platformMessageThread"><div class="empty">Choisissez une conversation ou démarrez un nouvel échange.</div></div></section></div>
 </div><section id="memberView" class="hidden">
 <div class="dashhead"><div><div class="eyebrow">Espace personnel</div><h2 id="memberTitle">Bienvenue</h2><p id="memberDescription">Votre compte est authentifié.</p></div><button class="btn logout" id="memberLogout">Se déconnecter</button></div>
-<nav class="quicknav" id="memberNav"><section class="panel hidden" id="schoolPeoplePanel" data-nav-page="home"><div class="eyebrow">Administration de l’établissement</div><h2>Personnel et familles</h2><p class="sub">Sélectionnez un chiffre pour afficher les comptes, puis un nom pour consulter le profil et les enfants associés.</p><div class="metrics ws-people-metrics"><button type="button" class="metric" id="schoolStaffMetric"><span>Personnel et administration</span><strong id="schoolStaffTotal">—</strong><small>Voir les comptes</small></button><button type="button" class="metric" id="schoolParentsMetric"><span>Parents d’élèves</span><strong id="schoolParentsTotal">—</strong><small>Voir les familles</small></button></div><div id="schoolPeopleList" class="hidden"><div class="sectionhead"><h3 id="schoolPeopleListTitle">Liste des comptes</h3><button type="button" class="btn secondary" id="closeSchoolPeopleList">Fermer</button></div><div id="schoolPeopleRows"></div></div><div id="schoolPersonProfile" class="hidden"><div class="sectionhead"><h3>Profil du compte</h3><button type="button" class="btn secondary" id="backSchoolPeopleList">Retour</button></div><div id="schoolPersonProfileContent"></div></div></section><button type="button" data-page="home" class="active">Accueil</button><button type="button" data-page="blog">Blog</button></nav>
+<nav class="quicknav" id="memberNav"><button type="button" data-page="home" class="active">Accueil</button><button type="button" data-page="blog">Blog</button></nav>
+<section class="panel hidden" id="schoolPeoplePanel" data-nav-page="home"><div class="eyebrow">Administration de l’établissement</div><h2>Personnel et familles</h2><p class="sub">Sélectionnez un chiffre pour afficher les comptes, puis un nom pour consulter le profil et les enfants associés.</p><div class="metrics ws-people-metrics"><button type="button" class="metric" id="schoolStaffMetric"><span>Personnel et administration</span><strong id="schoolStaffTotal">—</strong><small>Voir les comptes</small></button><button type="button" class="metric" id="schoolParentsMetric"><span>Parents d’élèves</span><strong id="schoolParentsTotal">—</strong><small>Voir les familles</small></button></div><div id="schoolPeopleList" class="hidden"><div class="sectionhead"><h3 id="schoolPeopleListTitle">Liste des comptes</h3><button type="button" class="btn secondary" id="closeSchoolPeopleList">Fermer</button></div><div id="schoolPeopleRows"></div></div><div id="schoolPersonProfile" class="hidden"><div class="sectionhead"><h3>Profil du compte</h3><button type="button" class="btn secondary" id="backSchoolPeopleList">Retour</button></div><div id="schoolPersonProfileContent"></div></div></section>
 <div class="panel hidden" data-nav-page="establishments" id="parentEstablishmentsPanel">
  <h2>Mes établissements</h2><p class="sub">Les établissements associés à vos enfants apparaissent ici. Sélectionnez-en un pour ouvrir l’espace famille avec son identité visuelle.</p>
  <div id="parentEstablishmentsList"><div class="empty">Chargement des établissements…</div></div>
@@ -1338,6 +1349,22 @@ const SUPABASE_URL="https://moqqalncnmgjowwgiabb.supabase.co";
 const SUPABASE_KEY="sb_publishable_keblVehP0UnPu0vaASWmaA_dtGs6qIw";
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 if("serviceWorker" in navigator&&location.protocol==="https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Service worker non enregistré",err)));}
+const nativeRefreshButton=document.getElementById("nativeAppRefresh");
+const isInstalledApp=()=>window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+if(nativeRefreshButton&&isInstalledApp())nativeRefreshButton.classList.remove("hidden");
+nativeRefreshButton?.addEventListener("click",async()=>{
+ nativeRefreshButton.disabled=true;nativeRefreshButton.textContent="…";
+ try{
+  if("serviceWorker" in navigator){
+   const registration=await navigator.serviceWorker.getRegistration();
+   if(registration){
+    await registration.update();
+    if(registration.waiting){registration.waiting.postMessage({type:"SKIP_WAITING"});await new Promise(resolve=>{const done=()=>{navigator.serviceWorker.removeEventListener("controllerchange",done);resolve()};navigator.serviceWorker.addEventListener("controllerchange",done);setTimeout(done,1800)})}
+   }
+  }
+ }catch(err){console.warn("Actualisation de l’application :",err)}
+ window.location.reload();
+});
 let deferredInstallPrompt=null;
 const installButton=document.getElementById("installAppBtn"),installHelp=document.getElementById("installHelp");
 function showInstallHelp(){installHelp?.classList.remove("hidden")}
@@ -1423,6 +1450,7 @@ function setupQuickNav(view){
  settingsNavButton.style.whiteSpace="nowrap";
  nav.appendChild(settingsNavButton);
  const hub=$("messagingHubPanel");if(hub){const schoolPanel=$("schoolMessagingPanel"),officialPanel=$("platformMessagingPanel");if(schoolPanel&&schoolPanel.parentElement!==hub)hub.appendChild(schoolPanel);if(officialPanel&&officialPanel.parentElement!==hub)hub.appendChild(officialPanel);}
+ const peoplePanel=$("schoolPeoplePanel");if(peoplePanel&&mainRoot&&peoplePanel.parentElement!==mainRoot)mainRoot.insertBefore(peoplePanel,$("studentWorkspace")||null);
  const jspPanel=$("parentJspPanel");
  /* Sécuriser la position du panneau : il doit être enfant direct de main, jamais enfermé dans une vue masquée. */
  const mainRoot=document.querySelector("main");
@@ -1438,7 +1466,7 @@ function setupQuickNav(view){
   /* Le panneau JSP est un panneau partagé placé directement dans main : le gérer explicitement évite qu'un parent de navigation le laisse masqué. */
   if(jspPanel){if(page==="jsp"){jspPanel.classList.remove("hidden");jspPanel.style.setProperty("display","block","important");jspPanel.style.setProperty("visibility","visible","important");jspPanel.style.setProperty("opacity","1","important");}else{jspPanel.classList.add("hidden");jspPanel.style.removeProperty("display");jspPanel.style.removeProperty("visibility");jspPanel.style.removeProperty("opacity");}}
   closeDrawer();
-  if(page==="settings")loadAccountSettings();if(page==="services")loadManagedServices();
+  if(page==="settings")loadAccountSettings();if(page==="services")loadManagedServices();if(["school_founder","school_director"].includes(role)&&["home","admin","services","students"].includes(page))loadSchoolPeoplePanel();
   if(page==="accounting-school")loadSchoolCashbook();
   if(page==="messaging-hub"&&pendingSharedPostId){setTimeout(()=>{const status=$("messageStartStatus");if(status)status.textContent="La photo est prête à être partagée. Choisissez un destinataire, puis envoyez-la dans la conversation."},0)}
   if(role==="parent"&&page!=="parent-school"){document.documentElement.style.setProperty("--g","#14764b");document.documentElement.style.setProperty("--gd","#0d5637");document.documentElement.style.setProperty("--y","#f3c623")}
@@ -1882,22 +1910,54 @@ let schoolPeopleCache=[];
 async function loadSchoolPeoplePanel(){
  const panel=$("schoolPeoplePanel"),role=currentProfile?.role,schoolId=currentProfile?.school_id;
  if(!panel||!schoolId||!["school_founder","school_director"].includes(role))return;
- panel.classList.remove("hidden");$("schoolPeopleRows").innerHTML='<div class="empty">Chargement des comptes…</div>';
- const {data,error}=await client.from("profiles").select("user_id,display_name,first_name,last_name,role,gender,civility,phone,email").eq("school_id",schoolId).order("display_name",{ascending:true});
- if(error){$("schoolPeopleRows").innerHTML='<div class="empty">Impossible de charger les comptes : '+escapeHtml(error.message)+'</div>';return}
- schoolPeopleCache=data||[];const staff=schoolPeopleCache.filter(p=>p.role!=="parent"),parents=schoolPeopleCache.filter(p=>p.role==="parent");
- $("schoolStaffTotal").textContent=String(staff.length);$("schoolParentsTotal").textContent=String(parents.length);
- const render=(items,title)=>{$("schoolPeopleListTitle").textContent=title;$("schoolPeopleList").classList.remove("hidden");$("schoolPersonProfile").classList.add("hidden");$("schoolPeopleRows").innerHTML=items.length?items.map(p=>'<div class="ws-person-row"><button type="button" class="btn secondary" data-school-person="'+escapeHtml(p.user_id)+'"><strong>'+escapeHtml(p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Compte sans nom")+'</strong><div class="ws-person-meta">'+escapeHtml(roleName(p.role,p.gender||p.civility)||p.role)+'</div></button></div>').join(""):'<div class="empty">Aucun compte dans cette catégorie.</div>';$("schoolPeopleRows").querySelectorAll("[data-school-person]").forEach(b=>b.addEventListener("click",()=>openSchoolPersonProfile(b.dataset.schoolPerson)))};
- $("schoolStaffMetric").onclick=()=>render(staff,"Personnel et administration");$("schoolParentsMetric").onclick=()=>render(parents,"Parents d’élèves");
- $("closeSchoolPeopleList").onclick=()=>{$("schoolPeopleList").classList.add("hidden");$("schoolPersonProfile").classList.add("hidden")};$("backSchoolPeopleList").onclick=()=>{$("schoolPersonProfile").classList.add("hidden");$("schoolPeopleList").classList.remove("hidden")};
+ panel.classList.remove("hidden");
+ $("schoolPeopleRows").innerHTML='<div class="empty">Actualisation des comptes…</div>';
+ // Les affectations constituent la source fiable du personnel : le profil seul
+ // ne suffit pas lorsque le compte a été créé par le module de gestion du personnel.
+ const [profilesResult,assignmentsResult,guardiansResult]=await Promise.all([
+  client.from("profiles").select("user_id,display_name,first_name,last_name,role,gender,civility,phone,avatar_url").eq("school_id",schoolId),
+  client.from("staff_assignments").select("user_id,position_title,position_code,position_identifier,is_active,assigned_at").eq("school_id",schoolId).eq("is_active",true),
+  client.from("student_guardians").select("parent_user_id").eq("school_id",schoolId).eq("is_active",true)
+ ]);
+ if(profilesResult.error&&assignmentsResult.error){$("schoolPeopleRows").innerHTML='<div class="empty">Impossible de charger les comptes. '+escapeHtml(profilesResult.error.message||assignmentsResult.error.message)+'</div>';return}
+ const profileMap=new Map((profilesResult.data||[]).map(p=>[p.user_id,p]));
+ const assignmentMap=new Map();
+ (assignmentsResult.data||[]).forEach(a=>{const prior=assignmentMap.get(a.user_id)||[];prior.push(a);assignmentMap.set(a.user_id,prior)});
+ const parentIds=[...new Set((guardiansResult.data||[]).map(g=>g.parent_user_id).filter(Boolean))];
+ let parentProfiles=[];
+ if(parentIds.length){const pr=await client.from("profiles").select("user_id,display_name,first_name,last_name,role,gender,civility,phone,avatar_url").in("user_id",parentIds);if(!pr.error)parentProfiles=pr.data||[]}
+ const parentMap=new Map(parentProfiles.map(p=>[p.user_id,p]));
+ // Personnel = profils scolaires non parents + comptes réellement affectés actifs,
+ // y compris le directeur lorsqu’il possède une affectation administrative.
+ const staffIds=new Set([...profileMap.values()].filter(p=>p.role!=="parent").map(p=>p.user_id));
+ assignmentMap.forEach((v,id)=>staffIds.add(id));
+ const staff=[...staffIds].map(id=>({...(profileMap.get(id)||{}),user_id:id,assignments:assignmentMap.get(id)||[]})).filter(p=>p.user_id);
+ const parents=[...new Set(parentIds)].map(id=>parentMap.get(id)||{user_id:id,role:"parent"}).filter(Boolean);
+ schoolPeopleCache=[...staff,...parents].map(p=>({...p,person_kind:p.role==="parent"?"parent":"staff"}));
+ $("schoolStaffTotal").textContent=String(staff.length);
+ $("schoolParentsTotal").textContent=String(parents.length);
+ const render=(items,title)=>{
+  $("schoolPeopleListTitle").textContent=title;$("schoolPeopleList").classList.remove("hidden");$("schoolPersonProfile").classList.add("hidden");
+  $("schoolPeopleRows").innerHTML=items.length?items.map(p=>'<div class="ws-person-row"><button type="button" class="btn secondary" data-school-person="'+escapeHtml(p.user_id)+'"><strong>'+escapeHtml(p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Compte en attente de profil")+'</strong><div class="ws-person-meta">'+escapeHtml(roleName(p.role,p.gender||p.civility)||p.assignments?.map(a=>a.position_title).filter(Boolean).join(", ")||"Personnel de l’établissement")+'</div></button></div>').join(""):'<div class="empty">Aucun compte dans cette catégorie.</div>';
+  $("schoolPeopleRows").querySelectorAll("[data-school-person]").forEach(b=>b.addEventListener("click",()=>openSchoolPersonProfile(b.dataset.schoolPerson)));
+ };
+ $("schoolStaffMetric").onclick=()=>render(staff,"Personnel et administration");
+ $("schoolParentsMetric").onclick=()=>render(parents,"Parents d’élèves");
+ $("closeSchoolPeopleList").onclick=()=>{$("schoolPeopleList").classList.add("hidden");$("schoolPersonProfile").classList.add("hidden")};
+ $("backSchoolPeopleList").onclick=()=>{$("schoolPersonProfile").classList.add("hidden");$("schoolPeopleList").classList.remove("hidden")};
 }
 async function openSchoolPersonProfile(userId){
  const p=schoolPeopleCache.find(x=>x.user_id===userId);if(!p)return;
- $("schoolPeopleList").classList.add("hidden");$("schoolPersonProfile").classList.remove("hidden");const host=$("schoolPersonProfileContent");
- const name=p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Compte";
- let html='<div class="rolebox"><strong>'+escapeHtml(name)+'</strong><p class="sub">'+escapeHtml(roleName(p.role,p.gender||p.civility)||p.role)+'</p>'+(p.phone?'<p class="sub">Téléphone : '+escapeHtml(p.phone)+'</p>':'')+(p.email?'<p class="sub">E-mail : '+escapeHtml(p.email)+'</p>':'')+'</div>';
- if(p.role==="parent"){host.innerHTML='<div class="empty">Chargement des enfants associés…</div>';const {data,error}=await client.from("student_guardians").select("id,student_id,relationship,students(id,student_number,first_name,last_name,birth_date,gender),schools(name)").eq("school_id",currentProfile.school_id).eq("parent_user_id",p.user_id).eq("is_active",true);if(error)html+='<p class="sub">Enfants associés indisponibles : '+escapeHtml(error.message)+'</p>';else if(data?.length)html+='<h3>Enfants associés</h3>'+data.map(x=>'<div class="detailitem"><strong>'+escapeHtml([x.students?.last_name,x.students?.first_name].filter(Boolean).join(" ")||"Élève")+'</strong><div class="sub">'+escapeHtml(x.students?.student_number||"")+' · '+escapeHtml(x.relationship||"Lien familial")+'</div><div class="sub">'+escapeHtml(x.schools?.name||"")+'</div></div>').join("");else html+='<p class="sub">Aucun enfant actif associé à ce compte dans cet établissement.</p>'}
- else{const {data,error}=await client.from("staff_assignments").select("id,position_title,is_active").eq("school_id",currentProfile.school_id).eq("user_id",p.user_id);if(!error&&data?.length)html+='<h3>Affectations</h3>'+data.map(x=>'<div class="detailitem">'+escapeHtml(x.position_title||"Fonction")+' · '+(x.is_active?"Active":"Inactive")+'</div>').join("")}
+ $("schoolPeopleList").classList.add("hidden");$("schoolPersonProfile").classList.remove("hidden");
+ const host=$("schoolPersonProfileContent");host.innerHTML='<div class="empty">Chargement du profil…</div>';
+ const name=p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Compte en attente de profil";
+ let html='<div class="rolebox"><strong>'+escapeHtml(name)+'</strong><p class="sub">'+escapeHtml(roleName(p.role,p.gender||p.civility)||"Membre de l’établissement")+'</p>'+(p.phone?'<p class="sub">Téléphone : '+escapeHtml(p.phone)+'</p>':'')+(p.avatar_url?'<img src="'+escapeHtml(p.avatar_url)+'" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:50%">':'')+'</div>';
+ if(p.person_kind==="parent"){
+  const {data,error}=await client.from("student_guardians").select("id,student_id,relationship,students(id,student_number,first_name,last_name,birth_date,gender)").eq("school_id",currentProfile.school_id).eq("parent_user_id",p.user_id).eq("is_active",true);
+  if(error)html+='<p class="sub">Enfants associés indisponibles : '+escapeHtml(error.message)+'</p>';
+  else if(data?.length)html+='<h3>Enfants associés à cet établissement</h3>'+data.map(x=>'<div class="detailitem"><strong>'+escapeHtml([x.students?.last_name,x.students?.first_name].filter(Boolean).join(" ")||"Élève")+'</strong><div class="sub">'+escapeHtml(x.students?.student_number||"")+' · '+escapeHtml(x.relationship||"Lien familial")+'</div></div>').join("");
+  else html+='<p class="sub">Aucun enfant actif associé à ce compte dans cet établissement.</p>';
+ }else if(p.assignments?.length)html+='<h3>Fonctions et affectations</h3>'+p.assignments.map(a=>'<div class="detailitem">'+escapeHtml(a.position_title||a.position_code||"Personnel")+' · '+(a.is_active?"Active":"Inactive")+(a.position_identifier?' · '+escapeHtml(a.position_identifier):"")+'</div>').join("");
  host.innerHTML=html;
 }
 async function loadStudents(reset){if(reset){studentOffset=0;$("studentList").innerHTML='<div class="empty">Recherche en cours…</div>';showStudentList(studentSearchTerm?"Résultats de recherche":"Liste des élèves")}
