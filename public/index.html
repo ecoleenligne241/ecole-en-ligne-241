@@ -1051,6 +1051,13 @@ body.dashboard-fixed #notificationPage,body.dashboard-fixed #schoolBlogPanel,bod
 #wsSchoolPresence .ws-presence-person{font-size:12px;padding:6px 9px;border-radius:20px;background:rgba(20,118,75,.09);overflow-wrap:anywhere}
 #wsSchoolPresence .ws-presence-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#1ca765;margin-right:6px}
 </style>
+<style id="ws-neutral-directory-list">
+.ws-person-entry{display:block;padding:12px 4px;border-bottom:1px solid var(--line,#e5ebe7);cursor:pointer;color:var(--ink,#18332a);background:transparent;outline-offset:3px}
+.ws-person-entry strong{display:block;font-weight:800;font-size:15px}
+.ws-person-entry .ws-person-meta{font-size:12px;color:var(--muted);margin-top:3px}
+.ws-person-entry:focus-visible{text-decoration:underline}
+.ws-person-row{border:0!important;background:transparent!important;border-radius:0!important}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -1960,16 +1967,21 @@ async function loadSchoolPeoplePanel(){
  $("schoolParentsTotal").textContent=String(parents.length);
  const render=(items,title)=>{
   $("schoolPeopleListTitle").textContent=title;$("schoolPeopleList").classList.remove("hidden");$("schoolPersonProfile").classList.add("hidden");
-  $("schoolPeopleRows").innerHTML=items.length?items.map(p=>'<div class="ws-person-row"><button type="button" class="btn secondary" data-school-person="'+escapeHtml(p.user_id)+'"><strong>'+escapeHtml(p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Compte en attente de profil")+'</strong><div class="ws-person-meta">'+escapeHtml(roleName(p.role,p.gender||p.civility)||p.assignments?.map(a=>a.position_title).filter(Boolean).join(", ")||"Personnel de l’établissement")+'</div></button></div>').join(""):'<div class="empty">Aucun compte dans cette catégorie.</div>';
-  $("schoolPeopleRows").querySelectorAll("[data-school-person]").forEach(b=>b.addEventListener("click",()=>openSchoolPersonProfile(b.dataset.schoolPerson)));
+  $("schoolPeopleRows").innerHTML=items.length?items.map(p=>'<div class="ws-person-row"><div class="ws-person-entry" role="link" tabindex="0" data-school-person="'+escapeHtml(p.user_id)+'"><strong>'+escapeHtml(p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Compte en attente de profil")+'</strong><div class="ws-person-meta">'+escapeHtml(roleName(p.role,p.gender||p.civility)||p.assignments?.map(a=>a.position_title).filter(Boolean).join(", ")||"Personnel de l’établissement")+'</div></div></div>').join(""):'<div class="empty">Aucun compte dans cette catégorie.</div>';
+  $("schoolPeopleRows").querySelectorAll("[data-school-person]").forEach(entry=>{
+   const open=()=>openSchoolPersonProfile(entry.dataset.schoolPerson);
+   entry.addEventListener("click",open);
+   entry.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open()}});
+  });
  };
  $("schoolStaffMetric").onclick=()=>render(staff,"Personnel et administration");
  $("schoolParentsMetric").onclick=()=>render(parents,"Parents d’élèves");
  $("closeSchoolPeopleList").onclick=()=>{$("schoolPeopleList").classList.add("hidden");$("schoolPersonProfile").classList.add("hidden")};
  $("backSchoolPeopleList").onclick=()=>{$("schoolPersonProfile").classList.add("hidden");$("schoolPeopleList").classList.remove("hidden")};
 }
-async function openSchoolPersonProfile(userId){
+async function openSchoolPersonProfile(userId,navOptions={}){
  const p=schoolPeopleCache.find(x=>x.user_id===userId);if(!p)return;
+ if(!navOptions.fromPop)history.pushState({...history.state,ws241:true,profileUserId:userId,profileView:true},document.title,location.href);
  $("schoolPeopleList").classList.add("hidden");$("schoolPersonProfile").classList.remove("hidden");
  const host=$("schoolPersonProfileContent");host.innerHTML='<div class="empty">Chargement du profil…</div>';
  const name=p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Compte en attente de profil";
@@ -4950,6 +4962,14 @@ body.ws-fx-snowy #notificationBell{border:0!important;border-radius:0!important;
  window.addEventListener("popstate",event=>{
   const state=event.state;
   if(!state?.ws241)return; // Laisser Chrome / Android gérer le retour hors de l’application.
+  if(state.profileView&&state.profileUserId){
+   openSchoolPersonProfile(state.profileUserId,{fromPop:true});
+   return;
+  }
+  if(window.__wsCurrentPage&&document.querySelector("#schoolPersonProfile:not(.hidden)")){
+   $("schoolPersonProfile")?.classList.add("hidden");
+   $("schoolPeopleList")?.classList.remove("hidden");
+  }
   const navigate=window.__webschoolNavigate;
   if(typeof navigate==="function"){
    window.__wsCurrentPage=state.page||null;
