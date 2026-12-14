@@ -3388,12 +3388,23 @@ async function logout(){
  try{
   // Fermer immédiatement les interactions et demander la fermeture locale de session.
   closeDrawer?.();
-  const signOutPromise=Promise.resolve().then(()=>client.auth.signOut({scope:"local"}));
+  // Attendre réellement la fermeture de la session : ne pas afficher la connexion
+  // tant que Supabase n'a pas terminé son signOut local.
   let signOutError=null;
   try{
-   const result=await Promise.race([signOutPromise,new Promise(resolve=>setTimeout(()=>resolve({error:new Error("Délai de déconnexion dépassé")}),1200))]);
+   const result=await client.auth.signOut({scope:"local"});
    signOutError=result?.error||null;
-  }catch(err){signOutError=err}
+   if(signOutError)throw signOutError;
+   const verification=await client.auth.getSession();
+   if(verification?.data?.session){
+    const retry=await client.auth.signOut({scope:"local"});
+    if(retry?.error)throw retry.error;
+   }
+  }catch(err){
+   signOutError=err;
+   console.error("Échec de fermeture de session :",err);
+   throw err;
+  }
   currentUser=null;currentProfile=null;currentSchoolData=null;parentViewMode=false;
   if($("password"))$("password").value="";
   document.documentElement.style.setProperty("--g","#14764b");
@@ -3433,7 +3444,20 @@ async function logout(){
   logoutInProgress=false;
  }
 }
-for(const id of ["logoutButton","memberLogout","drawerLogout"]){const button=$(id);if(button){button.type="button";button.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();logout()})}}
+// Délégation en capture : fonctionne pour les trois emplacements et même si
+// le menu latéral est reconstruit après le chargement.
+document.addEventListener("click",event=>{
+ const button=event.target?.closest?.("#logoutButton,#memberLogout,#drawerLogout");
+ if(!button)return;
+ event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+ if(!logoutInProgress)logout().catch(err=>{
+  console.error("Déconnexion impossible :",err);
+  const loginError=$("loginError");
+  if(loginError){loginError.textContent="La fermeture de session a échoué. Réessayez.";loginError.classList.remove("hidden")}
+  logoutInProgress=false;
+ });
+},true);
+for(const id of ["logoutButton","memberLogout","drawerLogout"]){const button=$(id);if(button)button.type="button"}
 (async()=>{const {data}=await client.auth.getSession();await loadPlatformOpeningImage();await loadSchools();if(data.session)await renderSession(data.session.user)})().catch(err=>{console.error("Initialisation Web School 241 :",err);show("loginView");error("loginError","Le chargement a rencontré un problème. Actualise la page et réessaie.")});
 </script>
 
