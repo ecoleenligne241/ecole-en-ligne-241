@@ -2867,14 +2867,16 @@ function storageManageMarkup(usage,quota,percent){const state=storageState(perce
 
 async function refreshSchools(){
  const box=$("schoolsList");box.innerHTML='<div class="empty">Chargement…</div>';
- const {data,error:err}=await client.from("schools").select("id,name,school_code,address,status,created_at,deleted_at,logo_url").is("deleted_at",null).order("created_at",{ascending:false});
+ const {data,error:err}=await client.from("schools").select("id,name,school_code,address,status,created_at,deleted_at,logo_url,storage_quota_mb").is("deleted_at",null).order("created_at",{ascending:false});
  if(err){box.innerHTML='<div class="empty">Impossible de charger la liste : '+escapeHtml(err.message)+'</div>';return}
+
+ let storage=null;try{storage=await Promise.race([loadStorageUsage(),new Promise(resolve=>setTimeout(()=>resolve(null),12000))])}catch(err){console.warn("La liste des établissements reste disponible sans les statistiques de stockage.",err)}
+ const overview=$("webmasterStorageOverview");if(overview)overview.innerHTML=storageGlobalMarkup(storage);
  if(!data||!data.length){box.innerHTML='<div class="empty">Aucun établissement enregistré pour le moment.</div>';return}
- let storage=null;try{storage=await Promise.race([loadStorageUsage(),new Promise(resolve=>setTimeout(()=>resolve(null),3500))])}catch(err){console.warn("La liste des établissements reste disponible sans les statistiques de stockage.",err)}
- const quota=storage?.per_school_quota_bytes||(1073741824/Math.max(1,data.length));box.innerHTML="";
+ box.innerHTML="";
  data.forEach(s=>{const row=document.createElement("div");row.className="schoolrow";row.tabIndex=0;row.setAttribute("role","button");row.setAttribute("aria-label","Ouvrir le profil de "+s.name);
  const left=document.createElement("div");if(s.logo_url){const logo=document.createElement("img");logo.src=s.logo_url;logo.alt="";logo.className="school-row-logo";left.append(logo)}const name=document.createElement("strong");name.textContent=s.name;const sub=document.createElement("small");sub.textContent=(s.school_code||"Identifiant en attente")+" · "+(s.address||"Adresse non renseignée");
- const used=storage?.usage?.[s.id]?.bytes||0,percent=quota?used/quota*100:0;const line=document.createElement("div");line.innerHTML=storageMarkup(used,quota);left.append(name,sub,line);
+ const quotaBytes=Math.max(1,Number(s.storage_quota_mb)||1)*1048576,used=storage?.usage?.[s.id]?.bytes||0,percent=quotaBytes?used/quotaBytes*100:0;const line=document.createElement("div");line.innerHTML=storageMarkup(used,quotaBytes);left.append(name,sub,line);
  const side=document.createElement("div");side.className="schoolrow-side";const tag=document.createElement("span");tag.className="tag";tag.textContent=({active:"Actif",paused:"En pause",suspended:"Suspendu",banned:"Banni"})[s.status]||s.status;side.append(tag);
  if(storageState(percent)!=="normal"){const manage=document.createElement("button");manage.type="button";manage.className="storage-manage";manage.textContent="Gérer";manage.addEventListener("click",e=>{e.stopPropagation();openSchoolProfile(s.id,true)});side.append(manage)}
  const remind=document.createElement("button");remind.type="button";remind.className="school-reminder-btn";remind.textContent="Relancer";remind.addEventListener("click",e=>{e.stopPropagation();sendSchoolReminder(s.id,s.name)});side.append(remind);
