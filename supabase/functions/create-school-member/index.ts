@@ -91,8 +91,8 @@ Deno.serve(async (req: Request) => {
 
     if (action === "list-staff") {
       const { data: profiles, error } = await admin.from("profiles")
-        .select("user_id,role,first_name,last_name,display_name,phone,gender,civility,created_at")
-        .eq("school_id", actor.school_id).in("role", isFounder ? managedRoles : ["school_staff","teacher"]).order("role").order("last_name");
+        .select("user_id,role,first_name,last_name,display_name,phone,gender,civility,avatar_url,created_at")
+        .eq("school_id", actor.school_id).in("role", managedRoles).order("role").order("last_name");
       if (error) return reply({ error: "Liste du personnel indisponible : " + error.message }, 500);
       const staff = await Promise.all((profiles || []).map(async (p) => {
         const [{ data: authUser }, { data: assignments }, { data: roleRows }] = await Promise.all([
@@ -151,7 +151,7 @@ Deno.serve(async (req: Request) => {
       const { data: target, error: targetError } = await getTarget(uid);
       if (targetError || !target) return reply({ error: targetError }, 403);
       if (action === "remove-staff") {
-        const { error } = await admin.from("profiles").update({ role: "former_staff", school_id: null, updated_at: new Date().toISOString() }).eq("user_id", uid);
+        const { error } = await admin.from("profiles").update({ school_id: null, updated_at: new Date().toISOString() }).eq("user_id", uid);
         if (error) return reply({ error: "Retrait du poste impossible : " + error.message }, 500);
         await syncClass(uid, "former_staff", null);
         await admin.from("staff_assignments").update({ is_active: false, ended_at: new Date().toISOString() })
