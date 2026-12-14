@@ -153,7 +153,7 @@ Deno.serve(async (req: Request) => {
       if (action === "remove-staff" || action === "delete-staff") {
         // Revoke all access to this school while preserving audit/history rows.
         const { error } = await admin.from("profiles").update({
-          role: "former_staff", school_id: null, updated_at: new Date().toISOString()
+          school_id: null, updated_at: new Date().toISOString()
         }).eq("user_id", uid).eq("school_id", actor.school_id);
         if (error) return reply({ error: "Retrait du poste impossible : " + error.message }, 500);
         await syncClass(uid, "former_staff", null);
