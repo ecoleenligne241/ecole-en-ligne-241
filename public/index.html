@@ -1480,6 +1480,32 @@ function show(view){if(view==="loginView"){const baby=$("loginBabyImage"),openin
 let dashboardReturnView="memberView";
 function setupQuickNav(view){
  const nav=$(view==="webmasterView"?"webmasterNav":"memberNav");if(!nav)return;
+ // Menu Webmaster volontairement réduit à Accueil. La déconnexion reste
+ // le bouton unique #drawerLogout, séparé du menu et ancré en bas du tiroir.
+ if(view==="webmasterView"){
+  nav.replaceChildren();
+  const homeButton=document.createElement("button");
+  homeButton.type="button";
+  homeButton.dataset.page="home";
+  homeButton.textContent="Accueil";
+  homeButton.className="active";
+  nav.appendChild(homeButton);
+  const drawer=$("drawerMenu"),installButton=$("installAppBtn");
+  if(drawer){drawer.replaceChildren();if(installButton)drawer.appendChild(installButton);drawer.appendChild(nav);}
+  const showWebmasterHome=()=>{
+   $("webmasterView").querySelectorAll("[data-nav-page]").forEach(node=>{
+    node.classList.add("hidden");node.style.setProperty("display","none","important");
+   });
+   ["studentWorkspace","parentJspPanel","canteenWorkspace","schoolContractPanel","accountSettingsPanel","schoolBrandingPanel","adminManagementPanel","platformMessagingPanel","messagingHubPanel"].forEach(id=>$(id)?.classList.add("hidden"));
+   const home=$("webmasterNewBase");
+   if(home){home.classList.remove("hidden");home.style.setProperty("display","flex","important");}
+   homeButton.classList.add("active");
+   closeDrawer();
+  };
+  homeButton.onclick=showWebmasterHome;
+  showWebmasterHome();
+  return;
+ }
  if(window.__WS241_NEW_BASE){
   nav.replaceChildren();
   const drawer=$("drawerMenu"),installButton=$("installAppBtn");
