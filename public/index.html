@@ -1553,7 +1553,7 @@ function setupDrawerProfile(){
 }
 $("menuToggle").addEventListener("click",()=>{$("appDrawer").classList.add("open");$("drawerBackdrop").classList.remove("hidden");const r=$("appDrawer").getBoundingClientRect();if(window.wsFx?.drawerOpen)window.wsFx.drawerOpen({left:r.left,right:r.right,top:r.top,bottom:r.bottom});});
 $("drawerBackdrop").addEventListener("click",closeDrawer);
-$("drawerLogout").addEventListener("click",()=>logout());
+
 async function decodeImageForCompression(file){
 let source=file,bitmap=null,objectUrl=null;
 const name=(file.name||"").toLowerCase(),isHeic=/\.(heic|heif)$/.test(name)||/image\/(heic|heif)/i.test(file.type||"");
