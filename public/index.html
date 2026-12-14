@@ -3196,31 +3196,40 @@ async function logout(){
  $("goodbyeGreeting").textContent="Au revoir"+(profile.first_name?" "+profile.first_name:"")+" !";
  $("goodbyeName").textContent=profile.display_name||"";
  $("goodbyeSchoolName").textContent=school.name||"Web School 241";
- $("goodbyeScreen")?.classList.remove("hidden");
+ $("goodbyeScreen")?.classList.remove("hidden","leaving");
 
- // Fermer la session immédiatement : aucun délai d’animation ni canal temps réel
- // ne doit pouvoir empêcher la déconnexion.
+ // La session locale est fermée avant les animations : elles ne peuvent jamais
+ // retarder ni annuler le retour à la connexion.
  let signOutError=null;
- try{
-  const result=await client.auth.signOut({scope:"local"});
-  signOutError=result?.error||null;
- }catch(err){signOutError=err}
- currentUser=null;currentProfile=null;currentSchoolData=null;
+ try{const result=await client.auth.signOut({scope:"local"});signOutError=result?.error||null}
+ catch(err){signOutError=err}
+ currentUser=null;currentProfile=null;currentSchoolData=null;parentViewMode=false;
  if($("password"))$("password").value="";
  document.documentElement.style.setProperty("--g","#14764b");
  document.documentElement.style.setProperty("--gd","#0d5637");
  document.documentElement.style.setProperty("--y","#f3c623");
  document.documentElement.style.setProperty("--b","#1769a6");
  document.documentElement.style.setProperty("--ws-accent","#f3c623");
-
- // Le nettoyage des canaux est secondaire et ne bloque jamais le retour à l’écran de connexion.
  const channels=[globalPresenceChannel,schoolBrandingChannel,webmasterSupportChannel,webmasterNotificationChannel,memberNotificationChannel].filter(Boolean);
  globalPresenceChannel=null;schoolBrandingChannel=null;webmasterSupportChannel=null;webmasterNotificationChannel=null;memberNotificationChannel=null;
  channels.forEach(channel=>{try{const cleanup=client.removeChannel(channel);cleanup?.catch?.(err=>console.warn("Nettoyage du canal temps réel :",err))}catch(err){console.warn("Nettoyage du canal temps réel :",err)}});
- $("goodbyeGreeting").textContent=signOutError?"Session fermée sur cet appareil":"Au revoir"+(profile.first_name?" "+profile.first_name:"")+" !";
  if(signOutError)console.warn("Déconnexion locale effectuée ; réponse du serveur :",signOutError);
- await new Promise(resolve=>setTimeout(resolve,700));
+
+ // Séquence demandée : fermeture de l’espace, animation d’ouverture Web School,
+ // puis affichage direct du formulaire de connexion.
+ await new Promise(resolve=>setTimeout(resolve,1000));
+ $("goodbyeScreen")?.classList.add("leaving");
+ await new Promise(resolve=>setTimeout(resolve,450));
  $("goodbyeScreen")?.classList.add("hidden");
+ const splash=$("platformOpeningSplash");
+ if(splash){
+  splash.classList.remove("hidden","leaving");
+  void splash.offsetWidth;
+  await new Promise(resolve=>setTimeout(resolve,1900));
+  splash.classList.add("leaving");
+  await new Promise(resolve=>setTimeout(resolve,700));
+  splash.classList.add("hidden");
+ }
  show("loginView");
  logoutInProgress=false;
 }
