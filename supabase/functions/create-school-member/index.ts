@@ -23,7 +23,7 @@ Deno.serve(async (req: Request) => {
     const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!key) return reply({ error: "Configuration serveur incomplète." }, 500);
     const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!token) return reply({ error: "Connexion requise." }, 401);
     const { data: auth, error: authError } = await admin.auth.getUser(token);
     if (authError || !auth.user) return reply({ error: "Session invalide." }, 401);
@@ -118,8 +118,8 @@ Deno.serve(async (req: Request) => {
       const positionTitle = role === "school_staff" && allowedStaffTitles.includes(requestedTitle) ? requestedTitle : roleTitles[role];
       if (role === "school_staff" && requestedTitle && !allowedStaffTitles.includes(requestedTitle)) return reply({ error: "Fonction administrative non autorisée." }, 400);
       if (!validRoleForActor(role)) return reply({ error: "Vous ne pouvez pas attribuer ce poste." }, 403);
-      if (!first || !last || !/^\\S+@\\S+\\.\\S+$/.test(email) || password.length < 12) return reply({ error: "Prénom, nom, e-mail valide et mot de passe de 12 caractères minimum obligatoires." }, 400);
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(effectiveDate)) return reply({ error: "Date de prise de poste invalide." }, 400);
+      if (!first || !last || !/^\S+@\S+\.\S+$/.test(email) || password.length < 12) return reply({ error: "Prénom, nom, e-mail valide et mot de passe de 12 caractères minimum obligatoires." }, 400);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate)) return reply({ error: "Date de prise de poste invalide." }, 400);
       if (role === "teacher" && !classId) return reply({ error: "Choisissez une classe pour cet enseignant." }, 400);
       const { room, error: classError } = await validateClass(classId);
       if (classError) return reply({ error: classError }, 404);
@@ -171,7 +171,7 @@ Deno.serve(async (req: Request) => {
       const positionTitle = role === "school_staff" && allowedStaffTitles.includes(requestedTitle) ? requestedTitle : (role === "school_staff" ? (currentPositionTitle || roleTitles[role]) : roleTitles[role]);
       if (role === "school_staff" && requestedTitle && !allowedStaffTitles.includes(requestedTitle)) return reply({ error: "Fonction administrative non autorisée." }, 400);
       if (!validRoleForActor(role)) return reply({ error: "Vous ne pouvez pas attribuer ce poste." }, 403);
-      if (!first || !last || !/^\\d{4}-\\d{2}-\\d{2}$/.test(effectiveDate)) return reply({ error: "Nom et date de prise de poste obligatoires." }, 400);
+      if (!first || !last || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate)) return reply({ error: "Nom et date de prise de poste obligatoires." }, 400);
       if (role === "teacher" && !classId) return reply({ error: "Choisissez une classe pour cet enseignant." }, 400);
       const { room, error: classError } = await validateClass(classId);
       if (classError) return reply({ error: classError }, 404);
