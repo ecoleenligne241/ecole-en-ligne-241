@@ -1323,7 +1323,7 @@ document.addEventListener("contextmenu",e=>{if(e.target.closest("input,textarea,
 <script>
 const SUPABASE_URL="https://moqqalncnmgjowwgiabb.supabase.co";
 const SUPABASE_KEY="sb_publishable_keblVehP0UnPu0vaASWmaA_dtGs6qIw";
-const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 if("serviceWorker" in navigator&&location.protocol==="https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Service worker non enregistré",err)));}
 let deferredInstallPrompt=null;
 const installButton=document.getElementById("installAppBtn"),installHelp=document.getElementById("installHelp");
@@ -1466,6 +1466,10 @@ $("drawerCoverEdit")?.addEventListener("click",()=>{
  if(settingsButton){settingsButton.click();setTimeout(()=>$("settingsCoverFile")?.click(),220);}
  else $("settingsCoverFile")?.click();
 });
+const drawerNameColors=["#17324d","#3b245c","#263238","#4a2525","#164b3b","#f2c94c","#21a366","#2787d8","#e76f51","#9b59b6"];
+function applyDrawerNameColor(){const el=$("drawerName");if(!el||!currentUser?.id)return;let index=Number(localStorage.getItem("ws-drawer-name-color-"+currentUser.id)||0);if(!Number.isInteger(index)||index<0||index>=drawerNameColors.length)index=0;el.style.color=drawerNameColors[index];el.dataset.colorIndex=String(index)}
+function cycleDrawerNameColor(){const el=$("drawerName");if(!el||!currentUser?.id)return;const next=(Number(el.dataset.colorIndex||0)+1)%drawerNameColors.length;localStorage.setItem("ws-drawer-name-color-"+currentUser.id,String(next));applyDrawerNameColor()}
+$("drawerName")?.addEventListener("click",cycleDrawerNameColor);$("drawerName")?.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();cycleDrawerNameColor()}});
 function setupDrawerProfile(){
  if(!currentProfile)return;
  const accountName=parentViewMode?(currentProfile.display_name||"Espace parent"):(currentProfile.display_name||currentUser?.email||"Mon espace");
@@ -1473,6 +1477,7 @@ function setupDrawerProfile(){
  const schoolName=currentSchoolData?.name||"";
  const drawerName=$("drawerName"),lastName=String(currentProfile.last_name||"").trim(),firstName=String(currentProfile.first_name||"").trim();
  drawerName.innerHTML=lastName&&firstName?'<span>'+escapeHtml(lastName)+'</span><span>'+escapeHtml(firstName)+'</span>':escapeHtml(accountName);
+  drawerName.setAttribute("role","button");drawerName.setAttribute("tabindex","0");drawerName.setAttribute("aria-label","Changer la couleur du nom");applyDrawerNameColor();
  $("drawerRole").textContent=currentProfile.role==="school_staff"&&currentProfile.position_title?currentProfile.position_title:roleName(currentProfile.role,currentProfile.gender||currentProfile.civility);
  $("drawerSchool").textContent=isWebmaster?"Administration de la plateforme":schoolName;
  $("drawerSchool").style.color="var(--ws-accent,var(--g))";
@@ -4571,6 +4576,14 @@ body.account-settings-open #accountSettingsPanel>.panel{display:block!important;
 .drawer-identity #drawerRole{display:block!important;font-size:10px!important;font-weight:750!important;color:var(--muted)!important}
 .drawer-identity #drawerSchool{display:block!important;font-size:10px!important;font-weight:900!important;line-height:1.25!important;color:var(--ws-accent,var(--g))!important}
 @media(max-width:640px){.drawer-media-edit{font-size:8px!important;padding:5px 7px!important}.drawer-identity #drawerName{gap:5px!important;font-size:12px!important}}
+/* Nom de profil sous la couverture, avec palette personnelle de dix couleurs. */
+#appDrawer .drawer-profile{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;padding:0 0 10px!important}
+#appDrawer .drawer-cover{flex:none!important;height:82px!important;width:100%!important}
+#appDrawer .drawer-profile-main{display:flex!important;flex-direction:column!important;align-items:center!important;gap:7px!important;width:100%!important;margin:-27px 0 0!important;padding:0 12px 8px!important;position:relative!important}
+#appDrawer .drawer-avatar-wrap{margin:0 auto!important}
+#appDrawer .drawer-identity{width:100%!important;align-items:center!important;text-align:center!important;gap:4px!important}
+#appDrawer .drawer-identity #drawerName{display:flex!important;justify-content:center!important;flex-wrap:wrap!important;cursor:pointer!important;user-select:none!important;-webkit-user-select:none!important;outline-offset:3px!important}
+#appDrawer .drawer-identity #drawerRole,#appDrawer .drawer-identity #drawerSchool{text-align:center!important}
 </style>
 <style id="webschool-assistant-draggable-bubble">#wsAssistantBubble{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}#wsAssistantBubble:active{cursor:grabbing}#wsAssistantPanel{right:auto;bottom:auto;max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain}</style><style id="admin-management-styles">
 #adminManagementPanel{width:100%;max-width:100%;overflow:auto}.admin-actions-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.admin-actions-grid .rolebox{min-width:0;padding:16px}.admin-actions-grid .field{margin:10px 0}.admin-actions-grid input,.admin-actions-grid select{width:100%;min-width:0;border:1px solid #dce6de;border-radius:10px;padding:11px 12px;background:#fff;color:var(--ink)}.admin-actions-grid .btn.primary{margin-top:8px}.admin-staff-card{border:1px solid var(--line);border-radius:13px;padding:13px;margin:10px 0;background:#fff}.admin-staff-head{display:flex;justify-content:space-between;gap:12px}.admin-staff-head strong,.admin-staff-head small{display:block;overflow-wrap:anywhere}.admin-staff-head small{font-size:11px;color:var(--muted);margin:3px 0}.admin-staff-edit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.admin-staff-edit .field{margin:4px 0}.admin-staff-edit input,.admin-staff-edit select{width:100%;min-width:0;border:1px solid #dce6de;border-radius:9px;padding:9px;background:#fff}.admin-staff-buttons{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.admin-staff-buttons button{width:auto!important;margin:0!important}.admin-staff-edit .hidden{display:none!important}@media(max-width:700px){.admin-actions-grid,.admin-staff-edit{grid-template-columns:1fr}.admin-staff-buttons{grid-column:auto}.admin-staff-buttons button{flex:1}}
