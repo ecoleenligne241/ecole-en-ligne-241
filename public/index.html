@@ -1128,6 +1128,7 @@ body.webmaster-dashboard main>:not(#webmasterView):not(#notificationPage),
 body.member-dashboard main>:not(#memberView):not(#notificationPage):not(#parentPublicView){display:none!important}
 #webmasterNewBase,#memberNewBase{display:flex!important}
 #webmasterNav:empty,#memberNav:empty{display:none!important}
+.memory-heading{font-size:19px;font-weight:900;letter-spacing:.08em;color:var(--ink);margin:4px 0 0}.memory-caption{font-size:12px!important;margin:0 0 8px!important}.memory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:900px}.memory-card{min-width:0;border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff;box-shadow:0 5px 18px #153d2808}.memory-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.memory-card-head strong{font-size:14px}.memory-card-head span{font-size:12px;font-weight:850;color:var(--g);font-variant-numeric:tabular-nums}.memory-track{height:13px;border-radius:99px;overflow:hidden;background:#edf2ee;position:relative;isolation:isolate}.memory-bar{height:100%;width:100%;border-radius:99px;background:linear-gradient(to left,#2c9b63 0%,#e8bd36 60%,#c74747 100%);transition:transform .8s cubic-bezier(.2,.7,.2,1);transform:scaleX(0);will-change:transform}.memory-global-bar{transform-origin:left center}.memory-remaining-bar{transform-origin:right center}.memory-values{font-size:12px;font-weight:800;margin-top:9px;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.memory-direction{display:block;font-size:10px;color:var(--muted);margin-top:4px;line-height:1.35}.memory-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;width:100%;max-width:900px;margin-top:10px}.memory-footer span{font-size:10px;color:var(--muted)}.memory-footer button{width:auto!important;margin:0!important;padding:7px 11px!important;font-size:11px}.memory-note{font-size:10px!important;color:var(--muted);max-width:900px!important;margin-top:6px!important}.memory-grid+.memory-footer{margin-top:10px}@media(max-width:520px){.memory-grid{gap:8px}.memory-card{padding:10px}.memory-card-head{align-items:flex-start;flex-direction:column;gap:3px}.memory-card-head strong{font-size:13px}.memory-card-head span{font-size:11px}.memory-values{font-size:10px}.memory-direction{font-size:9px}.memory-heading{font-size:17px}}
 </style>
 </head>
 <body>
@@ -1154,7 +1155,7 @@ body.member-dashboard main>:not(#memberView):not(#notificationPage):not(#parentP
 <section id="activationView" class="hidden"><div class="hero"><div class="eyebrow">Activation sécurisée</div><h1>Bienvenue dans Web School 241</h1><p>Choisissez votre mot de passe personnel pour activer votre compte.</p></div><div class="panel" style="max-width:520px;margin:auto"><form id="activationForm"><div class="field"><label for="activationPassword">Nouveau mot de passe</label><input id="activationPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="activationPasswordConfirm">Confirmer le mot de passe</label><input id="activationPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required></div><div id="activationError" class="error" role="alert"></div><button class="btn primary" type="submit" id="activateAccountButton">Activer mon compte</button></form></div></section>
 <section id="webmasterView" class="hidden">
 <div class="dashhead"><div><div class="eyebrow">Administration globale</div><h2>Espace Webmaster</h2><p id="webmasterName">Connecté en tant que Webmaster administrateur.</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button class="btn secondary" id="platformOpeningShortcut" type="button">Modifier l’image de démarrage</button></div></div>
-<nav class="quicknav" id="webmasterNav"></nav><section id="webmasterNewBase" class="new-base-workspace"><div class="eyebrow">Nouvelle base</div><h2>Bienvenue dans le nouvel espace Webmaster</h2><p>Les anciens modules sont mis de côté. Nous allons reconstruire ici les rubriques de l’administration, une par une.</p></section>
+<nav class="quicknav" id="webmasterNav"></nav><section id="webmasterNewBase" class="new-base-workspace"><div class="memory-heading">MEMOIRES</div><p class="memory-caption">Suivi de la capacité de stockage des fichiers sur Supabase Storage.</p><div class="memory-grid"><article class="memory-card"><div class="memory-card-head"><strong>Globale</strong><span id="memoryGlobalPercent">—</span></div><div class="memory-track" role="img" aria-label="Capacité globale disponible"><div id="memoryGlobalBar" class="memory-bar memory-global-bar"></div></div><div class="memory-values" id="memoryGlobalValues">Chargement…</div><small class="memory-direction">La réserve se vide de droite vers la gauche.</small></article><article class="memory-card"><div class="memory-card-head"><strong>Restant</strong><span id="memoryRemainingPercent">—</span></div><div class="memory-track" role="img" aria-label="Capacité restante"><div id="memoryRemainingBar" class="memory-bar memory-remaining-bar"></div></div><div class="memory-values" id="memoryRemainingValues">Chargement…</div><small class="memory-direction">La capacité restante se remplit de droite vers la gauche.</small></article></div><div class="memory-footer"><span id="memoryUpdatedAt">Données non encore actualisées</span><button type="button" class="btn secondary" id="refreshMemoryStats">Actualiser</button></div><p class="memory-note" id="memoryStatsNote">Les valeurs proviennent du suivi des fichiers Supabase Storage et du quota global configuré. Elles ne représentent pas la taille de la base PostgreSQL.</p></section>
 <div class="panel hidden" data-nav-page="platform-opening" id="platformOpeningPanel"><h2>Image d’ouverture de Web School 241</h2><p class="sub">Ce visuel est affiché à toute personne qui ouvre le lien de la plateforme, avant la connexion. Il est indépendant des logos des établissements.</p><form id="platformOpeningForm"><div class="field"><label for="platformOpeningFile">Nouvelle image ou logo (JPEG, PNG, WebP, HEIC/HEIF — 15 Mo maximum)</label><input id="platformOpeningFile" type="file" accept="image/*,.heic,.heif" required><small class="sub">L’image sera automatiquement redimensionnée et compressée en WebP. Les transparences PNG sont conservées.</small></div><div style="display:flex;align-items:center;gap:10px;margin:8px 0"><strong style="font-size:13px">Mini-aperçu</strong><div id="platformOpeningPreviewWrap" style="width:76px;height:64px;flex:0 0 76px;display:grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;overflow:hidden"><img id="platformOpeningPreview" class="hidden" alt="Mini-aperçu du visuel d’ouverture" style="width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain"><span id="platformOpeningFallback" class="sub" style="font-size:9px;text-align:center;line-height:1.1">Aucune image</span></div><span class="sub" style="font-size:11px">Image sélectionnée</span></div><div id="platformOpeningMessage" class="sub" role="status" style="margin-top:12px"></div><button class="btn primary" id="savePlatformOpening" type="submit">Enregistrer l’image d’ouverture</button></form></div>
 <div class="panel" data-nav-page="create">
 <h2>Créer un établissement</h2><p class="sub">Chaque établissement reçoit automatiquement un identifiant permanent à sa création.</p>
@@ -1502,8 +1503,10 @@ function setupQuickNav(view){
    homeButton.classList.add("active");
    closeDrawer();
   };
-  homeButton.onclick=showWebmasterHome;
+  homeButton.onclick=()=>{showWebmasterHome();renderWebmasterMemory();};
+  $("refreshMemoryStats")?.addEventListener("click",renderWebmasterMemory);
   showWebmasterHome();
+  renderWebmasterMemory();
   return;
  }
  if(window.__WS241_NEW_BASE){
@@ -3132,6 +3135,37 @@ async function loadStorageUsage(){
   if(fnError||data?.error){console.warn("Suivi du stockage indisponible",data?.error||fnError?.message);return null}
   return data;
  }catch(err){console.warn("Suivi du stockage indisponible",err?.message||err);return null}
+}
+async function renderWebmasterMemory(){
+ const globalBar=$("memoryGlobalBar"),remainingBar=$("memoryRemainingBar");
+ if(!globalBar||!remainingBar||currentProfile?.role!=="webmaster_admin")return;
+ $("memoryGlobalValues").textContent="Lecture de Supabase Storage…";
+ $("memoryRemainingValues").textContent="Lecture de Supabase Storage…";
+ const data=await loadStorageUsage();
+ if(!data||data.success!==true){
+  $("memoryGlobalValues").textContent="Données indisponibles";
+  $("memoryRemainingValues").textContent="Données indisponibles";
+  $("memoryStatsNote").textContent="Impossible de lire le suivi Supabase Storage. Réessayez plus tard.";
+  $("memoryGlobalPercent").textContent="—";$("memoryRemainingPercent").textContent="—";
+  globalBar.style.transform="scaleX(0)";remainingBar.style.transform="scaleX(0)";
+  return;
+ }
+ const quota=Math.max(0,Number(data.global_quota_bytes)||0);
+ const used=Math.max(0,Number(data.global_usage_bytes)||0);
+ const remaining=Math.max(0,quota-used);
+ const usedPct=quota>0?Math.min(100,used/quota*100):0;
+ const remainingPct=quota>0?Math.max(0,100-usedPct):0;
+ const fmt=bytes=>formatStorage(bytes);
+ $("memoryGlobalPercent").textContent=usedPct.toFixed(1).replace(".",",")+" % utilisés";
+ $("memoryRemainingPercent").textContent=remainingPct.toFixed(1).replace(".",",")+" %";
+ $("memoryGlobalValues").textContent=fmt(used)+" consommés sur "+fmt(quota);
+ $("memoryRemainingValues").textContent=fmt(remaining)+" disponibles sur "+fmt(quota);
+ // La jauge globale perd sa partie colorée à mesure que l’espace est consommé.
+ // La jauge « Restant » se remplit depuis son bord droit vers la gauche.
+ globalBar.style.transform="scaleX("+Math.max(0,1-usedPct/100)+")";
+ remainingBar.style.transform="scaleX("+Math.max(0,remainingPct/100)+")";
+ $("memoryUpdatedAt").textContent="Mis à jour à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+ $("memoryStatsNote").textContent=(data.plan_label?"Offre configurée : "+data.plan_label+". ":"")+"Suivi des fichiers Supabase Storage et du quota global configuré. Ce graphique ne mesure pas la taille de la base PostgreSQL.";
 }
 function formatStorage(bytes){const mb=(Number(bytes)||0)/1048576;return mb>=1024?(mb/1024).toFixed(2)+" Go":mb.toFixed(mb<10?2:1)+" Mo"}
 function storageState(percent){return percent>=90?"critical":percent>=80?"orange":percent>=60?"warning":"normal"}
