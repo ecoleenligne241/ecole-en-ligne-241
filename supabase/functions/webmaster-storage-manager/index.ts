@@ -116,6 +116,7 @@ Deno.serve(async (req: Request) => {
         remaining_allocation_bytes: Math.max(0, globalQuotaBytes - allocatedQuotaBytes),
         school_count: schools?.length || 0,
         usage: scanned.usage,
+        school_allocations: (schools || []).map((school: any) => ({ id: school.id, name: school.name, storage_quota_mb: Number(school.storage_quota_mb || 0) })),
         attribution_rule: "Les fichiers placés dans un dossier racine portant l'identifiant UUID d'un établissement sont comptabilisés dans son espace ; tous les fichiers sont comptés dans la consommation globale."
       });
     }
@@ -204,7 +205,14 @@ Deno.serve(async (req: Request) => {
         allocation_mode: settings.allocation_mode || "least_active",
         allocated_quota_bytes: applied?.allocated_quota_bytes ?? currentMb * MB,
         remaining_allocation_bytes: applied?.remaining_allocation_bytes ?? 0,
-        reallocations: allocationPayload.filter((a: any) => Number(a.quota_mb) !== Number(schools.find((s: any) => s.id === a.school_id)?.storage_quota_mb)).length
+        reallocations: allocationPayload
+          .filter((a: any) => Number(a.quota_mb) !== Number(schools.find((s: any) => s.id === a.school_id)?.storage_quota_mb))
+          .map((a: any) => ({
+            school_id: a.school_id,
+            school_name: schools.find((s: any) => s.id === a.school_id)?.name || "Établissement",
+            previous_quota_mb: Number(schools.find((s: any) => s.id === a.school_id)?.storage_quota_mb || 0),
+            new_quota_mb: Number(a.quota_mb)
+          }))
       });
     }
 
