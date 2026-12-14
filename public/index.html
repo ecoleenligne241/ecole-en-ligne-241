@@ -1479,7 +1479,7 @@ function setupQuickNav(view){
  if(!wm&&["parent","school_founder","school_director","school_staff","teacher"].includes(role)&&!nav.querySelector('[data-page="students"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="students">Élèves & classes</button>');
  if(!wm&&["school_founder","school_director","school_staff"].includes(role)){let b=nav.querySelector('[data-page="services"]');if(!b){nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="services">Mes services</button>');b=nav.querySelector('[data-page="services"]')}if(b)b.textContent="Mes services";}
  if(!wm&&["school_founder","school_director"].includes(role)&&!nav.querySelector('[data-page="contract"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="contract">Contrat</button>');
- if((wm||["school_founder","school_director"].includes(role)||(role==="school_staff"&&/secr[ée]tariat|secr[ée]taire/i.test(currentProfile?.position_title||"")))&&!nav.querySelector('[data-page="admin"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="admin">Personnel</button>');
+ if((wm||["school_founder","school_director"].includes(role))&&!nav.querySelector('[data-page="admin"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="admin">Personnel</button>');
  const financeAccess=!wm&&(role==="school_founder"||(role==="school_staff"&&/(comptab|tr[eé]sor)/i.test(currentProfile?.position_title||"")));
  if(financeAccess&&!nav.querySelector('[data-page="accounting-school"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="accounting-school">Comptabilité & trésorerie</button>');
  if(!wm&&role==="teacher"&&!nav.querySelector('[data-page="parent-password"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="parent-password">Mot de passe d’un parent</button>');
@@ -4827,7 +4827,7 @@ let adminSelectedSchoolId="";
 function adminIsWebmaster(){return currentProfile?.role==="webmaster_admin"}
 function adminManagedSchoolId(){return adminIsWebmaster()?adminSelectedSchoolId:currentProfile?.school_id||""}
 function adminIsSecretary(){return currentProfile?.role==="school_staff"&&/secr[ée]tariat|secr[ée]taire/i.test(String(currentProfile?.position_title||""))}
-function adminCanManageStaff(){return adminIsWebmaster()||["school_founder","school_director"].includes(currentProfile?.role)||adminIsSecretary()}
+function adminCanManageStaff(){return adminIsWebmaster()||["school_founder","school_director"].includes(currentProfile?.role)}
 function adminAllowedRoles(){return adminIsWebmaster()||currentProfile?.role==="school_founder"?["school_director","school_staff","teacher"]:["school_staff","teacher"]}
 async function loadAdminSchoolOptions(){
  const wrap=$("adminSchoolScope"),select=$("adminSchoolSelect");if(!adminIsWebmaster()||!wrap||!select)return;
@@ -4846,8 +4846,8 @@ function adminPositionSelect(selected="Personnel administratif"){const options=[
 async function loadAdminClassOptions(){
  const allowed=adminCanManageStaff(),schoolId=adminManagedSchoolId();
  if(!allowed||!schoolId){$("adminCreateStaffBox")?.classList.add("hidden");return;}
- const founder=currentProfile.role==="school_founder",secretary=adminIsSecretary(),webmaster=adminIsWebmaster();
- $("adminHierarchyHint").textContent=webmaster?"Le Webmaster peut gérer les directeurs, les personnels administratifs et les enseignants de l’établissement sélectionné.":founder?"La fondatrice peut ajouter, modifier et retirer tous les membres de son établissement : directeur, personnel administratif et enseignants.":secretary?"Le secrétariat autorisé peut ajouter et gérer les membres du personnel et leurs affectations. La nomination du directeur reste réservée à la fondatrice.":"Le directeur peut ajouter, modifier et retirer les membres placés sous son autorité. La fondatrice reste seule habilitée à gérer le poste de directeur.";
+ const founder=currentProfile.role==="school_founder",webmaster=adminIsWebmaster();
+ $("adminHierarchyHint").textContent=webmaster?"Le Webmaster peut gérer les directeurs, les personnels administratifs et les enseignants de l’établissement sélectionné.":founder?"La fondatrice peut ajouter, modifier et retirer tous les membres de son établissement : directeur, personnel administratif et enseignants.":"Le directeur peut ajouter, modifier et retirer les membres placés sous son autorité. La fondatrice reste seule habilitée à gérer le poste de directeur.";
  $("adminCreateStaffBox")?.classList.toggle("hidden",!allowed);
  $("adminAddStudentBox")?.classList.toggle("hidden",!founder);
  const roles=adminAllowedRoles();
