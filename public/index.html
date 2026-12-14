@@ -3078,7 +3078,7 @@ async function openPlatformConversation(id,subject){
  $("platformMessageForm").onsubmit=async e=>{e.preventDefault();const input=e.currentTarget.elements.message,bodyText=input.value.trim();if(!bodyText)return;const b=e.currentTarget.querySelector("button");b.disabled=true;const {error:se}=await client.from("platform_messages").insert({conversation_id:id,sender_id:currentUser.id,body:bodyText});b.disabled=false;if(se){alert("Message non envoyé : "+se.message);return}await openPlatformConversation(id,subject);await loadPlatformMessaging()};
  if(platformMessagingLiveChannel)client.removeChannel(platformMessagingLiveChannel);platformMessagingLiveChannel=client.channel("platform-messages-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"platform_messages",filter:"conversation_id=eq."+id},()=>openPlatformConversation(id,subject)).subscribe();
 }
-$("platformMessageNewForm")?.addEventListener("submit",async e=>{e.preventDefault();const status=$("platformMessageStatus"),subject=$("platformMessageSubject").value.trim(),firstMessage=$("platformMessageFirstBody").value.trim(),recipients=[...platformSelectedRecipientIds].filter(x=>x&&x!==currentUser.id);if(currentProfile?.role==="webmaster_admin"&&!$("platformSchoolFilter")?.value){status.textContent="Choisissez d’abord un établissement.";return}if(!recipients.length){status.textContent="Sélectionnez au moins un destinataire.";return}if(!firstMessage){status.textContent="Rédigez votre message avant de l’envoyer.";return}const b=$("platformMessageStart");b.disabled=true;status.textContent="Envoi du message…";try{const {data:c,error:ce}=await client.from("platform_conversations").insert({subject:subject||"Échange officiel",created_by:currentUser.id}).select("id,subject").single();if(ce)throw ce;// Le déclencheur Supabase ajoute déjà created_by comme membre.\nconst participants=[...new Set(recipients)].filter(user_id=>user_id!==currentUser.id).map(user_id=>({conversation_id:c.id,user_id}));const {error:me}=await client.from("platform_conversation_members").insert(participants);if(me)throw me;const {error:messageError}=await client.from("platform_messages").insert({conversation_id:c.id,sender_id:currentUser.id,body:firstMessage});if(messageError)throw messageError;$("platformMessageSubject").value="";$("platformMessageFirstBody").value="";platformSelectedRecipientIds.clear();platformRecipientSelectionMode=false;renderPlatformRecipientList();status.textContent="Message envoyé à "+recipients.length+" destinataire(s).";activePlatformConversationId=c.id;await loadPlatformMessaging();await openPlatformConversation(c.id,c.subject)}catch(err){status.textContent="Impossible d’envoyer le message : "+err.message}finally{b.disabled=false}});
+$("platformMessageNewForm")?.addEventListener("submit",async e=>{e.preventDefault();const status=$("platformMessageStatus"),subject=$("platformMessageSubject").value.trim(),firstMessage=$("platformMessageFirstBody").value.trim(),recipients=[...platformSelectedRecipientIds].filter(x=>x&&x!==currentUser.id);if(currentProfile?.role==="webmaster_admin"&&!$("platformSchoolFilter")?.value){status.textContent="Choisissez d’abord un établissement.";return}if(!recipients.length){status.textContent="Sélectionnez au moins un destinataire.";return}if(!firstMessage){status.textContent="Rédigez votre message avant de l’envoyer.";return}const b=$("platformMessageStart");b.disabled=true;status.textContent="Envoi du message…";try{const {data:c,error:ce}=await client.from("platform_conversations").insert({subject:subject||"Échange officiel",created_by:currentUser.id}).select("id,subject").single();if(ce)throw ce;const participants=[...new Set([currentUser.id,...recipients])].map(user_id=>({conversation_id:c.id,user_id}));const {error:me}=await client.from("platform_conversation_members").insert(participants);if(me)throw me;const {error:messageError}=await client.from("platform_messages").insert({conversation_id:c.id,sender_id:currentUser.id,body:firstMessage});if(messageError)throw messageError;$("platformMessageSubject").value="";$("platformMessageFirstBody").value="";platformSelectedRecipientIds.clear();platformRecipientSelectionMode=false;renderPlatformRecipientList();status.textContent="Message envoyé à "+recipients.length+" destinataire(s).";activePlatformConversationId=c.id;await loadPlatformMessaging();await openPlatformConversation(c.id,c.subject)}catch(err){status.textContent="Impossible d’envoyer le message : "+err.message}finally{b.disabled=false}});
 $("refreshPlatformMessaging")?.addEventListener("click",loadPlatformMessaging);
 
 async function loadStorageUsage(){
@@ -3380,12 +3380,14 @@ $("accountingExpenseForm").addEventListener("submit",async e=>{e.preventDefault(
 $("accountingPaymentDate").value=new Date().toISOString().slice(0,10);
 
 let logoutInProgress=false;
-async function logout(){
+function logout(){
  if(logoutInProgress)return;
  logoutInProgress=true;
+ // Déclencher d'abord la fermeture Supabase, puis supprimer immédiatement
+ // la session persistée. Aucun appel réseau ne doit bloquer le retour au login.
  try{if(typeof closeDrawer==="function")closeDrawer()}catch(err){console.warn("Fermeture du menu :",err)}
- const channels=[globalPresenceChannel,schoolPresenceChannel,schoolBrandingChannel,webmasterSupportChannel,webmasterNotificationChannel,memberNotificationChannel,messagingLiveChannel,platformMessagingLiveChannel].filter(Boolean);
- globalPresenceChannel=null;schoolPresenceChannel=null;schoolBrandingChannel=null;webmasterSupportChannel=null;webmasterNotificationChannel=null;memberNotificationChannel=null;messagingLiveChannel=null;platformMessagingLiveChannel=null;
+ const channels=[globalPresenceChannel,schoolPresenceChannel,schoolBrandingChannel,webmasterSupportChannel,webmasterNotificationChannel,memberNotificationChannel].filter(Boolean);
+ globalPresenceChannel=null;schoolPresenceChannel=null;schoolBrandingChannel=null;webmasterSupportChannel=null;webmasterNotificationChannel=null;memberNotificationChannel=null;
  channels.forEach(channel=>{try{const pending=client.removeChannel(channel);pending?.catch?.(()=>{})}catch(_){}});
  currentUser=null;currentProfile=null;currentSchoolData=null;parentViewMode=false;
  try{$("password").value=""}catch(_){}
@@ -3400,12 +3402,11 @@ async function logout(){
   show("loginView");
  }catch(err){console.warn("Réinitialisation visuelle :",err);document.querySelectorAll(".shell main>section").forEach(section=>section.classList.toggle("hidden",section.id!=="loginView"));$("loginView")?.classList.remove("hidden")}
  const authKey=client.auth.storageKey||"sb-moqqalncnmgjowwgiabb-auth-token";
- // Attendre la fin de la déconnexion locale avant de recharger la page.
- // Sinon le rechargement peut démarrer pendant que Supabase écrit encore son état de session.
- try{const {error:signOutError}=await client.auth.signOut({scope:"local"});if(signOutError)console.warn("Supabase signOut :",signOutError)}catch(err){console.warn("Supabase signOut :",err)}
+ try{const pending=client.auth.signOut({scope:"local"});pending?.then?.(result=>{if(result?.error)console.warn("Supabase signOut :",result.error)}).catch(err=>console.warn("Supabase signOut :",err))}catch(err){console.warn("Supabase signOut :",err)}
  try{localStorage.removeItem(authKey)}catch(err){console.warn("Suppression session locale :",err)}
  try{sessionStorage.removeItem(authKey)}catch(err){console.warn("Suppression session temporaire :",err)}
- try{window.location.replace(window.location.pathname+window.location.search+window.location.hash)}catch(_){window.location.reload()}
+ // Recréer le client au prochain chargement : il ne pourra plus restaurer l'ancien jeton.
+ try{window.location.replace(window.location.pathname)}catch(_){window.location.reload()}
 }
 // Un seul gestionnaire en capture pour les boutons du Webmaster, des membres et du menu.
 document.addEventListener("click",event=>{
