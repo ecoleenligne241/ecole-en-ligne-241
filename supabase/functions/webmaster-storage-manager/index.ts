@@ -7,6 +7,75 @@ const corsHeaders = {
 };
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+const MB = 1048576;
+
+async function collectStorageUsage(admin: any, schools: any[]) {
+  const { data: buckets, error } = await admin.storage.listBuckets();
+  if (error) throw new Error("Liste des espaces de stockage indisponible : " + error.message);
+  const usage: Record<string, { bytes: number; files: number }> = {};
+  const schoolIds = new Set((schools || []).map((school: any) => school.id));
+  let globalUsageBytes = 0;
+  let globalFileCount = 0;
+
+  async function scanPath(bucket: string, path: string, depth = 0, schoolId: string | null = null): Promise<void> {
+    if (depth > 8) return;
+    let offset = 0;
+    while (true) {
+      const { data: items, error: listError } = await admin.storage.from(bucket).list(path, { limit: 1000, offset });
+      if (listError) throw listError;
+      for (const item of (items || [])) {
+        const childPath = path ? path + "/" + item.name : item.name;
+        if (item.id == null && item.metadata == null) {
+          const childSchoolId = schoolId || (schoolIds.has(item.name) ? item.name : null);
+          await scanPath(bucket, childPath, depth + 1, childSchoolId);
+        } else {
+          const size = Number(item.metadata?.size || 0);
+          globalUsageBytes += size;
+          globalFileCount += 1;
+          if (schoolId && schoolIds.has(schoolId)) {
+            if (!usage[schoolId]) usage[schoolId] = { bytes: 0, files: 0 };
+            usage[schoolId].bytes += size;
+            usage[schoolId].files += 1;
+          }
+        }
+      }
+      if (!items || items.length < 1000) break;
+      offset += 1000;
+    }
+  }
+  for (const bucket of (buckets || [])) await scanPath(bucket.name, "");
+  return { usage, globalUsageBytes, globalFileCount };
+}
+
+function minimumQuotaMb(bytes: number) {
+  return Math.max(1, Math.ceil(Math.max(0, Number(bytes) || 0) / MB));
+}
+
+function distributeProportionally(donors: any[], amountMb: number) {
+  const totalFree = donors.reduce((sum, d) => sum + d.freeMb, 0);
+  if (amountMb > totalFree) throw new Error("Capacité inutilisée insuffisante chez les autres établissements pour cette augmentation.");
+  let remaining = amountMb;
+  const shares = donors.map(d => {
+    const exact = totalFree ? amountMb * d.freeMb / totalFree : 0;
+    const cut = Math.min(d.freeMb, Math.floor(exact));
+    remaining -= cut;
+    return { ...d, cut, fraction: exact - Math.floor(exact) };
+  });
+  shares.sort((a, b) => b.fraction - a.fraction || b.freeMb - a.freeMb);
+  while (remaining > 0) {
+    let progressed = false;
+    for (const donor of shares) {
+      if (remaining <= 0) break;
+      if (donor.cut < donor.freeMb) {
+        donor.cut += 1;
+        remaining -= 1;
+        progressed = true;
+      }
+    }
+    if (!progressed) throw new Error("Répartition proportionnelle impossible sans réduire un établissement sous sa consommation.");
+  }
+  return new Map(shares.map(d => [d.id, d.cut]));
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -16,7 +85,7 @@ Deno.serve(async (req: Request) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!supabaseUrl || !serviceKey) return reply({ error: "Configuration serveur incomplète." }, 500);
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
     if (!token) return reply({ error: "Connexion requise." }, 401);
     const { data: authData, error: authError } = await admin.auth.getUser(token);
     if (authError || !authData.user) return reply({ error: "Session invalide." }, 401);
@@ -25,93 +94,117 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
 
     if (body.action === "storage-usage") {
-      const { data: schools, error: schoolsError } = await admin.from("schools").select("id,name,status,storage_quota_mb").is("deleted_at", null);
+      const { data: schools, error: schoolsError } = await admin.from("schools")
+        .select("id,name,status,storage_quota_mb,created_at").is("deleted_at", null);
       if (schoolsError) return reply({ error: "Liste des établissements indisponible : " + schoolsError.message }, 500);
-      const { data: buckets, error: bucketsError } = await admin.storage.listBuckets();
-      if (bucketsError) return reply({ error: "Liste des espaces de stockage indisponible : " + bucketsError.message }, 500);
-      const { data: settings, error: settingsError } = await admin.from("platform_storage_settings").select("global_quota_bytes,plan_label").eq("id", true).single();
+      const { data: settings, error: settingsError } = await admin.from("platform_storage_settings")
+        .select("global_quota_bytes,plan_label,allocation_mode").eq("id", true).single();
       if (settingsError || !settings) return reply({ error: "Configuration de la capacité globale indisponible." }, 500);
-      const usage: Record<string, { bytes: number; files: number }> = {};
-      const schoolIds = new Set((schools || []).map((school: any) => school.id));
-      let globalUsageBytes = 0;
-      let globalFileCount = 0;
-      async function scanPath(bucket: string, path: string, depth = 0, schoolId: string | null = null): Promise<void> {
-        if (depth > 8) return;
-        let offset = 0;
-        while (true) {
-          const { data: items, error } = await admin.storage.from(bucket).list(path, { limit: 1000, offset });
-          if (error) throw error;
-          for (const item of (items || [])) {
-            const childPath = path ? path + "/" + item.name : item.name;
-            if (item.id == null && item.metadata == null) {
-              const childSchoolId = schoolId || (schoolIds.has(item.name) ? item.name : null);
-              await scanPath(bucket, childPath, depth + 1, childSchoolId);
-            } else {
-              const size = Number(item.metadata?.size || 0);
-              globalUsageBytes += size;
-              globalFileCount += 1;
-              if (schoolId && schoolIds.has(schoolId)) {
-                if (!usage[schoolId]) usage[schoolId] = { bytes: 0, files: 0 };
-                usage[schoolId].bytes += size;
-                usage[schoolId].files += 1;
-              }
-            }
-          }
-          if (!items || items.length < 1000) break;
-          offset += 1000;
-        }
-      }
-      try {
-        for (const bucket of (buckets || [])) await scanPath(bucket.name, "");
-      } catch (storageError) {
-        return reply({ error: "Lecture des fichiers impossible : " + (storageError instanceof Error ? storageError.message : String(storageError)) }, 500);
-      }
+      let scanned;
+      try { scanned = await collectStorageUsage(admin, schools || []); }
+      catch (storageError) { return reply({ error: "Lecture des fichiers impossible : " + (storageError instanceof Error ? storageError.message : String(storageError)) }, 500); }
       const globalQuotaBytes = Number(settings.global_quota_bytes);
-      const allocatedQuotaBytes = (schools || []).reduce((sum: number, school: any) => sum + Math.max(0, Number(school.storage_quota_mb) || 0) * 1048576, 0);
+      const allocatedQuotaBytes = (schools || []).reduce((sum: number, school: any) => sum + Math.max(0, Number(school.storage_quota_mb) || 0) * MB, 0);
       return reply({
         success: true,
         plan_label: settings.plan_label,
+        allocation_mode: settings.allocation_mode || "least_active",
         global_quota_bytes: globalQuotaBytes,
-        global_usage_bytes: globalUsageBytes,
-        global_file_count: globalFileCount,
+        global_usage_bytes: scanned.globalUsageBytes,
+        global_file_count: scanned.globalFileCount,
         allocated_quota_bytes: allocatedQuotaBytes,
         remaining_allocation_bytes: Math.max(0, globalQuotaBytes - allocatedQuotaBytes),
         school_count: schools?.length || 0,
-        usage,
+        usage: scanned.usage,
         attribution_rule: "Les fichiers placés dans un dossier racine portant l'identifiant UUID d'un établissement sont comptabilisés dans son espace ; tous les fichiers sont comptés dans la consommation globale."
       });
+    }
+
+    if (body.action === "set-allocation-mode") {
+      const mode = String(body.mode || "");
+      if (!["least_active", "proportional"].includes(mode)) return reply({ error: "Choisissez un mode de réallocation valide." }, 400);
+      const { error } = await admin.from("platform_storage_settings")
+        .update({ allocation_mode: mode, updated_by: actor.user_id, updated_at: new Date().toISOString() }).eq("id", true);
+      if (error) return reply({ error: "Mode de réallocation non enregistré : " + error.message }, 400);
+      return reply({ success: true, allocation_mode: mode });
     }
 
     if (body.action === "set-storage-quota") {
       const schoolId = String(body.school_id || "");
       const quotaMb = Number(body.quota_mb);
       if (!schoolId || !Number.isSafeInteger(quotaMb) || quotaMb < 1) return reply({ error: "Choisissez un établissement et une capacité entière d'au moins 1 Mo." }, 400);
-      const { data: school, error: schoolError } = await admin.from("schools").select("id,name,storage_quota_mb").eq("id", schoolId).is("deleted_at", null).single();
-      if (schoolError || !school) return reply({ error: "Établissement introuvable." }, 404);
-      const { data: settings, error: settingsError } = await admin.from("platform_storage_settings").select("global_quota_bytes").eq("id", true).single();
+
+      const { data: schools, error: schoolsError } = await admin.from("schools")
+        .select("id,name,storage_quota_mb,created_at").is("deleted_at", null);
+      if (schoolsError || !schools) return reply({ error: "Allocations actuelles indisponibles." }, 500);
+      const target = schools.find((s: any) => s.id === schoolId);
+      if (!target) return reply({ error: "Établissement introuvable." }, 404);
+      const { data: settings, error: settingsError } = await admin.from("platform_storage_settings")
+        .select("global_quota_bytes,allocation_mode").eq("id", true).single();
       if (settingsError || !settings) return reply({ error: "Capacité globale indisponible." }, 500);
-      const { data: allSchools, error: allSchoolsError } = await admin.from("schools").select("id,storage_quota_mb").is("deleted_at", null);
-      if (allSchoolsError) return reply({ error: "Allocations actuelles indisponibles." }, 500);
-      const currentMb = (allSchools || []).reduce((sum: number, item: any) => sum + Math.max(0, Number(item.storage_quota_mb) || 0), 0);
-      const proposedMb = currentMb - Number(school.storage_quota_mb || 0) + quotaMb;
-      if (proposedMb * 1048576 > Number(settings.global_quota_bytes)) {
-        const availableForSchool = Math.max(0, Math.floor(Number(settings.global_quota_bytes) / 1048576 - (currentMb - Number(school.storage_quota_mb || 0))));
-        return reply({ error: "Capacité globale insuffisante. Cet établissement peut recevoir au maximum " + availableForSchool + " Mo avec la répartition actuelle.", max_quota_mb: availableForSchool }, 409);
-      }
-      const previousMb = Number(school.storage_quota_mb || 0);
-      const { error: updateError } = await admin.from("schools").update({ storage_quota_mb: quotaMb }).eq("id", schoolId);
-      if (updateError) return reply({ error: "Allocation non enregistrée : " + updateError.message }, updateError.message.includes("Capacité globale") ? 409 : 400);
-      const { error: auditError } = await admin.from("platform_storage_allocation_events").insert({
-        school_id: schoolId, previous_quota_mb: previousMb, new_quota_mb: quotaMb, changed_by: actor.user_id
+
+      let scanned;
+      try { scanned = await collectStorageUsage(admin, schools); }
+      catch (storageError) { return reply({ error: "Impossible de mesurer les consommations : " + (storageError instanceof Error ? storageError.message : String(storageError)) }, 500); }
+
+      const currentMb = schools.reduce((sum: number, s: any) => sum + Number(s.storage_quota_mb || 0), 0);
+      const totalMb = Math.floor(Number(settings.global_quota_bytes) / MB);
+      const targetUsage = Number(scanned.usage[schoolId]?.bytes || 0);
+      const targetMinimumMb = minimumQuotaMb(targetUsage);
+      if (quotaMb < targetMinimumMb) return reply({ error: "Cette capacité serait inférieure à la consommation actuelle de l'établissement (" + targetMinimumMb + " Mo minimum)." }, 409);
+
+      const quotas = new Map<string, number>(schools.map((s: any) => [s.id, Number(s.storage_quota_mb || 0)]));
+      const previousTargetMb = Number(target.storage_quota_mb || 0);
+      const increaseMb = Math.max(0, quotaMb - previousTargetMb);
+      const donors = schools.filter((s: any) => s.id !== schoolId).map((s: any) => {
+        const usedBytes = Number(scanned.usage[s.id]?.bytes || 0);
+        const minimumMb = minimumQuotaMb(usedBytes);
+        const current = Number(s.storage_quota_mb || 0);
+        return { id: s.id, name: s.name, currentMb: current, minimumMb, freeMb: Math.max(0, current - minimumMb), usedBytes };
       });
-      if (auditError) return reply({ error: "Allocation enregistrée, mais historique non écrit : " + auditError.message }, 500);
+      const totalFreeMb = donors.reduce((sum: number, d: any) => sum + d.freeMb, 0);
+      if (increaseMb > totalFreeMb) {
+        return reply({ error: "Augmentation impossible : les autres établissements ne disposent que de " + totalFreeMb + " Mo réellement inutilisés, sans réduire leur capacité sous leur consommation.", available_donor_mb: totalFreeMb }, 409);
+      }
+
+      if (increaseMb > 0) {
+        const mode = settings.allocation_mode || "least_active";
+        if (mode === "proportional") {
+          const cuts = distributeProportionally(donors, increaseMb);
+          for (const donor of donors) quotas.set(donor.id, donor.currentMb - (cuts.get(donor.id) || 0));
+        } else {
+          donors.sort((a: any, b: any) => b.freeMb - a.freeMb || a.usedBytes - b.usedBytes || a.name.localeCompare(b.name, "fr"));
+          let remaining = increaseMb;
+          for (const donor of donors) {
+            if (remaining <= 0) break;
+            const cut = Math.min(remaining, donor.freeMb);
+            quotas.set(donor.id, donor.currentMb - cut);
+            remaining -= cut;
+          }
+          if (remaining > 0) return reply({ error: "Réallocation impossible sans réduire un établissement sous sa consommation." }, 409);
+        }
+      }
+      quotas.set(schoolId, quotaMb);
+      const allocationPayload = schools.map((s: any) => ({
+        school_id: s.id,
+        quota_mb: quotas.get(s.id),
+        minimum_mb: minimumQuotaMb(Number(scanned.usage[s.id]?.bytes || 0))
+      }));
+      const { data: applied, error: applyError } = await admin.rpc("apply_school_storage_allocations", {
+        p_allocations: allocationPayload,
+        p_actor: actor.user_id,
+        p_mode: settings.allocation_mode || "least_active"
+      });
+      if (applyError || applied?.error) return reply({ error: "Réallocation non enregistrée : " + (applyError?.message || applied?.error) }, 409);
       return reply({
         success: true,
-        school_name: school.name,
-        previous_quota_mb: previousMb,
+        school_name: target.name,
+        previous_quota_mb: previousTargetMb,
         storage_quota_mb: quotaMb,
-        allocated_quota_bytes: proposedMb * 1048576,
-        remaining_allocation_bytes: Math.max(0, Number(settings.global_quota_bytes) - proposedMb * 1048576)
+        allocation_mode: settings.allocation_mode || "least_active",
+        allocated_quota_bytes: applied?.allocated_quota_bytes ?? currentMb * MB,
+        remaining_allocation_bytes: applied?.remaining_allocation_bytes ?? 0,
+        reallocations: allocationPayload.filter((a: any) => Number(a.quota_mb) !== Number(schools.find((s: any) => s.id === a.school_id)?.storage_quota_mb)).length
       });
     }
 
