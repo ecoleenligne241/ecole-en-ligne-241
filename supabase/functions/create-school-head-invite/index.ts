@@ -78,25 +78,36 @@ Deno.serve(async (req: Request) => {
     }
 
     if (body.action === "storage-usage") {
-      const { data: schools, error: schoolsError } = await admin.from("schools").select("id,name,status").is("deleted_at", null);
+      const { data: schools, error: schoolsError } = await admin.from("schools").select("id,name,status,storage_quota_mb").is("deleted_at", null);
       if (schoolsError) return reply({ error: "Liste des établissements indisponible : " + schoolsError.message }, 500);
       const { data: buckets, error: bucketsError } = await admin.storage.listBuckets();
       if (bucketsError) return reply({ error: "Liste des espaces de stockage indisponible : " + bucketsError.message }, 500);
+      const { data: settings, error: settingsError } = await admin.from("platform_storage_settings").select("global_quota_bytes,plan_label").eq("id", true).single();
+      if (settingsError || !settings) return reply({ error: "Configuration de la capacité globale indisponible : " + (settingsError?.message || "paramètre absent") }, 500);
       const usage: Record<string, { bytes: number; files: number }> = {};
-      async function scanFolder(bucket: string, schoolId: string, path: string, depth = 0): Promise<void> {
+      const schoolIds = new Set((schools || []).map((school: any) => school.id));
+      let globalUsageBytes = 0;
+      let globalFileCount = 0;
+      async function scanPath(bucket: string, path: string, depth = 0, schoolId: string | null = null): Promise<void> {
         if (depth > 8) return;
         let offset = 0;
         while (true) {
           const { data: items, error } = await admin.storage.from(bucket).list(path, { limit: 1000, offset });
           if (error) throw error;
           for (const item of (items || [])) {
-            const childPath = path + "/" + item.name;
+            const childPath = path ? path + "/" + item.name : item.name;
             if (item.id == null && item.metadata == null) {
-              await scanFolder(bucket, schoolId, childPath, depth + 1);
+              const childSchoolId = schoolId || (schoolIds.has(item.name) ? item.name : null);
+              await scanPath(bucket, childPath, depth + 1, childSchoolId);
             } else {
-              if (!usage[schoolId]) usage[schoolId] = { bytes: 0, files: 0 };
-              usage[schoolId].bytes += Number(item.metadata?.size || 0);
-              usage[schoolId].files += 1;
+              const size = Number(item.metadata?.size || 0);
+              globalUsageBytes += size;
+              globalFileCount += 1;
+              if (schoolId && schoolIds.has(schoolId)) {
+                if (!usage[schoolId]) usage[schoolId] = { bytes: 0, files: 0 };
+                usage[schoolId].bytes += size;
+                usage[schoolId].files += 1;
+              }
             }
           }
           if (!items || items.length < 1000) break;
@@ -104,11 +115,56 @@ Deno.serve(async (req: Request) => {
         }
       }
       try {
-        for (const school of (schools || [])) {
-          for (const bucket of (buckets || [])) await scanFolder(bucket.name, school.id, school.id);
-        }
-      } catch (storageError) { return reply({ error: "Lecture des fichiers impossible : " + (storageError instanceof Error ? storageError.message : String(storageError)) }, 500); }
-      return reply({ success: true, total_quota_bytes: 1073741824, school_count: schools?.length || 0, per_school_quota_bytes: 1073741824 / Math.max(1, schools?.length || 1), usage, attribution_rule: "Chaque fichier doit être rangé dans un dossier dont le premier segment est l’identifiant UUID de l’établissement." });
+        for (const bucket of (buckets || [])) await scanPath(bucket.name, "");
+      } catch (storageError) {
+        return reply({ error: "Lecture des fichiers impossible : " + (storageError instanceof Error ? storageError.message : String(storageError)) }, 500);
+      }
+      const globalQuotaBytes = Number(settings.global_quota_bytes);
+      const allocatedQuotaBytes = (schools || []).reduce((sum: number, school: any) => sum + Math.max(0, Number(school.storage_quota_mb) || 0) * 1048576, 0);
+      return reply({
+        success: true,
+        plan_label: settings.plan_label,
+        global_quota_bytes: globalQuotaBytes,
+        global_usage_bytes: globalUsageBytes,
+        global_file_count: globalFileCount,
+        allocated_quota_bytes: allocatedQuotaBytes,
+        remaining_allocation_bytes: Math.max(0, globalQuotaBytes - allocatedQuotaBytes),
+        school_count: schools?.length || 0,
+        usage,
+        attribution_rule: "Les fichiers placés dans un dossier racine portant l'identifiant UUID d'un établissement sont comptabilisés dans son espace ; tous les fichiers sont comptés dans la consommation globale."
+      });
+    }
+    if (body.action === "set-storage-quota") {
+      const schoolId = String(body.school_id || "");
+      const quotaMb = Number(body.quota_mb);
+      if (!schoolId || !Number.isSafeInteger(quotaMb) || quotaMb < 1) return reply({ error: "Choisissez un établissement et une capacité entière d'au moins 1 Mo." }, 400);
+      const { data: school, error: schoolError } = await admin.from("schools").select("id,name,storage_quota_mb").eq("id", schoolId).is("deleted_at", null).single();
+      if (schoolError || !school) return reply({ error: "Établissement introuvable." }, 404);
+      const { data: settings, error: settingsError } = await admin.from("platform_storage_settings").select("global_quota_bytes").eq("id", true).single();
+      if (settingsError || !settings) return reply({ error: "Capacité globale indisponible." }, 500);
+      const { data: allSchools, error: allSchoolsError } = await admin.from("schools").select("id,storage_quota_mb").is("deleted_at", null);
+      if (allSchoolsError) return reply({ error: "Allocations actuelles indisponibles." }, 500);
+      const currentlyAllocatedMb = (allSchools || []).reduce((sum: number, item: any) => sum + Math.max(0, Number(item.storage_quota_mb) || 0), 0);
+      const proposedAllocatedMb = currentlyAllocatedMb - Number(school.storage_quota_mb || 0) + quotaMb;
+      if (proposedAllocatedMb * 1048576 > Number(settings.global_quota_bytes)) {
+        const remainingMb = Math.max(0, Math.floor((Number(settings.global_quota_bytes) / 1048576) - (currentlyAllocatedMb - Number(school.storage_quota_mb || 0))));
+        return reply({ error: "Capacité globale insuffisante. Il reste " + remainingMb + " Mo à attribuer à cet établissement.", remaining_allocation_mb: Math.max(0, Math.floor(Number(settings.global_quota_bytes) / 1048576 - currentlyAllocatedMb)) }, 409);
+      }
+      const previousQuotaMb = Number(school.storage_quota_mb || 0);
+      const { error: updateError } = await admin.from("schools").update({ storage_quota_mb: quotaMb }).eq("id", schoolId);
+      if (updateError) return reply({ error: "Allocation non enregistrée : " + updateError.message }, 400);
+      const { error: auditError } = await admin.from("platform_storage_allocation_events").insert({
+        school_id: schoolId, previous_quota_mb: previousQuotaMb, new_quota_mb: quotaMb, changed_by: actor.user_id
+      });
+      if (auditError) return reply({ error: "Allocation enregistrée, mais historique non écrit : " + auditError.message }, 500);
+      return reply({
+        success: true,
+        school_name: school.name,
+        previous_quota_mb: previousQuotaMb,
+        storage_quota_mb: quotaMb,
+        allocated_quota_bytes: proposedAllocatedMb * 1048576,
+        remaining_allocation_bytes: Math.max(0, Number(settings.global_quota_bytes) - proposedAllocatedMb * 1048576)
+      });
     }
     if (body.action === "reset-head-password") {
       const schoolId = String(body.school_id || ""), userId = String(body.user_id || "");
