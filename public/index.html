@@ -1488,19 +1488,6 @@ function setupQuickNav(view){
   /* Le panneau JSP est un panneau partagé placé directement dans main : le gérer explicitement évite qu'un parent de navigation le laisse masqué. */
   if(jspPanel){if(page==="jsp"){jspPanel.classList.remove("hidden");jspPanel.style.setProperty("display","block","important");jspPanel.style.setProperty("visibility","visible","important");jspPanel.style.setProperty("opacity","1","important");}else{jspPanel.classList.add("hidden");jspPanel.style.removeProperty("display");jspPanel.style.removeProperty("visibility");jspPanel.style.removeProperty("opacity");}}
   closeDrawer();
-  // Bouton retour intégré à chaque rubrique de l’espace actif.
-  const activePanel=items.find(n=>n&&((n.dataset.navPage|| (n.id==="studentWorkspace"?"students":""))===page)&&!n.classList.contains("hidden"));
-  if(activePanel){
-   let back=activePanel.querySelector(":scope > .ws-page-back");
-   if(!back){
-    back=document.createElement("button");back.type="button";back.className="ws-page-back";
-    back.innerHTML='<span aria-hidden="true">←</span><span>Retour</span>';
-    back.addEventListener("click",()=>{if(history.state?.ws241&&!history.state.root)history.back();});
-    activePanel.insertBefore(back,activePanel.firstChild);
-   }
-   back.disabled=!!history.state?.root;
-   back.setAttribute("aria-label",back.disabled?"Aucune rubrique précédente":"Revenir à la rubrique précédente");
-  }
   if(page==="settings")loadAccountSettings();if(page==="services")loadManagedServices();if(["school_founder","school_director"].includes(role)&&["home","admin","services","students"].includes(page))loadSchoolPeoplePanel();
   if(page==="accounting-school")loadSchoolCashbook();
   if(page==="messaging-hub"&&pendingSharedPostId){setTimeout(()=>{const status=$("messageStartStatus");if(status)status.textContent="La photo est prête à être partagée. Choisissez un destinataire, puis envoyez-la dans la conversation."},0)}
@@ -4978,11 +4965,6 @@ body.ws-fx-snowy #notificationBell{border:0!important;border-radius:0!important;
  });
 })();
 </script>
-<style id="webschool-page-back-style">
-.ws-page-back{display:inline-flex!important;align-items:center;justify-content:center;gap:7px;min-height:32px;padding:5px 10px;margin:0 0 12px;border:1px solid var(--line,#dfe8e2);border-radius:9px;background:var(--surface,#fff);color:var(--ink,#18332a);font:650 12px system-ui;cursor:pointer}
-.ws-page-back:disabled{opacity:.38;cursor:default}
-.ws-page-back span:first-child{font-size:18px;line-height:1}
-</style>
 </body>
 
 <style id="webschool-navbar-final-alignment">
