@@ -2416,7 +2416,7 @@ function updateSchoolPresence(){
  const unique=[...new Map(people.map(p=>[p.userId,p])).values()];
  const count=$("wsSchoolPresenceCount"),list=$("wsSchoolPresenceList"),status=$("wsSchoolPresenceStatus");
  if(count)count.textContent=String(unique.length);
- if(list)list.innerHTML=unique.map(p=>'<span class="ws-presence-person"><i class="ws-presence-dot"></i>'+escapeHtml(p.displayName||"Membre de l’établissement")+' · '+escapeHtml(roleLabel(p.role||"school_staff"))+'</span>').join("")||'<span class="sub">Aucun autre membre connecté pour le moment.</span>';
+ if(list)list.innerHTML=unique.map(p=>'<span class="ws-presence-person"><i class="ws-presence-dot"></i>'+escapeHtml(p.displayName||"Membre de l’établissement")+' · '+escapeHtml(roleName(p.role||"school_staff"))+'</span>').join("")||'<span class="sub">Aucun autre membre connecté pour le moment.</span>';
  if(status)status.textContent="Présence en direct · "+unique.length+" compte(s) connecté(s) dans cet établissement.";
 }
 function ensureSchoolPresencePanel(){
