@@ -1473,8 +1473,10 @@ function setupQuickNav(view){
  const items=wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("platformMessagingPanel"),$("messagingHubPanel")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("platformMessagingPanel"),$("messagingHubPanel")];
  const set=(page,navOptions={})=>{
   const previousPage=window.__wsCurrentPage||null;
-  if(!navOptions.fromPop&&previousPage!==page){
-   const route={ws241:true,view:wm?"webmasterView":"memberView",page};
+  const route={ws241:true,view:wm?"webmasterView":"memberView",page};
+  if(navOptions.root){
+   history.replaceState({ws241:true,root:true,view:route.view,page},document.title,location.href);
+  }else if(!navOptions.fromPop&&previousPage!==page){
    if(!history.state?.ws241)history.replaceState({ws241:true,root:true,view:route.view,page:previousPage|| (wm?"schools":"home")},document.title,location.href);
    history.pushState(route,document.title,location.href);
   }
@@ -1528,7 +1530,7 @@ function setupQuickNav(view){
  restoredSettingsButton.style.setProperty("opacity","1","important");
  restoredSettingsButton.style.setProperty("white-space","nowrap","important");
  restoredSettingsButton.onclick=()=>set("settings");
- set(wm?"schools":"home");if(!wm&&["school_founder","school_director"].includes(currentProfile?.role))loadSchoolPeoplePanel();if(!wm)loadManagedServices();setupDrawerProfile();restoredSettingsButton=nav.querySelector("[data-page=settings]");if(restoredSettingsButton){restoredSettingsButton.classList.remove("hidden");restoredSettingsButton.hidden=false;restoredSettingsButton.style.setProperty("display","flex","important");restoredSettingsButton.style.setProperty("visibility","visible","important");restoredSettingsButton.onclick=()=>set("settings")}
+ set(wm?"schools":"home",{root:true});if(!wm&&["school_founder","school_director"].includes(currentProfile?.role))loadSchoolPeoplePanel();if(!wm)loadManagedServices();setupDrawerProfile();restoredSettingsButton=nav.querySelector("[data-page=settings]");if(restoredSettingsButton){restoredSettingsButton.classList.remove("hidden");restoredSettingsButton.hidden=false;restoredSettingsButton.style.setProperty("display","flex","important");restoredSettingsButton.style.setProperty("visibility","visible","important");restoredSettingsButton.onclick=()=>set("settings")}
 }
 $("openSchoolMessaging")?.addEventListener("click",()=>showMessagingChannel("school"));
 $("openPlatformMessaging")?.addEventListener("click",()=>showMessagingChannel("official"));
