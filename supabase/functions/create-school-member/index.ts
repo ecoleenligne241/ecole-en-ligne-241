@@ -52,8 +52,8 @@ Deno.serve(async (req: Request) => {
         String(a.position_code || "").toLowerCase() === "secretariat"
       );
     }
-    const canManageStaff = isWebmaster || isFounder || isDirector || isSecretary;
-    if (!canManageStaff) return reply({ error: "Cette fonction est réservée au Webmaster, à la fondatrice, à la direction et au secrétariat autorisé." }, 403);
+    const canManageStaff = isWebmaster || isFounder || isDirector;
+    if (!canManageStaff) return reply({ error: "Cette fonction est réservée au Webmaster, à la fondatrice ou au directeur de l’établissement." }, 403);
     const action = String(body.action || "");
 
     const getTarget = async (id: string) => {
