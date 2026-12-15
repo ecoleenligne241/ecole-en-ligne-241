@@ -1155,7 +1155,35 @@ body.member-dashboard main>:not(#memberView):not(#notificationPage):not(#parentP
 <section id="activationView" class="hidden"><div class="hero"><div class="eyebrow">Activation sécurisée</div><h1>Bienvenue dans Web School 241</h1><p>Choisissez votre mot de passe personnel pour activer votre compte.</p></div><div class="panel" style="max-width:520px;margin:auto"><form id="activationForm"><div class="field"><label for="activationPassword">Nouveau mot de passe</label><input id="activationPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="activationPasswordConfirm">Confirmer le mot de passe</label><input id="activationPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required></div><div id="activationError" class="error" role="alert"></div><button class="btn primary" type="submit" id="activateAccountButton">Activer mon compte</button></form></div></section>
 <section id="webmasterView" class="hidden">
 <div class="dashhead"><div><div class="eyebrow">Administration globale</div><h2>Espace Webmaster</h2><p id="webmasterName">Connecté en tant que Webmaster administrateur.</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button class="btn secondary" id="platformOpeningShortcut" type="button">Modifier l’image de démarrage</button></div></div>
-<nav class="quicknav" id="webmasterNav"></nav><section id="webmasterNewBase" class="new-base-workspace"><div class="memory-heading">MEMOIRES</div><p class="memory-caption">Suivi de la capacité de stockage des fichiers sur Supabase Storage.</p><div class="memory-grid"><article class="memory-card"><div class="memory-card-head"><strong>Globale</strong><span id="memoryGlobalPercent">—</span></div><div class="memory-track" role="img" aria-label="Capacité globale disponible"><div id="memoryGlobalBar" class="memory-bar memory-global-bar"></div></div><div class="memory-values" id="memoryGlobalValues">Chargement…</div><small class="memory-direction">La réserve se vide de droite vers la gauche.</small></article><article class="memory-card"><div class="memory-card-head"><strong>Restant</strong><span id="memoryRemainingPercent">—</span></div><div class="memory-track" role="img" aria-label="Capacité restante"><div id="memoryRemainingBar" class="memory-bar memory-remaining-bar"></div></div><div class="memory-values" id="memoryRemainingValues">Chargement…</div><small class="memory-direction">La capacité restante se remplit de droite vers la gauche.</small></article></div><div id="memoryCapacityAlert" class="memory-capacity-alert" role="alert" hidden>⚠️ Capacité de stockage à 80 % ou plus : pensez à augmenter le quota alloué à Web School 241.</div><div class="memory-footer"><span id="memoryUpdatedAt">Données non encore actualisées</span><button type="button" class="btn secondary" id="refreshMemoryStats">Actualiser</button></div><p class="memory-note" id="memoryStatsNote">Les valeurs proviennent du suivi des fichiers Supabase Storage et du quota global configuré. Elles ne représentent pas la taille de la base PostgreSQL.</p></section>
+<nav class="quicknav" id="webmasterNav"></nav><section id="webmasterNewBase" class="new-base-workspace"><div class="memory-heading">STOCKAGE</div><p class="memory-caption">Suivi réel de la capacité globale Supabase et de l’espace consommé par les établissements.</p><div class="memory-grid"><article class="memory-card"><div class="memory-card-head"><strong>Stockage global</strong><span id="memoryGlobalPercent">100 %</span></div><div class="memory-track" role="img" aria-label="Stockage global disponible"><div id="memoryGlobalBar" class="memory-bar memory-global-bar level-green"></div></div><div class="memory-values" id="memoryGlobalValues">Chargement…</div><small class="memory-direction">Cette jauge diminue à mesure que l’espace est consommé.</small></article><article class="memory-card"><div class="memory-card-head"><strong>Attention ⚠️</strong><span id="memoryRemainingPercent">0 %</span></div><div class="memory-track" role="img" aria-label="Espace consommé à surveiller"><div id="memoryRemainingBar" class="memory-bar memory-remaining-bar level-green"></div></div><div class="memory-values" id="memoryRemainingValues">Chargement…</div><small class="memory-direction">Cette jauge se remplit avec la consommation réelle.</small></article></div><div id="memoryCapacityAlert" class="memory-capacity-alert" role="alert" hidden>⚠️ Capacité de stockage à 80 % ou plus : pensez à augmenter le quota alloué à Web School 241.</div><div class="memory-footer"><span id="memoryUpdatedAt">Données non encore actualisées</span><button type="button" class="btn secondary" id="refreshMemoryStats">Actualiser</button></div><p class="memory-note" id="memoryStatsNote">Les valeurs proviennent du suivi des fichiers Supabase Storage et du quota global configuré. Elles ne représentent pas la taille de la base PostgreSQL.</p></section>
+<div class="panel hidden" data-nav-page="personnel" id="webmasterPersonnelPanel">
+ <div class="dashhead"><div><div class="eyebrow">Gestion des équipes commerciales</div><h2>Personnel</h2><p class="sub">Ajoute, retire, affecte ou simule le remplacement d’un agent commercial.</p></div><button class="btn secondary" id="refreshCommercialAgents" type="button">Actualiser</button></div>
+ <div class="rolebox"><div class="sectionhead"><h3>Ajouter un agent commercial</h3><span class="tag">+</span></div>
+  <form id="commercialAgentCreateForm" class="accounting-form">
+   <div class="field"><label for="commercialAgentFirst">Prénom *</label><input id="commercialAgentFirst" maxlength="80" required></div>
+   <div class="field"><label for="commercialAgentLast">Nom *</label><input id="commercialAgentLast" maxlength="80" required></div>
+   <div class="field"><label for="commercialAgentPhone">Téléphone *</label><input id="commercialAgentPhone" type="tel" required placeholder="+241 …"></div>
+   <div class="field"><label for="commercialAgentEmail">E-mail de contact</label><input id="commercialAgentEmail" type="email"></div>
+   <div class="field"><label for="commercialAgentZone">Zone commerciale</label><input id="commercialAgentZone" placeholder="Ville / secteur"></div>
+   <div class="field wide"><label for="commercialAgentNotes">Notes</label><textarea id="commercialAgentNotes" rows="2"></textarea></div>
+   <div class="wide"><button class="btn primary" type="submit">+ Ajouter l’agent</button><p class="sub" id="commercialAgentCreateStatus" role="status"></p><div id="commercialAgentCredentials" class="hidden" aria-live="polite"></div></div>
+  </form>
+ </div>
+ <div class="rolebox" style="margin-top:14px"><div class="sectionhead"><h3>Agents enregistrés</h3><span class="tag" id="commercialAgentCount">—</span></div><div id="commercialAgentList"><div class="empty">Chargement des agents…</div></div></div>
+ <div class="rolebox" style="margin-top:14px"><div class="sectionhead"><h3>Affecter un agent</h3><span class="tag">Assistance</span></div>
+  <p class="sub">Affectation temporaire pour aider un établissement en difficulté. Elle ne modifie pas l’origine commerciale de l’agent et ne transfère aucune commission.</p>
+  <div class="field"><label for="commercialAssignAgent">Agent actif</label><select id="commercialAssignAgent"><option value="">Choisir un agent</option></select></div>
+  <div class="field"><label for="commercialAssignSchool">Établissement à accompagner</label><select id="commercialAssignSchool"><option value="">Choisir un établissement</option></select></div>
+  <div class="field"><label for="commercialAssignReason">Motif de l’affectation</label><input id="commercialAssignReason" value="Assistance à l’utilisation de Web School 241"></div>
+  <button class="btn primary" id="commercialAssignButton" type="button">Affecter</button><p class="sub" id="commercialAssignStatus" role="status"></p>
+ </div>
+ <div class="rolebox" style="margin-top:14px"><div class="sectionhead"><h3>Remplacement — simulation</h3><span class="tag">↔</span></div>
+  <p class="sub">Cette simulation illustre le remplacement d’un agent par un autre. Elle ne supprime aucun compte et ne change aucune commission.</p>
+  <div class="field"><label for="commercialReplaceFrom">Agent remplacé</label><select id="commercialReplaceFrom"><option value="">Choisir l’agent sortant</option></select></div>
+  <div class="field"><label for="commercialReplaceTo">Agent remplaçant</label><select id="commercialReplaceTo"><option value="">Choisir le nouvel agent</option></select></div>
+  <button class="btn secondary" id="commercialSimulateReplacement" type="button">↔ Simuler le remplacement</button><p class="sub" id="commercialReplacementPreview" role="status"></p>
+ </div>
+</div>
 <div class="panel hidden" data-nav-page="platform-opening" id="platformOpeningPanel"><h2>Image d’ouverture de Web School 241</h2><p class="sub">Ce visuel est affiché à toute personne qui ouvre le lien de la plateforme, avant la connexion. Il est indépendant des logos des établissements.</p><form id="platformOpeningForm"><div class="field"><label for="platformOpeningFile">Nouvelle image ou logo (JPEG, PNG, WebP, HEIC/HEIF — 15 Mo maximum)</label><input id="platformOpeningFile" type="file" accept="image/*,.heic,.heif" required><small class="sub">L’image sera automatiquement redimensionnée et compressée en WebP. Les transparences PNG sont conservées.</small></div><div style="display:flex;align-items:center;gap:10px;margin:8px 0"><strong style="font-size:13px">Mini-aperçu</strong><div id="platformOpeningPreviewWrap" style="width:76px;height:64px;flex:0 0 76px;display:grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;overflow:hidden"><img id="platformOpeningPreview" class="hidden" alt="Mini-aperçu du visuel d’ouverture" style="width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain"><span id="platformOpeningFallback" class="sub" style="font-size:9px;text-align:center;line-height:1.1">Aucune image</span></div><span class="sub" style="font-size:11px">Image sélectionnée</span></div><div id="platformOpeningMessage" class="sub" role="status" style="margin-top:12px"></div><button class="btn primary" id="savePlatformOpening" type="submit">Enregistrer l’image d’ouverture</button></form></div>
 <div class="panel" data-nav-page="create">
 <h2>Créer un établissement</h2><p class="sub">Chaque établissement reçoit automatiquement un identifiant permanent à sa création.</p>
@@ -1490,21 +1518,38 @@ function setupQuickNav(view){
   homeButton.dataset.page="home";
   homeButton.textContent="Accueil";
   homeButton.className="active";
-  nav.appendChild(homeButton);
+  const personnelButton=document.createElement("button");
+  personnelButton.type="button";
+  personnelButton.dataset.page="personnel";
+  personnelButton.textContent="Personnel";
+  nav.append(homeButton,personnelButton);
   const drawer=$("drawerMenu"),installButton=$("installAppBtn");
   if(drawer){drawer.replaceChildren();if(installButton)drawer.appendChild(installButton);drawer.appendChild(nav);}
-  const showWebmasterHome=()=>{
+  const hideWebmasterSections=()=>{
    $("webmasterView").querySelectorAll("[data-nav-page]").forEach(node=>{
     node.classList.add("hidden");node.style.setProperty("display","none","important");
    });
-   ["studentWorkspace","parentJspPanel","canteenWorkspace","schoolContractPanel","accountSettingsPanel","schoolBrandingPanel","adminManagementPanel","platformMessagingPanel","messagingHubPanel"].forEach(id=>$(id)?.classList.add("hidden"));
+   const home=$("webmasterNewBase");
+   if(home){home.classList.add("hidden");home.style.setProperty("display","none","important");}
+  };
+  const showWebmasterHome=()=>{
+   hideWebmasterSections();
    const home=$("webmasterNewBase");
    if(home){home.classList.remove("hidden");home.style.setProperty("display","flex","important");}
-   homeButton.classList.add("active");
+   homeButton.classList.add("active");personnelButton.classList.remove("active");
    closeDrawer();
   };
+  const showWebmasterPersonnel=()=>{
+   hideWebmasterSections();
+   const panel=$("webmasterPersonnelPanel");
+   if(panel){panel.classList.remove("hidden");panel.style.removeProperty("display");}
+   personnelButton.classList.add("active");homeButton.classList.remove("active");
+   closeDrawer();loadCommercialAgents();
+  };
   homeButton.onclick=()=>{showWebmasterHome();renderWebmasterMemory();};
+  personnelButton.onclick=showWebmasterPersonnel;
   $("refreshMemoryStats")?.addEventListener("click",renderWebmasterMemory);
+  $("refreshCommercialAgents")?.addEventListener("click",loadCommercialAgents);
   showWebmasterHome();
   renderWebmasterMemory();
   return;
@@ -3158,21 +3203,68 @@ async function renderWebmasterMemory(){
  const usedPct=quota>0?Math.min(100,used/quota*100):0;
  const remainingPct=quota>0?Math.max(0,100-usedPct):0;
  const fmt=bytes=>formatStorage(bytes);
- $("memoryGlobalPercent").textContent=usedPct.toFixed(1).replace(".",",")+" % utilisés";
- $("memoryRemainingPercent").textContent=remainingPct.toFixed(1).replace(".",",")+" %";
- $("memoryGlobalValues").textContent=fmt(used)+" consommés sur "+fmt(quota);
- $("memoryRemainingValues").textContent=fmt(remaining)+" disponibles sur "+fmt(quota);
- // Les deux jauges représentent la même réserve en sens inverse : consommé augmente, restant diminue.
- // Une seule couleur uniforme indique le niveau global : vert jusqu’à 35 %, jaune de 36 à 79 %, rouge dès 80 %.
- const levelClass=usedPct>=80?"level-red":usedPct>35?"level-yellow":"level-green";
- [globalBar,remainingBar].forEach(bar=>{bar.classList.remove("level-green","level-yellow","level-red");bar.classList.add(levelClass)});
- globalBar.style.transform="scaleX("+Math.max(0,usedPct/100)+")";
- remainingBar.style.transform="scaleX("+Math.max(0,remainingPct/100)+")";
+ $("memoryGlobalPercent").textContent=remainingPct.toFixed(1).replace(".",",")+" % disponibles";
+ $("memoryRemainingPercent").textContent=usedPct.toFixed(1).replace(".",",")+" % consommés";
+ $("memoryGlobalValues").textContent=fmt(remaining)+" disponibles sur "+fmt(quota);
+ $("memoryRemainingValues").textContent=fmt(used)+" consommés sur "+fmt(quota);
+ // Stockage global : réserve disponible qui diminue. Attention : consommation réelle qui augmente.
+ const globalLevel=remainingPct<=10?"level-red":remainingPct<=40?"level-yellow":"level-green";
+ const attentionLevel=usedPct>=80?"level-red":usedPct>=60?"level-yellow":"level-green";
+ globalBar.classList.remove("level-green","level-yellow","level-red");globalBar.classList.add(globalLevel);
+ remainingBar.classList.remove("level-green","level-yellow","level-red");remainingBar.classList.add(attentionLevel);
+ globalBar.style.transform="scaleX("+Math.max(0,remainingPct/100)+")";
+ remainingBar.style.transform="scaleX("+Math.max(0,usedPct/100)+")";
  const capacityAlert=$("memoryCapacityAlert");
  if(capacityAlert)capacityAlert.hidden=usedPct<80;
  $("memoryUpdatedAt").textContent="Mis à jour à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
- $("memoryStatsNote").textContent=(data.plan_label?"Offre configurée : "+data.plan_label+". ":"")+"Suivi des fichiers Supabase Storage et du quota global configuré. Ce graphique ne mesure pas la taille de la base PostgreSQL.";
+ $("memoryStatsNote").textContent=(data.plan_label?"Offre configurée : "+data.plan_label+". ":"")+"Suivi de la capacité Supabase Storage : Stockage global indique le volume encore disponible ; Attention indique la part réellement consommée. Ce suivi ne mesure pas la taille de la base PostgreSQL.";
 }
+async function loadCommercialAgents(){
+ const host=$("commercialAgentList");if(!host)return;
+ host.innerHTML='<div class="empty">Chargement des agents…</div>';
+ const {data:agents,error}=await client.from("commercial_agents").select("id,first_name,last_name,phone,email,zone,status,agent_code,matricule,account_status,contract_status,created_at").neq("status","terminated").order("created_at",{ascending:true});
+ if(error){host.innerHTML='<div class="empty">Liste indisponible : '+escapeHtml(error.message)+'</div>';return}
+ const active=(agents||[]).filter(a=>a.status==="active");
+ $("commercialAgentCount").textContent=active.length+" agent(s) actif(s)";
+ const opts='<option value="">Choisir un agent</option>'+active.map(a=>'<option value="'+escapeHtml(a.id)+'">'+escapeHtml([a.first_name,a.last_name].filter(Boolean).join(" "))+' — '+escapeHtml(a.matricule||a.agent_code||"Matricule après acceptation")+'</option>').join("");
+ ["commercialAssignAgent","commercialReplaceFrom","commercialReplaceTo"].forEach(id=>{const el=$(id);if(el){const prev=el.value;el.innerHTML=opts;if(active.some(a=>a.id===prev))el.value=prev}});
+ const {data:schools}=await client.from("schools").select("id,name,status").is("deleted_at",null).order("name",{ascending:true});
+ const schoolSelect=$("commercialAssignSchool");if(schoolSelect){const prev=schoolSelect.value;schoolSelect.innerHTML='<option value="">Choisir un établissement</option>'+(schools||[]).map(x=>'<option value="'+escapeHtml(x.id)+'">'+escapeHtml(x.name)+'</option>').join("");if((schools||[]).some(x=>x.id===prev))schoolSelect.value=prev}
+ if(!active.length){host.innerHTML='<div class="empty">Aucun agent actif. Utilise + pour créer le premier agent.</div>';return}
+ host.innerHTML=active.map(a=>'<div class="detailitem" style="margin:8px 0"><div class="dashhead"><div><strong>'+escapeHtml([a.first_name,a.last_name].filter(Boolean).join(" "))+'</strong><div class="sub">'+escapeHtml(a.phone||"Téléphone non renseigné")+' · '+escapeHtml(a.zone||"Zone non définie")+'</div><small>'+escapeHtml(a.matricule||a.agent_code||"Matricule en attente")+' · '+(a.contract_status==="accepted"?"Contrat accepté":a.contract_status==="declined"?"Contrat refusé":"Contrat en attente")+'</small></div><button type="button" class="btn secondary" data-commercial-remove="'+escapeHtml(a.id)+'" aria-label="Retirer cet agent">− Retirer</button></div></div>').join("");
+ host.querySelectorAll("[data-commercial-remove]").forEach(button=>button.addEventListener("click",async()=>{
+  const agent=active.find(a=>a.id===button.dataset.commercialRemove);if(!agent)return;
+  if(!confirm("Retirer "+[agent.first_name,agent.last_name].filter(Boolean).join(" ")+" ? Son compte de connexion sera clôturé, ses affectations seront terminées et son historique administratif conservé."))return;
+  button.disabled=true;
+  try{const {data,error}=await client.functions.invoke("manage-commercial-agent",{body:{action:"delete-account",agent_id:agent.id}});if(error||data?.error)throw new Error(data?.error||error?.message||"Retrait impossible.");await loadCommercialAgents();$("commercialAssignStatus").textContent=data.message||"Agent retiré."}
+  catch(err){button.disabled=false;$("commercialAssignStatus").textContent="Retrait impossible : "+err.message}
+ }));
+}
+$("commercialAgentCreateForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const button=e.submitter||e.target.querySelector('button[type="submit"]'),status=$("commercialAgentCreateStatus"),credentials=$("commercialAgentCredentials");button.disabled=true;credentials.classList.add("hidden");credentials.textContent="";status.textContent="Création du compte agent…";
+ try{
+  const body={action:"create-agent",first_name:$("commercialAgentFirst").value.trim(),last_name:$("commercialAgentLast").value.trim(),phone:$("commercialAgentPhone").value.trim(),email:$("commercialAgentEmail").value.trim(),zone:$("commercialAgentZone").value.trim(),notes:$("commercialAgentNotes").value.trim()};
+  const {data,error}=await client.functions.invoke("manage-commercial-agent",{body});if(error||data?.error)throw new Error(data?.error||error?.message||"Création impossible.");
+  credentials.classList.remove("hidden");credentials.innerHTML='<div class="detailitem"><strong>Compte créé — identifiants à remettre confidentiellement</strong><p>Identifiant initial : <b>'+escapeHtml(data.login_identifier||"—")+'</b></p><p>Mot de passe provisoire : <b>'+escapeHtml(data.default_password||"—")+'</b></p><p class="sub">Le matricule professionnel définitif est attribué après acceptation du contrat.</p></div>';
+  status.textContent="Agent créé. Conserve les identifiants provisoires pour les transmettre à l’agent.";e.target.reset();await loadCommercialAgents();
+ }catch(err){status.textContent="Création impossible : "+err.message}
+ finally{button.disabled=false}
+});
+$("commercialAssignButton")?.addEventListener("click",async()=>{
+ const agentId=$("commercialAssignAgent").value,schoolId=$("commercialAssignSchool").value,status=$("commercialAssignStatus"),button=$("commercialAssignButton");
+ if(!agentId||!schoolId){status.textContent="Choisis un agent et un établissement.";return}
+ button.disabled=true;status.textContent="Enregistrement de l’affectation…";
+ try{const {data,error}=await client.rpc("webmaster_assign_support_agent",{p_school_id:schoolId,p_agent_id:agentId,p_reason:$("commercialAssignReason").value.trim()||"Assistance à l’utilisation de Web School 241"});if(error)throw error;status.textContent="Affectation enregistrée. Elle sert uniquement à l’assistance de l’établissement et ne transfère aucune commission."}
+ catch(err){status.textContent="Affectation impossible : "+(err.message||String(err))}
+ finally{button.disabled=false}
+});
+$("commercialSimulateReplacement")?.addEventListener("click",()=>{
+ const from=$("commercialReplaceFrom"),to=$("commercialReplaceTo"),preview=$("commercialReplacementPreview");
+ const a=from.options[from.selectedIndex]?.textContent,b=to.options[to.selectedIndex]?.textContent;
+ if(!from.value||!to.value){preview.textContent="Choisis l’agent remplacé et l’agent remplaçant pour afficher la simulation.";return}
+ if(from.value===to.value){preview.textContent="Choisis deux agents différents.";return}
+ preview.textContent="Simulation : "+a+" serait remplacé par "+b+". Aucun compte n’a été supprimé, aucune affectation n’a été modifiée et aucune commission n’a été transférée.";
+});
 function formatStorage(bytes){const mb=(Number(bytes)||0)/1048576;return mb>=1024?(mb/1024).toFixed(2)+" Go":mb.toFixed(mb<10?2:1)+" Mo"}
 function storageState(percent){return percent>=90?"critical":percent>=80?"orange":percent>=60?"warning":"normal"}
 function storageMarkup(usage,quota){const rawPercent=quota>0?(Number(usage)||0)/quota*100:0,percent=Math.max(0,Math.min(100,Number.isFinite(rawPercent)?rawPercent:0)),state=storageState(percent);return '<div class="storage-mini" aria-label="Utilisation du stockage : '+percent.toFixed(1)+' pour cent"><div class="storage-mini-line"><div class="storage-track" role="img" aria-label="'+percent.toFixed(1)+' % utilisés"><div class="storage-fill '+state+'" style="width:'+(percent===0?'2px':percent.toFixed(1)+'%')+'"></div></div><small>'+formatStorage(usage)+' / '+formatStorage(quota)+' · '+Math.round(percent)+'%</small></div><div class="storage-thresholds" aria-hidden="true"><span>0 %</span><span class="yellow">60 %</span><span class="orange">80 %</span><span class="red">90 %</span><span>100 %</span></div></div>'}
