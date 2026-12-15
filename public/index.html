@@ -1195,7 +1195,7 @@ body.member-dashboard main>:not(#memberView):not(#notificationPage):not(#parentP
 <section id="activationView" class="hidden"><div class="hero"><div class="eyebrow">Activation sécurisée</div><h1>Bienvenue dans Web School 241</h1><p>Choisissez votre mot de passe personnel pour activer votre compte.</p></div><div class="panel" style="max-width:520px;margin:auto"><form id="activationForm"><div class="field"><label for="activationPassword">Nouveau mot de passe</label><input id="activationPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="activationPasswordConfirm">Confirmer le mot de passe</label><input id="activationPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required></div><div id="activationError" class="error" role="alert"></div><button class="btn primary" type="submit" id="activateAccountButton">Activer mon compte</button></form></div></section>
 <section id="webmasterView" class="hidden">
 <div class="dashhead"><div><div class="eyebrow">Administration globale</div><h2>Espace Webmaster</h2><p id="webmasterName">Connecté en tant que Webmaster administrateur.</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button class="btn secondary" id="platformOpeningShortcut" type="button">Modifier l’image de démarrage</button></div></div>
-<nav class="quicknav" id="webmasterNav"></nav><section id="webmasterNewBase" class="new-base-workspace"><div class="memory-grid memory-grid-four"><article class="memory-card"><div class="memory-card-head"><strong>Stockage données</strong><span id="memoryDatabaseGlobalPercent">100 %</span></div><div class="memory-track" role="img" aria-label="Stockage données disponible"><div id="memoryDatabaseGlobalBar" class="memory-bar memory-global-bar level-green"></div></div><div class="memory-capacity" id="memoryDatabaseCapacityGlobal">Capacité : — Go</div></article><article class="memory-card"><div class="memory-card-head"><strong>Attention données</strong><span id="memoryDatabaseAttentionPercent">0 %</span></div><div class="memory-track" role="img" aria-label="Données consommées"><div id="memoryDatabaseAttentionBar" class="memory-bar memory-remaining-bar level-green"></div></div><div class="memory-capacity" id="memoryDatabaseCapacityAttention">Capacité : — Go</div></article><article class="memory-card"><div class="memory-card-head"><strong>Stockage photos et fichiers</strong><span id="memoryFilesGlobalPercent">100 %</span></div><div class="memory-track" role="img" aria-label="Stockage photos disponible"><div id="memoryFilesGlobalBar" class="memory-bar memory-global-bar level-green"></div></div><div class="memory-capacity" id="memoryFilesCapacityGlobal">Capacité : — Go</div></article><article class="memory-card"><div class="memory-card-head"><strong>Attention photos et fichiers</strong><span id="memoryFilesAttentionPercent">0 %</span></div><div class="memory-track" role="img" aria-label="Photos consommées"><div id="memoryFilesAttentionBar" class="memory-bar memory-remaining-bar level-green"></div></div><div class="memory-capacity" id="memoryFilesCapacityAttention">Capacité : — Go</div></article></div><div class="webmaster-count-chart" id="webmasterCountsChart"><h3>Effectifs de la plateforme</h3><div class="webmaster-count-row"><button type="button" class="webmaster-count-label webmaster-count-link" data-webmaster-directory="schools">Écoles</button><div class="webmaster-count-track"><div class="webmaster-count-fill" id="webmasterCountSchoolsBar"></div></div><strong class="webmaster-count-value" id="webmasterCountSchools">—</strong></div><div class="webmaster-count-row"><button type="button" class="webmaster-count-label webmaster-count-link" data-webmaster-directory="agents">Agents</button><div class="webmaster-count-track"><div class="webmaster-count-fill" id="webmasterCountAgentsBar"></div></div><strong class="webmaster-count-value" id="webmasterCountAgents">—</strong></div><div class="webmaster-count-row"><button type="button" class="webmaster-count-label webmaster-count-link" data-webmaster-directory="staff">Personnel</button><div class="webmaster-count-track"><div class="webmaster-count-fill" id="webmasterCountStaffBar"></div></div><strong class="webmaster-count-value" id="webmasterCountStaff">—</strong></div><div class="webmaster-count-row"><button type="button" class="webmaster-count-label webmaster-count-link" data-webmaster-directory="students">Élèves</button><div class="webmaster-count-track"><div class="webmaster-count-fill" id="webmasterCountStudentsBar"></div></div><strong class="webmaster-count-value" id="webmasterCountStudents">—</strong></div><div class="webmaster-count-row"><button type="button" class="webmaster-count-label webmaster-count-link" data-webmaster-directory="parents">Parent.E</button><div class="webmaster-count-track"><div class="webmaster-count-fill" id="webmasterCountParentsBar"></div></div><strong class="webmaster-count-value" id="webmasterCountParents">—</strong></div></div></section>
+<nav class="quicknav" id="webmasterNav"></nav><section id="webmasterNewBase" class="new-base-workspace"><div class="memory-grid memory-grid-four"><article class="memory-card"><div class="memory-card-head"><strong>Mémoire globale</strong><span id="memoryDatabaseGlobalPercent">100 %</span></div><div class="memory-track" role="img" aria-label="Mémoire globale, jauge pleine verte, pourcentage réellement utilisé"><div id="memoryDatabaseGlobalBar" class="memory-bar memory-global-bar level-green"></div></div><div class="memory-capacity" id="memoryDatabaseCapacityGlobal">Capacité : — Go</div></article><article class="memory-card"><div class="memory-card-head"><strong>Attention ⚠️ — mémoire restante</strong><span id="memoryDatabaseAttentionPercent">0 %</span></div><div class="memory-track" role="img" aria-label="Mémoire restante disponible"><div id="memoryDatabaseAttentionBar" class="memory-bar memory-remaining-bar level-green"></div></div><div class="memory-capacity" id="memoryDatabaseCapacityAttention">Capacité : — Go</div></article><article class="memory-card"><div class="memory-card-head"><strong>Stockage global des fichiers</strong><span id="memoryFilesGlobalPercent">100 %</span></div><div class="memory-track" role="img" aria-label="Stockage global des fichiers, jauge pleine verte, pourcentage réellement utilisé"><div id="memoryFilesGlobalBar" class="memory-bar memory-global-bar level-green"></div></div><div class="memory-capacity" id="memoryFilesCapacityGlobal">Capacité : — Go</div></article><article class="memory-card"><div class="memory-card-head"><strong>Attention ⚠️ — fichiers restants</strong><span id="memoryFilesAttentionPercent">0 %</span></div><div class="memory-track" role="img" aria-label="Espace fichiers restant disponible"><div id="memoryFilesAttentionBar" class="memory-bar memory-remaining-bar level-green"></div></div><div class="memory-capacity" id="memoryFilesCapacityAttention">Capacité : — Go</div></article></div><div class="webmaster-count-chart" id="webmasterCountsChart"><h3>Effectifs de la plateforme</h3><div class="webmaster-count-row"><button type="button" class="webmaster-count-label webmaster-count-link" data-webmaster-directory="schools">Écoles</button><div class="webmaster-count-track"><div class="webmaster-count-fill" id="webmasterCountSchoolsBar"></div></div><strong class="webmaster-count-value" id="webmasterCountSchools">—</strong></div><div class="webmaster-count-row"><button type="button" class="webmaster-count-label webmaster-count-link" data-webmaster-directory="agents">Agents</button><div class="webmaster-count-track"><div class="webmaster-count-fill" id="webmasterCountAgentsBar"></div></div><strong class="webmaster-count-value" id="webmasterCountAgents">—</strong></div><div class="webmaster-count-row"><button type="button" class="webmaster-count-label webmaster-count-link" data-webmaster-directory="staff">Personnel</button><div class="webmaster-count-track"><div class="webmaster-count-fill" id="webmasterCountStaffBar"></div></div><strong class="webmaster-count-value" id="webmasterCountStaff">—</strong></div><div class="webmaster-count-row"><button type="button" class="webmaster-count-label webmaster-count-link" data-webmaster-directory="students">Élèves</button><div class="webmaster-count-track"><div class="webmaster-count-fill" id="webmasterCountStudentsBar"></div></div><strong class="webmaster-count-value" id="webmasterCountStudents">—</strong></div><div class="webmaster-count-row"><button type="button" class="webmaster-count-label webmaster-count-link" data-webmaster-directory="parents">Parent.E</button><div class="webmaster-count-track"><div class="webmaster-count-fill" id="webmasterCountParentsBar"></div></div><strong class="webmaster-count-value" id="webmasterCountParents">—</strong></div></div></section>
 </section>
 <div class="panel hidden" data-nav-page="personnel" id="webmasterPersonnelPanel">
  <div class="dashhead"><div><div class="eyebrow">Gestion des équipes commerciales</div><h2>Personnel</h2><p class="sub">Gestion des agents, de leur retrait et de leurs missions.</p></div><button class="btn secondary" id="refreshCommercialAgents" type="button">Actualiser</button></div>
@@ -3239,33 +3239,51 @@ async function renderWebmasterMemory(){
  const ids=["memoryDatabaseGlobalBar","memoryDatabaseAttentionBar","memoryFilesGlobalBar","memoryFilesAttentionBar"];
  if(!$(ids[0])||currentProfile?.role!=="webmaster_admin")return;
  const data=await loadStorageUsage();
- const setGauge=(barId,percentId,percent,origin,kind)=>{
+ const setGauge=(barId,percentId,percent,kind)=>{
   const bar=$(barId),label=$(percentId);if(!bar||!label)return;
   const value=Math.max(0,Math.min(100,Number(percent)||0));
-  label.textContent=value.toFixed(1).replace(".",",")+" %";
+  label.textContent=value.toFixed(2).replace(".",",")+" %";
   bar.classList.remove("level-green","level-yellow","level-red");
-  bar.classList.add(kind==="available"?(value<=10?"level-red":value<=40?"level-yellow":"level-green"):(value>=80?"level-red":value>=60?"level-yellow":"level-green"));
-  bar.style.transform="scaleX("+value/100+")";
+  if(kind==="global"){
+   bar.classList.add("level-green");
+   bar.style.transform="scaleX(1)";
+  }else{
+   bar.classList.add(value<=10?"level-red":value<=40?"level-yellow":"level-green");
+   bar.style.transform="scaleX("+value/100+")";
+  }
  };
  if(!data||data.success!==true){
-  ids.forEach((id,index)=>{const bar=$(id);if(bar){bar.style.transform="scaleX(0)";bar.classList.remove("level-green","level-yellow","level-red")}});
+  ids.forEach(id=>{const bar=$(id);if(bar){bar.style.transform="scaleX(0)";bar.classList.remove("level-green","level-yellow","level-red")}});
   ["memoryDatabaseGlobalPercent","memoryDatabaseAttentionPercent","memoryFilesGlobalPercent","memoryFilesAttentionPercent"].forEach(id=>{if($(id))$(id).textContent="—"});
-  ["memoryDatabaseCapacityGlobal","memoryDatabaseCapacityAttention","memoryFilesCapacityGlobal","memoryFilesCapacityAttention"].forEach(id=>{if($(id))$(id).textContent="Capacité : — Go"});
+  ["memoryDatabaseCapacityGlobal","memoryDatabaseCapacityAttention","memoryFilesCapacityGlobal","memoryFilesCapacityAttention"].forEach(id=>{if($(id))$(id).textContent="Mesure indisponible"});
   return;
  }
  const dbQuota=Math.max(0,Number(data.database_quota_bytes)||500*1048576);
  const dbUsed=Math.max(0,Number(data.database_usage_bytes)||0);
  const filesQuota=Math.max(0,Number(data.global_quota_bytes)||1073741824);
  const filesUsed=Math.max(0,Number(data.global_usage_bytes)||0);
- const formatCapacity=bytes=>(bytes/1073741824).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" Go";
- ["memoryDatabaseCapacityGlobal","memoryDatabaseCapacityAttention"].forEach(id=>{if($(id))$(id).textContent="Capacité : "+formatCapacity(dbQuota)});
- ["memoryFilesCapacityGlobal","memoryFilesCapacityAttention"].forEach(id=>{if($(id))$(id).textContent="Capacité : "+formatCapacity(filesQuota)});
+ const dbRemaining=Math.max(0,dbQuota-dbUsed);
+ const filesRemaining=Math.max(0,filesQuota-filesUsed);
+ const formatBytes=bytes=>{
+  const value=Math.max(0,Number(bytes)||0);
+  if(value>=1073741824)return (value/1073741824).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" Go";
+  if(value>=1048576)return (value/1048576).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" Mo";
+  if(value>=1024)return (value/1024).toLocaleString("fr-FR",{minimumFractionDigits:1,maximumFractionDigits:1})+" Ko";
+  return Math.round(value)+" octets";
+ };
+ const setCapacity=(id,used,quota,remaining)=>{
+  const node=$(id);if(node)node.textContent="Utilisé : "+formatBytes(used)+" / "+formatBytes(quota)+" · Restant : "+formatBytes(remaining);
+ };
+ setCapacity("memoryDatabaseCapacityGlobal",dbUsed,dbQuota,dbRemaining);
+ setCapacity("memoryDatabaseCapacityAttention",dbUsed,dbQuota,dbRemaining);
+ setCapacity("memoryFilesCapacityGlobal",filesUsed,filesQuota,filesRemaining);
+ setCapacity("memoryFilesCapacityAttention",filesUsed,filesQuota,filesRemaining);
  const dbUsedPct=dbQuota?Math.min(100,dbUsed/dbQuota*100):0;
  const filesUsedPct=filesQuota?Math.min(100,filesUsed/filesQuota*100):0;
- setGauge("memoryDatabaseGlobalBar","memoryDatabaseGlobalPercent",100-dbUsedPct,"left","available");
- setGauge("memoryDatabaseAttentionBar","memoryDatabaseAttentionPercent",dbUsedPct,"right","used");
- setGauge("memoryFilesGlobalBar","memoryFilesGlobalPercent",100-filesUsedPct,"left","available");
- setGauge("memoryFilesAttentionBar","memoryFilesAttentionPercent",filesUsedPct,"right","used");
+ setGauge("memoryDatabaseGlobalBar","memoryDatabaseGlobalPercent",dbUsedPct,"global");
+ setGauge("memoryDatabaseAttentionBar","memoryDatabaseAttentionPercent",100-dbUsedPct,"available");
+ setGauge("memoryFilesGlobalBar","memoryFilesGlobalPercent",filesUsedPct,"global");
+ setGauge("memoryFilesAttentionBar","memoryFilesAttentionPercent",100-filesUsedPct,"available");
 }
 
 const webmasterDirectoryConfig={schools:{title:"Écoles"},agents:{title:"Agents"},staff:{title:"Personnel"},students:{title:"Élèves"},parents:{title:"Parents d’élèves"},"platform-opening":{title:"Image de démarrage"}};
