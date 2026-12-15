@@ -3410,7 +3410,6 @@ function setCommercialActionMode(mode){
  const removing=mode==="remove"&&remove.getAttribute("aria-pressed")!=="true";
  remove.setAttribute("aria-pressed",String(removing));
  document.querySelectorAll("#commercialAgentList [data-commercial-remove]").forEach(button=>button.classList.toggle("commercial-remove-hidden",!removing));
- if(mode!=="remove"||!removing)document.querySelectorAll("#commercialAgentList [data-commercial-remove]").forEach(button=>button.classList.add("commercial-remove-hidden"));
 }
 $("toggleCommercialAdd")?.addEventListener("click",()=>setCommercialActionMode("add"));
 $("toggleCommercialAssign")?.addEventListener("click",()=>setCommercialActionMode("assign"));
