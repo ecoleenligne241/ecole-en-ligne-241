@@ -183,7 +183,6 @@ async function loadWebmasterSchoolsMap(){
     layer.addTo(window.__ws241SchoolsMap);
     $("webmasterMapLayerControls").querySelectorAll("[data-school-map-layer]").forEach(b=>b.classList.toggle("active",b===button));
    }));
-   $("webmasterMapSearch")?.addEventListener("input",()=>renderWebmasterMapList());
   }
   window.__ws241LocatedSchools=located;
   const markers=window.__ws241SchoolsMarkers;markers.clearLayers();
