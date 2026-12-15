@@ -173,8 +173,12 @@ function setupQuickNav(view){
     if(personnel){personnel.classList.remove("hidden");personnel.style.setProperty("display","block","important");}
    }else if(page==="messaging-hub"){
     const inbox=$("messagingHubPanel");
-    if(inbox){inbox.classList.remove("hidden");inbox.style.setProperty("display","flex","important");}
+    if(inbox){inbox.classList.remove("hidden");inbox.style.removeProperty("display");inbox.style.setProperty("display","flex","important");}
     loadMessagingInbox();
+   }else if(page==="messaging-legacy"){
+    const official=$("platformMessagingPanel");
+    if(official){official.classList.remove("hidden");official.style.removeProperty("display");official.style.setProperty("display","block","important");}
+    loadPlatformMessaging();
    }else{
     const home=$("webmasterNewBase");
     if(home){home.classList.remove("hidden");home.style.setProperty("display","flex","important");}
@@ -182,11 +186,13 @@ function setupQuickNav(view){
    window.__wsCurrentPage=page;
    closeDrawer();
   };
+  // Un seul routeur pour le menu latéral, le raccourci de la navbar et le bouton +.
+  window.__webschoolNavigate=page=>showWebmasterPage(page);
   homeButton.onclick=()=>{showWebmasterPage("home");renderWebmasterMemory();};
   personnelButton.onclick=()=>showWebmasterPage("personnel");
   messagingButton.onclick=()=>showWebmasterPage("messaging-hub");
   $("globalMessagingShortcut")?.classList.remove("hidden");
-  if($("globalMessagingShortcut"))$("globalMessagingShortcut").onclick=()=>messagingButton.click();
+  if($("globalMessagingShortcut"))$("globalMessagingShortcut").onclick=()=>showWebmasterPage("messaging-hub");
   const personnelActions=[
    ["personnelAddButton","Ajouter"],
    ["personnelRemoveButton","Retirer"],
