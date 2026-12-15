@@ -116,7 +116,13 @@
 </section>
 <div class="panel hidden" data-nav-page="personnel" id="webmasterPersonnelPanel">
  <div class="dashhead"><div><div class="eyebrow">Administration globale</div><h2>Personnel</h2></div></div>
- <div class="personnel-page-blank" aria-label="Espace Personnel à définir" style="min-height:calc(100vh - 260px)"></div>
+ <div class="commercial-toolbar" role="group" aria-label="Actions du personnel">
+  <button class="commercial-action" id="personnelAddButton" type="button" aria-pressed="false" title="Ajouter un membre du personnel"><span aria-hidden="true">＋</span><small>Ajouter</small></button>
+  <button class="commercial-action" id="personnelRemoveButton" type="button" aria-pressed="false" title="Retirer un membre du personnel"><span aria-hidden="true">－</span><small>Retirer</small></button>
+  <button class="commercial-action" id="personnelAssignButton" type="button" aria-pressed="false" title="Affecter un membre du personnel"><span aria-hidden="true">⇢</span><small>Affecter</small></button>
+ </div>
+ <p id="personnelActionStatus" class="sub" role="status" aria-live="polite"></p>
+ <div class="personnel-page-blank" aria-label="Espace Personnel à définir" style="min-height:calc(100vh - 320px)"></div>
 </div>
 <div class="panel hidden" data-nav-page="platform-opening" id="platformOpeningPanel"><h2>Image d’ouverture de Web School 241</h2><p class="sub">Ce visuel est affiché à toute personne qui ouvre le lien de la plateforme, avant la connexion. Il est indépendant des logos des établissements.</p><form id="platformOpeningForm"><div class="field"><label for="platformOpeningFile">Nouvelle image ou logo (JPEG, PNG, WebP, HEIC/HEIF — 15 Mo maximum)</label><input id="platformOpeningFile" type="file" accept="image/*,.heic,.heif" required><small class="sub">L’image sera automatiquement redimensionnée et compressée en WebP. Les transparences PNG sont conservées.</small></div><div style="display:flex;align-items:center;gap:10px;margin:8px 0"><strong style="font-size:13px">Mini-aperçu</strong><div id="platformOpeningPreviewWrap" style="width:76px;height:64px;flex:0 0 76px;display:grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;overflow:hidden"><img id="platformOpeningPreview" class="hidden" alt="Mini-aperçu du visuel d’ouverture" style="width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain"><span id="platformOpeningFallback" class="sub" style="font-size:9px;text-align:center;line-height:1.1">Aucune image</span></div><span class="sub" style="font-size:11px">Image sélectionnée</span></div><div id="platformOpeningMessage" class="sub" role="status" style="margin-top:12px"></div><button class="btn primary" id="savePlatformOpening" type="submit">Enregistrer l’image d’ouverture</button></form></div>
 <div class="panel" data-nav-page="create">
@@ -398,7 +404,7 @@
 <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script src="./js/context-menu-guard.js?v=20261215-2"></script>
-<script src="./js/app.js?v=20261215-5"></script>
+<script src="./js/app.js?v=20261215-6"></script>
 
 <script id="webschool-selection-guard" src="./js/03-app.js?v=20261215-2"></script>
 
