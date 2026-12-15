@@ -1155,7 +1155,7 @@ body.member-dashboard main>:not(#memberView):not(#notificationPage):not(#parentP
 <section id="activationView" class="hidden"><div class="hero"><div class="eyebrow">Activation sécurisée</div><h1>Bienvenue dans Web School 241</h1><p>Choisissez votre mot de passe personnel pour activer votre compte.</p></div><div class="panel" style="max-width:520px;margin:auto"><form id="activationForm"><div class="field"><label for="activationPassword">Nouveau mot de passe</label><input id="activationPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="activationPasswordConfirm">Confirmer le mot de passe</label><input id="activationPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required></div><div id="activationError" class="error" role="alert"></div><button class="btn primary" type="submit" id="activateAccountButton">Activer mon compte</button></form></div></section>
 <section id="webmasterView" class="hidden">
 <div class="dashhead"><div><div class="eyebrow">Administration globale</div><h2>Espace Webmaster</h2><p id="webmasterName">Connecté en tant que Webmaster administrateur.</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button class="btn secondary" id="platformOpeningShortcut" type="button">Modifier l’image de démarrage</button></div></div>
-<nav class="quicknav" id="webmasterNav"></nav><section id="webmasterNewBase" class="new-base-workspace"><div class="memory-heading">STOCKAGE DE WEB SCHOOL 241</div><p class="memory-caption">Suivi de la capacité de la base PostgreSQL Supabase et de son espace restant.</p><div class="memory-grid"><article class="memory-card"><div class="memory-card-head"><strong>Mémoire globale</strong><span id="memoryGlobalPercent">—</span></div><div class="memory-track" role="img" aria-label="Capacité totale de la base de données Supabase"><div id="memoryGlobalBar" class="memory-bar memory-global-bar"></div></div><div class="memory-values" id="memoryGlobalValues">Chargement…</div><small class="memory-direction">Capacité totale accordée par Supabase : jauge toujours pleine et verte ; le pourcentage indique la part réellement utilisée.</small></article><article class="memory-card"><div class="memory-card-head"><strong>Attention ⚠️</strong><span id="memoryRemainingPercent">—</span></div><div class="memory-track" role="img" aria-label="Espace restant disponible dans la base Supabase"><div id="memoryRemainingBar" class="memory-bar memory-remaining-bar"></div></div><div class="memory-values" id="memoryRemainingValues">Chargement…</div><small class="memory-direction">La jauge diminue à mesure que les données sont enregistrées dans la base.</small></article></div><div id="memoryCapacityAlert" class="memory-capacity-alert" role="alert" hidden>⚠️ La base PostgreSQL approche de sa limite de 500 Mo. Surveillez son utilisation.</div><div class="memory-footer"><span id="memoryUpdatedAt">Données non encore actualisées</span><button type="button" class="btn secondary" id="refreshMemoryStats">Actualiser</button></div><p class="memory-note" id="memoryStatsNote">La capacité affichée concerne la base PostgreSQL Supabase (forfait Free : 500 Mo). Les photos et documents de Supabase Storage ont un quota distinct.</p></section>
+<nav class="quicknav" id="webmasterNav"></nav><section id="webmasterNewBase" class="new-base-workspace"><div class="memory-heading">STOCKAGE DE WEB SCHOOL 241</div><p class="memory-caption">Suivi en temps réel de la capacité PostgreSQL Supabase : la mémoire globale diminue avec l’utilisation et Attention augmente.</p><div class="memory-grid"><article class="memory-card"><div class="memory-card-head"><strong>Mémoire globale</strong><span id="memoryGlobalPercent">—</span></div><div class="memory-track" role="img" aria-label="Capacité PostgreSQL encore disponible"><div id="memoryGlobalBar" class="memory-bar memory-global-bar"></div></div><div class="memory-values" id="memoryGlobalValues">Chargement…</div><small class="memory-direction">La jauge verte part pleine et se vide au fur et à mesure que les utilisateurs consomment la capacité.</small></article><article class="memory-card"><div class="memory-card-head"><strong>Attention ⚠️</strong><span id="memoryRemainingPercent">—</span></div><div class="memory-track" role="img" aria-label="Part de la capacité PostgreSQL déjà consommée"><div id="memoryRemainingBar" class="memory-bar memory-remaining-bar"></div></div><div class="memory-values" id="memoryRemainingValues">Chargement…</div><small class="memory-direction">La jauge se remplit progressivement à mesure que les données sont enregistrées.</small></article></div><div id="memoryCapacityAlert" class="memory-capacity-alert" role="alert" hidden>⚠️ La base PostgreSQL approche de sa limite de 500 Mo. Surveillez son utilisation.</div><div class="memory-footer"><span id="memoryUpdatedAt">Données non encore actualisées</span><button type="button" class="btn secondary" id="refreshMemoryStats">Actualiser</button></div><p class="memory-note" id="memoryStatsNote">La capacité affichée concerne la base PostgreSQL Supabase (forfait Free : 500 Mo). Les photos et documents de Supabase Storage ont un quota distinct.</p></section>
 <div class="panel hidden" data-nav-page="platform-opening" id="platformOpeningPanel"><h2>Image d’ouverture de Web School 241</h2><p class="sub">Ce visuel est affiché à toute personne qui ouvre le lien de la plateforme, avant la connexion. Il est indépendant des logos des établissements.</p><form id="platformOpeningForm"><div class="field"><label for="platformOpeningFile">Nouvelle image ou logo (JPEG, PNG, WebP, HEIC/HEIF — 15 Mo maximum)</label><input id="platformOpeningFile" type="file" accept="image/*,.heic,.heif" required><small class="sub">L’image sera automatiquement redimensionnée et compressée en WebP. Les transparences PNG sont conservées.</small></div><div style="display:flex;align-items:center;gap:10px;margin:8px 0"><strong style="font-size:13px">Mini-aperçu</strong><div id="platformOpeningPreviewWrap" style="width:76px;height:64px;flex:0 0 76px;display:grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;overflow:hidden"><img id="platformOpeningPreview" class="hidden" alt="Mini-aperçu du visuel d’ouverture" style="width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain"><span id="platformOpeningFallback" class="sub" style="font-size:9px;text-align:center;line-height:1.1">Aucune image</span></div><span class="sub" style="font-size:11px">Image sélectionnée</span></div><div id="platformOpeningMessage" class="sub" role="status" style="margin-top:12px"></div><button class="btn primary" id="savePlatformOpening" type="submit">Enregistrer l’image d’ouverture</button></form></div>
 <div class="panel" data-nav-page="create">
 <h2>Créer un établissement</h2><p class="sub">Chaque établissement reçoit automatiquement un identifiant permanent à sa création.</p>
@@ -3137,47 +3137,46 @@ async function loadStorageUsage(){
  }catch(err){console.warn("Suivi du stockage indisponible",err?.message||err);return null}
 }
 async function renderWebmasterMemory(){
- const globalBar=$("memoryGlobalBar"),remainingBar=$("memoryRemainingBar");
- if(!globalBar||!remainingBar||currentProfile?.role!=="webmaster_admin")return;
+ const globalBar=$("memoryGlobalBar"),attentionBar=$("memoryRemainingBar");
+ if(!globalBar||!attentionBar||currentProfile?.role!=="webmaster_admin")return;
  $("memoryGlobalValues").textContent="Lecture de la base PostgreSQL Supabase…";
- $("memoryRemainingValues").textContent="Calcul de l’espace restant…";
- // La capacité totale est une donnée du forfait Supabase, et reste visuellement pleine.
- globalBar.classList.remove("level-yellow","level-red");
- globalBar.classList.add("level-green");
- globalBar.style.transform="scaleX(1)";
+ $("memoryRemainingValues").textContent="Calcul de la mémoire consommée…";
  const data=await loadStorageUsage();
  if(!data||data.success!==true||!Number.isFinite(Number(data.database_quota_bytes))||!Number.isFinite(Number(data.database_usage_bytes))){
   $("memoryGlobalPercent").textContent="—";
   $("memoryRemainingPercent").textContent="—";
-  $("memoryGlobalValues").textContent="Capacité du forfait : 500 Mo · utilisation indisponible";
-  $("memoryRemainingValues").textContent="Mesure de l’espace restant indisponible";
-  $("memoryStatsNote").textContent="La capacité totale Supabase Free est de 500 Mo par projet. La mesure dynamique de la base PostgreSQL n’a pas pu être récupérée ; réessayez.";
-  remainingBar.style.transform="scaleX(0)";
-  remainingBar.classList.remove("level-green","level-yellow","level-red");
+  $("memoryGlobalValues").textContent="Capacité accordée : mesure indisponible";
+  $("memoryRemainingValues").textContent="Consommation : mesure indisponible";
+  $("memoryStatsNote").textContent="Les deux jauges restent neutres tant que la mesure réelle de PostgreSQL n’est pas disponible. Aucune consommation n’est estimée.";
+  globalBar.style.transform="scaleX(0)";
+  attentionBar.style.transform="scaleX(0)";
+  globalBar.classList.remove("level-yellow","level-red");
+  attentionBar.classList.remove("level-green","level-yellow","level-red");
   if($("memoryCapacityAlert"))$("memoryCapacityAlert").hidden=true;
   return;
  }
  const quota=Math.max(1,Number(data.database_quota_bytes));
- const used=Math.max(0,Number(data.database_usage_bytes));
+ const used=Math.max(0,Math.min(quota,Number(data.database_usage_bytes)));
  const remaining=Math.max(0,quota-used);
  const usedPct=Math.max(0,Math.min(100,used/quota*100));
  const remainingPct=Math.max(0,Math.min(100,remaining/quota*100));
- const levelClass=pct=>pct<=10?"level-red":pct<=35?"level-yellow":"level-green";
+ const levelClass=pct=>pct>=90?"level-red":pct>=80?"level-yellow":"level-green";
  const fmt=bytes=>formatStorage(bytes);
- $("memoryGlobalPercent").textContent=usedPct.toFixed(1).replace(".",",")+" % utilisés";
- $("memoryRemainingPercent").textContent=remainingPct.toFixed(1).replace(".",",")+" % disponibles";
- $("memoryGlobalValues").textContent=fmt(quota)+" de capacité totale · "+fmt(used)+" utilisés";
- $("memoryRemainingValues").textContent=fmt(remaining)+" disponibles sur "+fmt(quota);
+ // Mémoire globale = capacité encore libre : elle se vide avec la consommation.
+ $("memoryGlobalPercent").textContent=remainingPct.toFixed(1).replace(".",",")+" % disponibles";
+ $("memoryRemainingPercent").textContent=usedPct.toFixed(1).replace(".",",")+" % consommés";
+ $("memoryGlobalValues").textContent=fmt(remaining)+" disponibles sur "+fmt(quota);
+ $("memoryRemainingValues").textContent=fmt(used)+" consommés sur "+fmt(quota);
  globalBar.classList.remove("level-yellow","level-red");
  globalBar.classList.add("level-green");
- globalBar.style.transform="scaleX(1)";
- remainingBar.classList.remove("level-green","level-yellow","level-red");
- remainingBar.classList.add(levelClass(remainingPct));
- remainingBar.style.transform="scaleX("+Math.max(0,remainingPct/100)+")";
+ globalBar.style.transform="scaleX("+Math.max(0,remainingPct/100)+")";
+ attentionBar.classList.remove("level-green","level-yellow","level-red");
+ attentionBar.classList.add(levelClass(usedPct));
+ attentionBar.style.transform="scaleX("+Math.max(0,usedPct/100)+")";
  const capacityAlert=$("memoryCapacityAlert");
  if(capacityAlert)capacityAlert.hidden=remainingPct>20;
  $("memoryUpdatedAt").textContent="Mis à jour à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
- $("memoryStatsNote").textContent="Forfait Supabase "+(data.database_plan||"Free")+" : capacité PostgreSQL de "+fmt(quota)+". Le pourcentage de Mémoire globale indique l’utilisation réelle ; Attention ⚠️ indique l’espace restant. Les fichiers de Supabase Storage ne sont pas inclus dans cette mesure.";
+ $("memoryStatsNote").textContent="Forfait Supabase "+(data.database_plan||"Free")+" : capacité PostgreSQL de "+fmt(quota)+". Mémoire globale représente la capacité encore disponible ; Attention ⚠️ représente la part réellement consommée. Les fichiers de Supabase Storage sont suivis séparément.";
 }
 function formatStorage(bytes){const mb=(Number(bytes)||0)/1048576;return mb>=1024?(mb/1024).toFixed(2)+" Go":mb.toFixed(mb<10?2:1)+" Mo"}
 function storageState(percent){return percent>=90?"critical":percent>=80?"orange":percent>=60?"warning":"normal"}
