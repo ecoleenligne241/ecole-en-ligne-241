@@ -85,7 +85,7 @@
 
 
 
-<link rel="stylesheet" href="./css/app.css?v=20261215-settings-b241-1">
+<link rel="stylesheet" href="./css/app.css?v=20261215-post-map-b241-1">
 </head>
 <body>
 <div class="shell">
@@ -383,6 +383,20 @@
  </form></div>
 </div>
 </div></section>
+
+<section id="webmasterPostPanel" class="panel hidden" data-nav-page="post">
+ <div class="dashhead"><div><div class="eyebrow">Publications de la plateforme</div><h2>Post</h2><p class="sub">Retrouvez les publications partagées par les établissements.</p></div><button class="btn secondary" id="refreshWebmasterPosts" type="button">Actualiser</button></div>
+ <p id="webmasterPostStatus" class="sub" role="status" aria-live="polite">Les publications apparaîtront ici.</p><div id="webmasterPostFeed" class="webmaster-post-feed"><div class="empty">Aucune publication chargée.</div></div>
+</section>
+<section id="webmasterMapPanel" class="panel hidden" data-nav-page="map">
+ <div class="dashhead"><div><div class="eyebrow">Géolocalisation des établissements</div><h2>Carte</h2><p class="sub">Les marqueurs utilisent les coordonnées GPS enregistrées dans la fiche de chaque établissement.</p></div><button class="btn secondary" id="refreshWebmasterMap" type="button">Actualiser</button></div>
+ <p id="webmasterMapStatus" class="sub" role="status" aria-live="polite">Chargement des points GPS…</p>
+ <div class="webmaster-map-tools"><input id="webmasterMapSearch" type="search" placeholder="Rechercher un établissement…" autocomplete="off"><div id="webmasterMapLayerControls" class="webmaster-map-layer-controls"><button type="button" class="btn secondary active" data-school-map-layer="plan">Plan</button><button type="button" class="btn secondary" data-school-map-layer="satellite">Satellite</button><button type="button" class="btn secondary" data-school-map-layer="relief">Relief</button></div></div>
+ <div id="webmasterSchoolsMapCanvas" class="webmaster-schools-map" aria-label="Carte des établissements de Web School 241"></div>
+ <div id="webmasterMapList" class="webmaster-map-list"><div class="empty">Les établissements géolocalisés apparaîtront ici.</div></div>
+ <p class="sub">Un établissement sans coordonnées GPS enregistrées ne peut pas encore être placé sur la carte. La création d’un établissement conserve déjà ses coordonnées au moment de la capture GPS.</p>
+</section>
+
 
 <div id="blogPhotoLightbox" class="blog-photo-lightbox hidden" role="dialog" aria-modal="true" aria-label="Photo et échanges du blog">
  <div class="blog-photo-dialog"><button class="blog-photo-close" id="blogPhotoClose" type="button" aria-label="Fermer">×</button><div id="blogPhotoDialogContent"></div></div>
