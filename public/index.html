@@ -2621,8 +2621,8 @@ async function syncAssistantAvailability(){
  if(intro)intro.textContent=isWebmaster?"Espace IA du Webmaster : assistant destiné à accompagner le pilotage général de Web School 241. Le contrôle d’accès de chaque établissement se trouve dans sa fiche.":"Assistant de votre établissement : son accès est géré par le Webmaster.";
 }
 async async function renderCommercialAgentSession(profile,user){
- const {data,error}=await client.functions.invoke("manage-commercial-agent",{body:{action:"agent-session"}});
- if(error||data?.error||!data?.success){show("loginView");error("loginError",data?.error||error?.message||"Espace agent indisponible.");return}
+ const {data,error:invokeError}=await client.functions.invoke("manage-commercial-agent",{body:{action:"agent-session"}});
+ if(invokeError||data?.error||!data?.success){show("loginView");error("loginError",data?.error||invokeError?.message||"Espace agent indisponible.");return}
  const agent=data.agent,fullName=[agent.first_name,agent.last_name].filter(Boolean).join(" "),logo=platformLogoUrl||platformOpeningImageUrl||"./app-icon.svg";
  const escA=v=>escapeHtml(String(v??""));
  let view=document.getElementById("commercialAgentView");
