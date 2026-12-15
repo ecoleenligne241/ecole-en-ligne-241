@@ -1,0 +1,1 @@
+setTimeout(function(){var s=document.getElementById("platformOpeningSplash");if(s&&!s.classList.contains("hidden")){s.classList.add("leaving");setTimeout(function(){s.classList.add("hidden")},700)}},9000)
