@@ -5299,7 +5299,7 @@ body.ws-fx-snowy #notificationBell{border:0!important;border-radius:0!important;
  function agentName(a){return [a.first_name,a.last_name].filter(Boolean).join(" ")}
  function render(){
   const h=host();if(!h)return;
-  const active=agents.filter(a=>a.status==="active");
+  const active=agents.filter(a=>a.account_status==="active");
   const agentOptions=active.filter(a=>a.account_status==="active"&&a.contract_status==="accepted").map(a=>'<option value="'+esc(a.id)+'">'+esc(agentName(a))+'</option>').join("");
   const schoolOptions=schools.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("");
   h.innerHTML='<div class="dashhead"><div><div class="eyebrow">Équipe commerciale & assistance</div><h2>Agents Web School 241</h2><p class="sub">Gestion des agents commerciaux et affectations d’assistance aux établissements.</p></div><button type="button" class="btn secondary" id="wsAgentsRefresh">Actualiser</button></div>'+
@@ -5323,7 +5323,7 @@ body.ws-fx-snowy #notificationBell{border:0!important;border-radius:0!important;
    try{
     const payload={first_name:document.getElementById("wsAgentFirst").value.trim(),last_name:document.getElementById("wsAgentLast").value.trim(),phone:document.getElementById("wsAgentPhone").value.trim()||null,email:document.getElementById("wsAgentEmail").value.trim()||null,zone:document.getElementById("wsAgentZone").value.trim()||null,photo_url:document.getElementById("wsAgentPhoto").value.trim()||null,notes:document.getElementById("wsAgentNotes").value.trim()||null};
     const {data,error}=await client.functions.invoke("manage-commercial-agent",{body:{action:"create-agent",...payload}});if(error||data?.error||!data?.success)throw new Error(data?.error||error?.message||"Création du compte impossible.");
-    e.target.reset();msg("wsAgentFormMessage","Agent créé. Identifiant : "+data.login_identifier+" | Mot de passe provisoire : "+data.default_password+" | Transmets ces identifiants confidentiellement.");await refresh();
+    e.target.reset();await refresh();msg("wsAgentFormMessage","Agent créé. Identifiant : "+data.login_identifier+" | Mot de passe provisoire : "+data.default_password+" | Transmets ces identifiants confidentiellement. Ce mot de passe ne sera plus affiché après fermeture de ce message.");
    }catch(err){msg("wsAgentFormMessage","Enregistrement impossible : "+(err.message||String(err)))}finally{b.disabled=false}
   };
   document.getElementById("wsAgentAssignForm").onsubmit=async e=>{
@@ -5362,10 +5362,10 @@ body.ws-fx-snowy #notificationBell{border:0!important;border-radius:0!important;
   const {data,error}=await client.from("school_agent_assignments").select("agent_id,assignment_reason,assigned_at").eq("school_id",currentProfile.school_id).is("ended_at",null).maybeSingle();
   if(error){card.innerHTML='<h3>Agent d’assistance</h3><p class="sub">Profil temporairement indisponible.</p>';return}
   if(!data){card.classList.add("hidden");return}
-  const {data:a,error:ae}=await client.from("commercial_agents").select("first_name,last_name,phone,email,photo_url,zone").eq("id",data.agent_id).maybeSingle();
+  const {data:a,error:ae}=await client.from("commercial_agents").select("first_name,last_name,phone,email,photo_url,zone,notes,agent_code").eq("id",data.agent_id).maybeSingle();
   if(ae||!a){card.innerHTML='<h3>Agent d’assistance</h3><p class="sub">Le profil de l’agent est momentanément indisponible.</p>';return}
   card.classList.remove("hidden");
-  card.innerHTML='<div class="sectionhead"><h3>Votre agent d’assistance Web School 241</h3><span class="tag">Affecté</span></div><div class="profile-head">'+(a.photo_url?'<img class="profile-logo" src="'+esc(a.photo_url)+'" alt="Photo de '+esc(agentName(a))+'">':'')+'<div><strong>'+esc(agentName(a))+'</strong><p class="sub">Agent d’assistance · '+esc(a.zone||"Zone non renseignée")+'</p></div></div><div class="profile-info"><div><small>Téléphone professionnel</small><strong>'+(a.phone?'<a href="tel:'+esc(a.phone)+'">'+esc(a.phone)+'</a>':"Non renseigné")+'</strong></div><div><small>E-mail professionnel</small><strong>'+(a.email?'<a href="mailto:'+esc(a.email)+'">'+esc(a.email)+'</a>':"Non renseigné")+'</strong></div></div><p class="sub">Motif : '+esc(data.assignment_reason)+' · Affecté le '+new Date(data.assigned_at).toLocaleDateString("fr-FR")+'</p>';
+  card.innerHTML='<div class="sectionhead"><h3>Votre agent d’assistance Web School 241</h3><span class="tag">Affecté</span></div><div class="profile-head">'+(a.photo_url?'<img class="profile-logo" src="'+esc(a.photo_url)+'" alt="Photo de '+esc(agentName(a))+'">':'')+'<div><strong>'+esc(agentName(a))+'</strong><p class="sub">Agent d’assistance · '+esc(a.zone||"Zone non renseignée")+'</p></div></div><div class="profile-info"><div><small>Téléphone professionnel</small><strong>'+(a.phone?'<a href="tel:'+esc(a.phone)+'">'+esc(a.phone)+'</a>':"Non renseigné")+'</strong></div><div><small>E-mail professionnel</small><strong>'+(a.email?'<a href="mailto:'+esc(a.email)+'">'+esc(a.email)+'</a>':"Non renseigné")+'</strong></div></div><p class="sub">Référence : '+esc(a.agent_code||"")+(a.notes?' · '+esc(a.notes):"")+'</p><p class="sub">Motif : '+esc(data.assignment_reason)+' · Affecté le '+new Date(data.assigned_at).toLocaleDateString("fr-FR")+'</p>';
  }
  document.addEventListener("click",e=>{
   if(e.target.closest('#memberNav [data-page="admin"]'))setTimeout(()=>renderSchoolSupportAgent(),0);
