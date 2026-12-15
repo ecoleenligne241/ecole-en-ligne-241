@@ -2849,3 +2849,16 @@ body.webmaster-directory-open{overflow:hidden}
 .messaging-read-mark{font-size:12px;color:#1684c7}
 .messaging-inbox-row.is-unread .messaging-inbox-copy strong,.messaging-inbox-row.is-unread .messaging-inbox-subject{font-weight:750}
 .messaging-inbox-empty{padding:30px 12px;text-align:center}
+
+
+/* Espace Personnel des administrateurs d’établissement : même présentation que le Webmaster. */
+#schoolPersonnelPanel .personnel-workspace{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;margin-top:3px;padding:0 10px 12px;box-sizing:border-box}
+#schoolPersonnelPanel .commercial-toolbar{width:100%;justify-content:center;gap:14px;margin:0}
+#schoolPersonnelPanel .personnel-search-wrap{width:min(100%,560px);display:flex;flex-direction:column;gap:8px;margin-top:0}
+#schoolPersonnelPanel .personnel-search-wrap>label{font-size:12px;font-weight:750;color:var(--ink)}
+#schoolPersonnelPanel #schoolPersonnelSearchInput{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surface,#fff);color:var(--ink);font:inherit;box-sizing:border-box}
+#schoolPersonnelPanel #schoolPersonnelSearchInput:focus{outline:2px solid rgba(20,118,75,.22);border-color:var(--g)}
+#schoolPersonnelPanel .personnel-search-wrap .sub{margin:0;font-size:11px}
+#schoolPersonnelPanel #schoolPersonnelRows{width:min(100%,620px);max-height:calc(100dvh - 390px);overflow-y:auto;overscroll-behavior:contain;margin:8px auto 0}
+#schoolPersonnelPanel #schoolPersonnelRows .personnel-agent-row[hidden]{display:none!important}
+@media(max-width:520px){#schoolPersonnelPanel .personnel-workspace{padding:0 2px 12px}#schoolPersonnelPanel .commercial-toolbar{gap:12px}#schoolPersonnelPanel #schoolPersonnelRows{max-height:calc(100dvh - 365px)}}
