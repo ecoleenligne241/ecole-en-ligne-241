@@ -95,7 +95,9 @@ function setupQuickNav(view){
   const personnelStatus=$("personnelActionStatus");
   let agentWizardModal=null;
   let personnelRemoveMode=false;
+  let personnelAssignMode=false;
   let removeAgentModal=null;
+  let assignAgentModal=null;
   const ensureAgentList=()=>{
    let list=$("personnelAgentList");
    if(!list){list=document.createElement("div");list.id="personnelAgentList";list.className="personnel-agent-list";personnelStatus?.after(list);}
@@ -112,9 +114,14 @@ function setupQuickNav(view){
     const terminated=agent.account_status==="terminated";
     const status=agent.account_status==="pending_contract"?"En attente du contrat":agent.account_status==="active"?"Actif":agent.account_status==="paused"?"En pause":"Retiré";
     const removeAction=personnelRemoveMode&&!terminated?'<button type="button" class="personnel-agent-remove" data-remove-agent="'+escapeHtml(agent.id)+'">Retirer</button>':"";
-    return '<article class="personnel-agent-row"><div class="personnel-agent-main"><strong>'+escapeHtml([agent.first_name,agent.last_name].filter(Boolean).join(" "))+'</strong><small>'+escapeHtml([agent.matricule||agent.agent_code||"Référence temporaire",agent.phone,agent.zone].filter(Boolean).join(" · "))+'</small></div><span class="personnel-agent-status '+(terminated?"is-terminated":"")+'">'+escapeHtml(status)+'</span>'+removeAction+'</article>';
+    const canAssign=agent.account_status==="active"&&agent.contract_status==="accepted";
+    const assignAction=personnelAssignMode&&canAssign?'<button type="button" class="personnel-agent-assign" data-assign-agent="'+escapeHtml(agent.id)+'">Affecter</button>':"";
+    const contractNote=personnelAssignMode&&!terminated&&!canAssign?'<small class="personnel-agent-lock">Contrat à valider avant affectation</small>':"";
+    return '<article class="personnel-agent-row"><div class="personnel-agent-main"><strong>'+escapeHtml([agent.first_name,agent.last_name].filter(Boolean).join(" "))+'</strong><small>'+escapeHtml([agent.matricule||agent.agent_code||"Référence temporaire",agent.phone,agent.zone].filter(Boolean).join(" · "))+'</small>'+contractNote+'</div><span class="personnel-agent-status '+(terminated?"is-terminated":"")+'">'+escapeHtml(status)+'</span>'+removeAction+assignAction+'</article>';
    }).join("");
    host.onclick=event=>{
+    const assignButton=event.target.closest("[data-assign-agent]");
+    if(assignButton){const selected=data.find(item=>item.id===assignButton.dataset.assignAgent);if(selected)openAssignAgentDialog(selected);return;}
     const button=event.target.closest("[data-remove-agent]");
     if(!button)return;
     const agent=data.find(item=>item.id===button.dataset.removeAgent);
@@ -144,6 +151,40 @@ function setupQuickNav(view){
      await loadPersonnelAgents();
      setTimeout(()=>close(),1100);
     }catch(error){message.textContent="Retrait impossible : "+(error?.message||"erreur inconnue");confirm.disabled=false;cancel.disabled=false;}
+   });
+  };
+  const closeAssignAgentModal=()=>{assignAgentModal?.remove();assignAgentModal=null;};
+  const openAssignAgentDialog=async agent=>{
+   if(assignAgentModal)return;
+   assignAgentModal=document.createElement("div");assignAgentModal.className="personnel-agent-modal";
+   assignAgentModal.innerHTML='<section class="personnel-agent-dialog" role="dialog" aria-modal="true" aria-labelledby="personnelAssignTitle"><button type="button" class="personnel-agent-close" aria-label="Fermer">×</button><div class="eyebrow">AFFECTATION DU PERSONNEL</div><h3 id="personnelAssignTitle">Affecter cet agent</h3><p class="personnel-assign-agent"></p><div class="field"><label for="personnelAssignSchool">Établissement *</label><select id="personnelAssignSchool"><option value="">Chargement des établissements…</option></select></div><div class="field"><label for="personnelAssignReason">Mission / motif de l’affectation *</label><textarea id="personnelAssignReason" rows="3" maxlength="500" placeholder="Ex. Prospection, suivi des inscriptions, accompagnement administratif…"></textarea></div><p class="personnel-agent-message" id="personnelAssignMessage" role="status" aria-live="polite"></p><div class="personnel-agent-buttons"><button type="button" class="btn secondary" id="personnelAssignCancel">Annuler</button><button type="button" class="btn primary" id="personnelAssignConfirm">Confirmer l’affectation</button></div></section>';
+   document.body.append(assignAgentModal);
+   assignAgentModal.querySelector(".personnel-assign-agent").textContent=[agent.first_name,agent.last_name].filter(Boolean).join(" ")+" · "+(agent.matricule||agent.agent_code||"Référence temporaire");
+   const select=$("personnelAssignSchool"),reason=$("personnelAssignReason"),message=$("personnelAssignMessage"),confirm=$("personnelAssignConfirm"),cancel=$("personnelAssignCancel");
+   const close=()=>closeAssignAgentModal();
+   assignAgentModal.querySelector(".personnel-agent-close").addEventListener("click",close);
+   cancel.addEventListener("click",close);
+   assignAgentModal.addEventListener("click",event=>{if(event.target===assignAgentModal)close()});
+   try{
+    const {data:schools,error:schoolError}=await client.from("schools").select("id,name,school_code,city,country").is("deleted_at",null).neq("status","deleted").order("name",{ascending:true}).limit(500);
+    if(schoolError)throw schoolError;
+    if(!schools?.length){select.innerHTML='<option value="">Aucun établissement disponible</option>';confirm.disabled=true;message.textContent="Créez d’abord un établissement actif.";return;}
+    select.innerHTML='<option value="">Choisir un établissement…</option>'+schools.map(school=>'<option value="'+escapeHtml(school.id)+'">'+escapeHtml(school.name)+(school.school_code?" · "+escapeHtml(school.school_code):"")+(school.city?" · "+escapeHtml(school.city):"")+'</option>').join("");
+   }catch(error){select.innerHTML='<option value="">Chargement impossible</option>';confirm.disabled=true;message.textContent="Impossible de charger les établissements : "+(error?.message||"erreur inconnue");return;}
+   confirm.addEventListener("click",async()=>{
+    const schoolId=select.value,assignmentReason=reason.value.trim();
+    if(!schoolId){message.textContent="Choisissez un établissement.";return;}
+    if(assignmentReason.length<4){message.textContent="Précisez la mission ou le motif de l’affectation.";return;}
+    confirm.disabled=true;cancel.disabled=true;message.textContent="Enregistrement sécurisé de l’affectation…";
+    try{
+     const {data,error:fnError}=await client.functions.invoke("manage-commercial-agent",{body:{action:"assign-agent",agent_id:agent.id,school_id:schoolId,assignment_reason:assignmentReason}});
+     if(fnError||data?.error)throw new Error(data?.error||fnError.message);
+     message.textContent=data.message||"Affectation enregistrée.";
+     if(personnelStatus)personnelStatus.textContent="Affectation enregistrée. L’historique de l’agent est conservé.";
+     personnelAssignMode=false;setPersonnelAction("personnelAssignButton");
+     await loadPersonnelAgents();
+     setTimeout(()=>close(),1100);
+    }catch(error){message.textContent="Affectation impossible : "+(error?.message||"erreur inconnue");confirm.disabled=false;cancel.disabled=false;}
    });
   };
   const closeAgentWizard=()=>{agentWizardModal?.remove();agentWizardModal=null;};
@@ -203,14 +244,15 @@ function setupQuickNav(view){
   personnelActions.forEach(([id])=>{
    $(id)?.addEventListener("click",()=>{
     setPersonnelAction(id);
-    if(id==="personnelAddButton"){personnelRemoveMode=false;openAgentWizard();loadPersonnelAgents();return}
+    if(id==="personnelAddButton"){personnelRemoveMode=false;personnelAssignMode=false;openAgentWizard();loadPersonnelAgents();return}
     if(id==="personnelRemoveButton"){
-     personnelRemoveMode=true;
+     personnelRemoveMode=true;personnelAssignMode=false;
      if(personnelStatus)personnelStatus.textContent="Sélectionnez l’agent à retirer. Les dossiers déjà retirés restent visibles dans l’historique.";
      loadPersonnelAgents();return;
     }
     personnelRemoveMode=false;
-    if(personnelStatus)personnelStatus.textContent="L’affectation sera activée à l’étape suivante.";
+    personnelAssignMode=true;
+    if(personnelStatus)personnelStatus.textContent="Sélectionnez un agent ayant accepté son contrat pour lui attribuer un établissement et une mission.";
     loadPersonnelAgents();
    });
   });
