@@ -556,7 +556,7 @@ $("openPlatformMessaging")?.addEventListener("click",()=>showMessagingChannel("o
   }));
  }
  function setMessagingLegacyPage(kind){
-  const page="messaging-legacy";window.__ws241Navigate?.(page);
+  const page="messaging-legacy";window.__webschoolNavigate?.(page);
   const panel=kind==="platform"?$("platformMessagingPanel"):$("schoolMessagingPanel");
   panel?.classList.remove("hidden");panel?.style.setProperty("display","block","important");
  }
