@@ -2746,3 +2746,8 @@ body.parent-scroll-mode .top #globalSearchPanel{
 .webmaster-count-row:focus-visible{outline:2px solid #1769a6;outline-offset:3px;border-radius:8px}
 .webmaster-count-row:active{background:rgba(20,118,75,.07)}
 body.webmaster-directory-open{overflow:hidden}
+
+
+/* Pièces jointes document et lien dans le blog */
+.blog-document-link,.blog-published-link{display:flex;align-items:center;gap:8px;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:#f7faf8;color:var(--g);font-weight:750;text-decoration:none;overflow-wrap:anywhere}
+.blog-attach-pill{cursor:pointer}
