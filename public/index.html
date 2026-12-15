@@ -1128,7 +1128,7 @@ body.webmaster-dashboard main>:not(#webmasterView):not(#notificationPage),
 body.member-dashboard main>:not(#memberView):not(#notificationPage):not(#parentPublicView){display:none!important}
 #webmasterNewBase,#memberNewBase{display:flex!important}
 #webmasterNav:empty,#memberNav:empty{display:none!important}
-.memory-heading{font-size:19px;font-weight:900;letter-spacing:.08em;color:var(--ink);margin:4px 0 0}.memory-caption{font-size:12px!important;margin:0 0 8px!important}.memory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:900px}.memory-card{min-width:0;border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff;box-shadow:0 5px 18px #153d2808}.memory-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.memory-card-head strong{font-size:14px}.memory-card-head span{font-size:12px;font-weight:850;color:var(--g);font-variant-numeric:tabular-nums}.memory-track{height:13px;border-radius:99px;overflow:hidden;background:#edf2ee;position:relative;isolation:isolate}.memory-bar{height:100%;width:100%;border-radius:99px;background:#2c9b63;transition:transform .8s cubic-bezier(.2,.7,.2,1),background-color .35s ease;transform:scaleX(0);will-change:transform}.memory-bar.level-green{background:#2c9b63}.memory-bar.level-yellow{background:#e8bd36}.memory-bar.level-red{background:#c74747}.memory-global-bar{transform-origin:left center}.memory-remaining-bar{transform-origin:right center}.memory-capacity-alert{display:flex;align-items:center;gap:9px;padding:10px 12px;margin-top:10px;border:1px solid #c74747;border-radius:10px;background:#fff2f0;color:#9e2929;font-size:12px;font-weight:750;line-height:1.4}.memory-capacity-alert[hidden]{display:none}.memory-values{font-size:12px;font-weight:800;margin-top:9px;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.memory-direction{display:block;font-size:10px;color:var(--muted);margin-top:4px;line-height:1.35}.memory-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;width:100%;max-width:900px;margin-top:10px}.memory-footer span{font-size:10px;color:var(--muted)}.memory-footer button{width:auto!important;margin:0!important;padding:7px 11px!important;font-size:11px}.memory-note{font-size:10px!important;color:var(--muted);max-width:900px!important;margin-top:6px!important}.memory-grid+.memory-footer{margin-top:10px}@media(max-width:520px){.memory-grid{gap:8px}.memory-card{padding:10px}.memory-card-head{align-items:flex-start;flex-direction:column;gap:3px}.memory-card-head strong{font-size:13px}.memory-card-head span{font-size:11px}.memory-values{font-size:10px}.memory-direction{font-size:9px}.memory-heading{font-size:17px}}
+.memory-heading{font-size:19px;font-weight:900;letter-spacing:.08em;color:var(--ink);margin:4px 0 0}.memory-caption{font-size:12px!important;margin:0 0 8px!important}.memory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:900px}.memory-card{min-width:0;border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff;box-shadow:0 5px 18px #153d2808}.memory-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.memory-card-head strong{font-size:14px}.memory-card-head span{font-size:12px;font-weight:850;color:var(--g);font-variant-numeric:tabular-nums}.memory-track{height:13px;border-radius:99px;overflow:hidden;background:#edf2ee;position:relative;isolation:isolate}.memory-bar{height:100%;width:100%;border-radius:99px;background:#2c9b63;transition:transform .8s cubic-bezier(.2,.7,.2,1),background-color .35s ease;transform:scaleX(0);will-change:transform}.memory-bar.level-green{background:#2c9b63}.memory-bar.level-yellow{background:#e8bd36}.memory-bar.level-red{background:#c74747}.memory-global-bar{transform-origin:left center}.memory-remaining-bar{transform-origin:left center}.memory-capacity-alert{display:flex;align-items:center;gap:9px;padding:10px 12px;margin-top:10px;border:1px solid #c74747;border-radius:10px;background:#fff2f0;color:#9e2929;font-size:12px;font-weight:750;line-height:1.4}.memory-capacity-alert[hidden]{display:none}.memory-values{font-size:12px;font-weight:800;margin-top:9px;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.memory-direction{display:block;font-size:10px;color:var(--muted);margin-top:4px;line-height:1.35}.memory-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;width:100%;max-width:900px;margin-top:10px}.memory-footer span{font-size:10px;color:var(--muted)}.memory-footer button{width:auto!important;margin:0!important;padding:7px 11px!important;font-size:11px}.memory-note{font-size:10px!important;color:var(--muted);max-width:900px!important;margin-top:6px!important}.memory-grid+.memory-footer{margin-top:10px}@media(max-width:520px){.memory-grid{gap:8px}.memory-card{padding:10px}.memory-card-head{align-items:flex-start;flex-direction:column;gap:3px}.memory-card-head strong{font-size:13px}.memory-card-head span{font-size:11px}.memory-values{font-size:10px}.memory-direction{font-size:9px}.memory-heading{font-size:17px}}
 </style>
 </head>
 <body>
@@ -1481,32 +1481,42 @@ function show(view){if(view==="loginView"){const baby=$("loginBabyImage"),openin
 let dashboardReturnView="memberView";
 function setupQuickNav(view){
  const nav=$(view==="webmasterView"?"webmasterNav":"memberNav");if(!nav)return;
- // Menu Webmaster volontairement réduit à Accueil. La déconnexion reste
- // le bouton unique #drawerLogout, séparé du menu et ancré en bas du tiroir.
+ // Menu Webmaster : Accueil et gestion du Personnel de tous les établissements.
  if(view==="webmasterView"){
   nav.replaceChildren();
-  const homeButton=document.createElement("button");
-  homeButton.type="button";
-  homeButton.dataset.page="home";
-  homeButton.textContent="Accueil";
-  homeButton.className="active";
-  nav.appendChild(homeButton);
+  const makeMenuButton=(page,label)=>{const button=document.createElement("button");button.type="button";button.dataset.page=page;button.textContent=label;nav.appendChild(button);return button};
+  const homeButton=makeMenuButton("home","Accueil");
+  const personnelButton=makeMenuButton("admin","Personnel");
   const drawer=$("drawerMenu"),installButton=$("installAppBtn");
   if(drawer){drawer.replaceChildren();if(installButton)drawer.appendChild(installButton);drawer.appendChild(nav);}
-  const showWebmasterHome=()=>{
+  const hideWebmasterPages=()=>{
    $("webmasterView").querySelectorAll("[data-nav-page]").forEach(node=>{
     node.classList.add("hidden");node.style.setProperty("display","none","important");
    });
    ["studentWorkspace","parentJspPanel","canteenWorkspace","schoolContractPanel","accountSettingsPanel","schoolBrandingPanel","adminManagementPanel","platformMessagingPanel","messagingHubPanel"].forEach(id=>$(id)?.classList.add("hidden"));
+  };
+  const showWebmasterHome=()=>{
+   hideWebmasterPages();
    const home=$("webmasterNewBase");
    if(home){home.classList.remove("hidden");home.style.setProperty("display","flex","important");}
-   homeButton.classList.add("active");
+   homeButton.classList.add("active");personnelButton.classList.remove("active");
    closeDrawer();
+   renderWebmasterMemory();
   };
-  homeButton.onclick=()=>{showWebmasterHome();renderWebmasterMemory();};
+  const showWebmasterPersonnel=async()=>{
+   hideWebmasterPages();
+   const panel=$("adminManagementPanel");
+   if(panel){panel.classList.remove("hidden");panel.style.setProperty("display","block","important");}
+   personnelButton.classList.add("active");homeButton.classList.remove("active");
+   closeDrawer();
+   await loadAdminSchoolOptions();
+   if(adminSelectedSchoolId)await loadAdminClassOptions();
+  };
+  homeButton.onclick=showWebmasterHome;
+  personnelButton.onclick=showWebmasterPersonnel;
   $("refreshMemoryStats")?.addEventListener("click",renderWebmasterMemory);
+  $("refreshAdminClasses")?.addEventListener("click",()=>{if(adminSelectedSchoolId)loadAdminClassOptions();else loadAdminSchoolOptions()});
   showWebmasterHome();
-  renderWebmasterMemory();
   return;
  }
  if(window.__WS241_NEW_BASE){
