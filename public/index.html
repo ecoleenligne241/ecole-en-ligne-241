@@ -1147,6 +1147,13 @@ body.member-dashboard main>:not(#memberView):not(#notificationPage):not(#parentP
 #webmasterDirectoryScreen .wd-head{display:flex;align-items:center;gap:10px;flex:0 0 auto;margin-bottom:12px}
 #webmasterDirectoryScreen .wd-head h2{font-size:19px;margin:0;flex:1}
 #webmasterDirectoryScreen .wd-list{min-height:0;overflow:auto;flex:1}
+#webmasterDirectoryScreen .wd-table-wrap{width:100%;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
+#webmasterDirectoryScreen .wd-table{width:100%;border-collapse:collapse;min-width:560px;text-align:left;font-size:13px}
+#webmasterDirectoryScreen .wd-table th{position:sticky;top:0;background:#f1f6f2;color:var(--ink);font-weight:800;padding:12px 14px;white-space:nowrap;border-bottom:1px solid var(--line)}
+#webmasterDirectoryScreen .wd-table td{padding:12px 14px;border-bottom:1px solid var(--line);color:var(--ink);vertical-align:middle}
+#webmasterDirectoryScreen .wd-table tbody tr{cursor:pointer}
+#webmasterDirectoryScreen .wd-table tbody tr:hover,#webmasterDirectoryScreen .wd-table tbody tr:focus{background:#f4faf5;outline:none}
+#webmasterDirectoryScreen .wd-table .wd-count-cell{font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
 #webmasterDirectoryScreen .wd-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 12px;margin:0 0 7px;background:#fff;border:1px solid var(--line);border-radius:12px;text-align:left;width:100%;color:var(--ink);cursor:pointer}
 #webmasterDirectoryScreen .wd-row strong{display:block;font-size:14px}
 #webmasterDirectoryScreen .wd-row small{display:block;color:var(--muted);margin-top:4px}
@@ -3271,8 +3278,12 @@ function showWebmasterDirectoryList(){
 }
 function renderWebmasterDirectoryRows(){
  const host=$("webmasterDirectoryList");if(!host)return;const rows=webmasterDirectoryRows||[];
- host.innerHTML=rows.length?rows.map((r,i)=>'<button type="button" class="wd-row" data-wd-index="'+i+'"><span><strong>'+escapeHtml(r.title||"Sans nom")+'</strong><small>'+escapeHtml(r.subtitle||"")+'</small></span><span aria-hidden="true">›</span></button>').join(""):'<div class="empty">'+escapeHtml(webmasterDirectoryConfig[webmasterDirectoryType]?.empty||"Aucun résultat.")+'</div>';
- host.querySelectorAll("[data-wd-index]").forEach(b=>b.addEventListener("click",()=>openWebmasterDirectoryDetail(Number(b.dataset.wdIndex))));
+ if(webmasterDirectoryType==="parents"){
+  host.innerHTML=rows.length?'<div class="wd-table-wrap"><table class="wd-table"><thead><tr><th>Nom du parent</th><th>Nombre d’enfants</th><th>Nom de l’établissement</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr data-wd-index="'+i+'" tabindex="0" role="button" aria-label="Ouvrir la fiche de '+escapeHtml(r.title||"Parent")+'"><td>'+escapeHtml(r.title||"Sans nom")+'</td><td class="wd-count-cell">'+Number(r.data?.children_count||0).toLocaleString("fr-FR")+'</td><td>'+escapeHtml((r.data?.school_names||[]).join(", ")||"Non renseigné")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">'+escapeHtml(webmasterDirectoryConfig.parents.empty)+'</div>';
+ }else{
+  host.innerHTML=rows.length?rows.map((r,i)=>'<button type="button" class="wd-row" data-wd-index="'+i+'"><span><strong>'+escapeHtml(r.title||"Sans nom")+'</strong><small>'+escapeHtml(r.subtitle||"")+'</small></span><span aria-hidden="true">›</span></button>').join(""):'<div class="empty">'+escapeHtml(webmasterDirectoryConfig[webmasterDirectoryType]?.empty||"Aucun résultat.")+'</div>';
+ }
+ host.querySelectorAll("[data-wd-index]").forEach(b=>{const open=()=>openWebmasterDirectoryDetail(Number(b.dataset.wdIndex));b.addEventListener("click",open);if(b.tagName==="TR")b.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}})});
 }
 async function openWebmasterDirectory(type){
  if(currentProfile?.role!=="webmaster_admin")return;webmasterDirectoryType=type;ensureWebmasterDirectoryScreen().classList.remove("hidden");
@@ -3297,14 +3308,16 @@ async function openWebmasterDirectory(type){
    const active=(data||[]).filter(x=>(x.student_enrollments||[]).some(e=>e.status==="active"&&e.academic_year===currentAcademicYear()));
    rows=active.map(x=>{const e=(x.student_enrollments||[]).find(y=>y.status==="active"&&y.academic_year===currentAcademicYear());return {id:x.id,title:[x.last_name,x.first_name].filter(Boolean).join(" ")||"Élève sans nom",subtitle:(x.student_number||"Matricule non renseigné")+" · "+(e?.schools?.name||"Établissement"),data:x}});
   }else if(type==="parents"){
-   const {data,error}=await client.from("student_guardians").select("parent_user_id,school_id").eq("is_active",true);if(error)throw error;
+   const {data,error}=await client.from("student_guardians").select("parent_user_id,student_id,school_id").eq("is_active",true);if(error)throw error;
    const ids=[...new Set((data||[]).map(x=>x.parent_user_id).filter(Boolean))];let profiles=[];
-   if(ids.length){const pr=await client.from("profiles").select("user_id,display_name,first_name,last_name,phone,email,avatar_url,role").in("user_id",ids);if(pr.error)throw pr.error;profiles=pr.data||[]}
-   const schoolIds=[...new Set((data||[]).map(x=>x.school_id).filter(Boolean))];let schools=[];
+   if(ids.length){const pr=await client.from("profiles").select("user_id,display_name,first_name,last_name,phone,email,avatar_url,role").in("user_id",ids).eq("role","parent");if(pr.error)throw pr.error;profiles=pr.data||[]}
+   const validIds=new Set(profiles.map(x=>x.user_id));
+   const links=(data||[]).filter(x=>validIds.has(x.parent_user_id));
+   const schoolIds=[...new Set(links.map(x=>x.school_id).filter(Boolean))];let schools=[];
    if(schoolIds.length){const sr=await client.from("schools").select("id,name").in("id",schoolIds);if(sr.error)throw sr.error;schools=sr.data||[]}
    const sm=new Map(schools.map(x=>[x.id,x.name])),pm=new Map(profiles.map(x=>[x.user_id,x])),group=new Map();
-   (data||[]).forEach(x=>{if(!group.has(x.parent_user_id))group.set(x.parent_user_id,new Set());if(sm.get(x.school_id))group.get(x.parent_user_id).add(sm.get(x.school_id))});
-   rows=ids.map(id=>{const p=pm.get(id)||{user_id:id};const names=[...(group.get(id)||[])];return {id,title:p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Parent sans nom",subtitle:(p.phone||"Téléphone non renseigné")+" · "+names.join(", "),data:{...p,school_names:names}}});
+   links.forEach(x=>{if(!group.has(x.parent_user_id))group.set(x.parent_user_id,{children:new Set(),schools:new Set()});const g=group.get(x.parent_user_id);if(x.student_id)g.children.add(x.student_id);if(sm.get(x.school_id))g.schools.add(sm.get(x.school_id))});
+   rows=[...validIds].map(id=>{const p=pm.get(id)||{user_id:id},g=group.get(id)||{children:new Set(),schools:new Set()},names=[...g.schools];return {id,title:p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Parent sans nom",subtitle:"",data:{...p,children_count:g.children.size,school_names:names}}}).sort((a,b)=>a.title.localeCompare(b.title,"fr",{sensitivity:"base"}));
   }
   webmasterDirectoryRows=rows;renderWebmasterDirectoryRows();
  }catch(err){webmasterDirectoryRows=[];$("webmasterDirectoryList").innerHTML='<div class="empty">Chargement impossible : '+escapeHtml(err?.message||String(err))+'</div>'}
