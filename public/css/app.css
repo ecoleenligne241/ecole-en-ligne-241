@@ -2977,3 +2977,24 @@ body.dashboard-fixed #notificationPage #browserAlertStatus{
   padding:8px 9px calc(150px + env(safe-area-inset-bottom,0px))!important;
  }
 }
+
+
+/* Paramètres Webmaster : contenu intégré au gabarit B 241. */
+body.dashboard-fixed #accountSettingsPanel:not(.hidden){
+  display:block!important;position:relative!important;box-sizing:border-box!important;
+  width:100%!important;min-height:calc(100dvh - var(--ws-top-height,58px) - var(--ws-ribbon-height,27px))!important;
+  height:auto!important;max-height:none!important;overflow:visible!important;
+  margin:0!important;padding:10px 10px calc(170px + env(safe-area-inset-bottom,0px))!important;
+  background:#fff!important;
+}
+body.dashboard-fixed #accountSettingsPanel>.panel{
+  width:100%!important;max-width:none!important;box-sizing:border-box!important;
+  margin:0 auto!important;padding:12px!important;
+}
+body.webmaster-dashboard #webmasterNav button[data-page="settings"].active{
+  background:#fff1b8!important;color:#765900!important;border-color:#efc52b!important;
+}
+@media(max-width:640px){
+ body.dashboard-fixed #accountSettingsPanel:not(.hidden){padding:8px 8px calc(170px + env(safe-area-inset-bottom,0px))!important}
+ body.dashboard-fixed #accountSettingsPanel>.panel{padding:10px!important}
+}
