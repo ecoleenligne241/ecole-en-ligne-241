@@ -1592,6 +1592,17 @@ function setupQuickNav(view){
  
  if(!nav.querySelector('[data-page="settings"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="settings">⚙ Paramètres</button>');
 
+ // Pour les fondateurs/fondatrices, conserver uniquement Accueil, Personnel et Paramètres.
+ if(!wm&&role==="school_founder"){
+  const allowed=new Set(["home","admin","settings"]);
+  nav.querySelectorAll("button[data-page]").forEach(button=>{if(!allowed.has(button.dataset.page))button.remove()});
+  if(!nav.querySelector('button[data-page="home"]')){
+   const homeButton=document.createElement("button");homeButton.type="button";homeButton.dataset.page="home";homeButton.textContent="Accueil";nav.appendChild(homeButton);
+  }
+  let personnelButton=nav.querySelector('button[data-page="admin"]');
+  if(!personnelButton){personnelButton=document.createElement("button");personnelButton.type="button";personnelButton.dataset.page="admin";nav.appendChild(personnelButton)}
+  personnelButton.textContent="Personnel";
+ }
  // Nettoyage des doublons et ordre stable du menu latéral.
  const seenPages=new Set();
  [...nav.querySelectorAll("button[data-page]")].forEach(button=>{
@@ -3614,35 +3625,44 @@ async function logout(){
  logoutInProgress=true;
  const logoutButton=$("drawerLogout");
  if(logoutButton){logoutButton.disabled=true;logoutButton.textContent="Déconnexion…"}
- try{if(typeof closeDrawer==="function")closeDrawer()}catch(err){console.warn("Fermeture du menu :",err)}
- // Fermer les canaux temps réel sans laisser leurs erreurs bloquer la déconnexion.
+ // Effacer immédiatement l'espace affiché : aucun écran privé ne doit rester visible.
+ try{
+  if(typeof closeDrawer==="function")closeDrawer();
+  ["webmasterView","memberView","notificationPage","parentPublicView","schoolChoiceView","activationView"].forEach(id=>$(id)?.classList.add("hidden"));
+  $("loginView")?.classList.remove("hidden");
+  $("password")&&($("password").value="");
+ }catch(err){console.warn("Fermeture de l’espace :",err)}
+ // Arrêter les canaux temps réel, sans laisser leur fermeture bloquer la déconnexion.
  const channels=[globalPresenceChannel,schoolPresenceChannel,schoolBrandingChannel,webmasterSupportChannel,webmasterNotificationChannel,memberNotificationChannel].filter(Boolean);
  globalPresenceChannel=null;schoolPresenceChannel=null;schoolBrandingChannel=null;webmasterSupportChannel=null;webmasterNotificationChannel=null;memberNotificationChannel=null;
  channels.forEach(channel=>{try{const pending=client.removeChannel(channel);pending?.catch?.(()=>{})}catch(_){}});
- // Déclencher la révocation locale sans laisser un réseau lent bloquer le retour à la connexion.
- let signOutTask;try{signOutTask=client.auth.signOut({scope:"local"});signOutTask?.catch?.(err=>console.warn("Supabase signOut :",err))}catch(err){console.warn("Supabase signOut :",err)}
- // La copie locale doit disparaître même si l’API Auth ne répond pas.
- const authKey=client.auth.storageKey||"sb-moqqalncnmgjowwgiabb-auth-token";
- const authKeys=new Set([authKey,"sb-moqqalncnmgjowwgiabb-auth-token"]);
- try{for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&(authKeys.has(key)||(/^sb-[a-z0-9]+-auth-token$/i).test(key)))localStorage.removeItem(key)}}catch(err){console.warn("Suppression session locale :",err)}
- try{for(let i=sessionStorage.length-1;i>=0;i--){const key=sessionStorage.key(i);if(key&&(authKeys.has(key)||(/^sb-[a-z0-9]+-auth-token$/i).test(key)))sessionStorage.removeItem(key)}}catch(err){console.warn("Suppression session temporaire :",err)}
- try{await Promise.race([Promise.resolve(signOutTask),new Promise(resolve=>setTimeout(resolve,1200))])}catch(err){console.warn("Fin de session Supabase :",err)}
+ // Supabase ferme la session locale. Le nettoyage explicite garantit le retour à l'écran de connexion même si le réseau est indisponible.
+ let signOutTask;
+ try{signOutTask=client.auth.signOut({scope:"local"})}catch(err){console.warn("Supabase signOut :",err)}
  currentUser=null;currentProfile=null;currentSchoolData=null;parentViewMode=false;
- try{$("password").value=""}catch(_){}
+ const authKey=client.auth.storageKey||"sb-moqqalncnmgjowwgiabb-auth-token";
+ const authPattern=/^sb-[a-z0-9]+-auth-token(?:\.\d+)?$/i;
+ const clearAuthStorage=storage=>{
+  try{
+   const keys=[];
+   for(let i=0;i<storage.length;i++){const key=storage.key(i);if(key&&(key===authKey||authPattern.test(key)))keys.push(key)}
+   keys.forEach(key=>storage.removeItem(key));
+  }catch(err){console.warn("Nettoyage de la session :",err)}
+ };
+ try{await Promise.race([Promise.resolve(signOutTask),new Promise(resolve=>setTimeout(resolve,900))])}catch(err){console.warn("Fin de session Supabase :",err)}
+ clearAuthStorage(localStorage);clearAuthStorage(sessionStorage);
+ // Supprimer aussi les cookies d'auth éventuels, y compris les variantes chunkées.
+ try{document.cookie.split(";").map(v=>v.trim().split("=")[0]).filter(name=>/^sb-[a-z0-9]+-auth-token(?:\.\d+)?$/i.test(name)).forEach(name=>{document.cookie=name+"=; Max-Age=0; path=/; SameSite=Lax"})}catch(_){}
  try{
-  document.documentElement.style.setProperty("--g","#14764b");
-  document.documentElement.style.setProperty("--gd","#0d5637");
-  document.documentElement.style.setProperty("--y","#f3c623");
-  document.documentElement.style.setProperty("--b","#1769a6");
-  document.documentElement.style.setProperty("--ws-accent","#f3c623");
   $("goodbyeScreen")?.classList.add("hidden");
   $("platformOpeningSplash")?.classList.add("hidden");
   show("loginView");
+  document.body.classList.remove("webmaster-dashboard","member-dashboard","dashboard-fixed");
  }catch(err){console.warn("Réinitialisation visuelle :",err)}
- // Rechargement complet : l'écran d'identification est affiché sans session restaurable.
- window.location.replace(window.location.origin+"/");
+ // URL neuve pour éviter de réutiliser une ancienne page mise en cache par le navigateur ou l'application installée.
+ window.location.replace(window.location.origin+"/?signedout="+Date.now());
 }
-// Un seul bouton commun à tous les profils : celui du menu latéral.
+// Un seul gestionnaire en phase de capture pour tous les rôles et toutes les vues.
 document.addEventListener("click",event=>{
  const button=event.target?.closest?.("#drawerLogout");
  if(!button)return;
@@ -3650,7 +3670,7 @@ document.addEventListener("click",event=>{
  void logout();
 },true);
 const sharedLogoutButton=$("drawerLogout");
-if(sharedLogoutButton)sharedLogoutButton.type="button";
+if(sharedLogoutButton){sharedLogoutButton.type="button";sharedLogoutButton.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();void logout()})}
 (async()=>{const {data}=await client.auth.getSession();await loadPlatformOpeningImage();await loadSchools();if(data.session)await renderSession(data.session.user)})().catch(err=>{console.error("Initialisation Web School 241 :",err);show("loginView");error("loginError","Le chargement a rencontré un problème. Actualise la page et réessaie.")});
 </script>
 
