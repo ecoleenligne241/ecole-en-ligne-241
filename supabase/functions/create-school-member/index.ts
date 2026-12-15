@@ -16,7 +16,7 @@ const managedRoles = ["school_director","school_staff","teacher"];
 const positionCodeFor = (role: string, title: string) => {
   if (role === "school_director") return "DIR";
   if (role === "teacher") return "ENS";
-  const normalized = String(title || "Personnel").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toUpperCase().replace(/[^A-Z]/g, "");
+  const normalized = String(title || "Personnel").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z]/g, "");
   return (normalized.slice(0, 5).padEnd(2, "X")).slice(0, 5);
 };
 
@@ -192,7 +192,7 @@ Deno.serve(async (req: Request) => {
       const effectiveDate = String(body.effective_date || new Date().toISOString().slice(0,10));
       const classId = String(body.classroom_id || "");
       const requestedTitle = String(body.position_title || "").trim();
-      const { data: activeAssignment } = await admin.from("staff_assignments").select("position_title").eq("school_id", schoolId).eq("user_id", uid).is("service_schedule_id", null).in("position_code", managedRoles).eq("is_active", true).order("assigned_at", {ascending:false}).limit(1).maybeSingle();
+      const { data: activeAssignment } = await admin.from("staff_assignments").select("position_title").eq("school_id", schoolId).eq("user_id", uid).is("service_schedule_id", null).eq("is_active", true).order("assigned_at", {ascending:false}).limit(1).maybeSingle();
       const currentPositionTitle = activeAssignment?.position_title || roleTitles[target.role] || "";
       const positionTitle = role === "school_staff" ? (requestedTitle || currentPositionTitle || roleTitles[role]) : roleTitles[role];
       if (role === "school_staff" && positionTitle.length > 80) return reply({ error: "Intitulé de poste trop long." }, 400);
@@ -217,7 +217,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "create-classroom") {
-      if (!canManageStaff) return reply({ error: "Seule la fondatrice ou le directeur peut créer une classe." }, 403);
+      if (!isFounder && !isDirector) return reply({ error: "Seule la fondatrice ou le directeur peut créer une classe." }, 403);
       const name = String(body.name || "").trim();
       const gradeLevel = String(body.grade_level || "").trim();
       const capacity = Math.max(1, Math.min(200, Number(body.capacity || 30)));
@@ -285,7 +285,8 @@ Deno.serve(async (req: Request) => {
         parentUserId = existingParent.user_id;
       } else {
         const generatedEmail = parentEmail || ("parent-" + parentDigits + "@parents.webschool241.local");
-        parentPassword = Array.from(crypto.getRandomValues(new Uint8Array(18))).map(x => "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%".charAt(x % 66)).join("");
+        const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
+        parentPassword = Array.from(crypto.getRandomValues(new Uint8Array(18))).map(x => alphabet[x % alphabet.length]).join("");
         const { data: created, error: authCreateError } = await admin.auth.admin.createUser({
           email: generatedEmail, password: parentPassword, email_confirm: true,
           user_metadata: { display_name: parentFirst + " " + parentLast }
