@@ -36,9 +36,9 @@ begin
   ) live
   cross join (
     select
-      count(*) filter (where p.post->>'image_path' is not null) as photo_count,
-      count(*) filter (where p.post->>'document_path' is not null) as document_count,
-      count(*) filter (where p.post->>'link_url' is not null) as link_count
+      count(*) filter (where p.post->'post'->>'image_path' is not null) as photo_count,
+      count(*) filter (where p.post->'post'->>'document_path' is not null) as document_count,
+      count(*) filter (where p.post->'post'->>'link_url' is not null) as link_count
     from public.school_blog_archives a
     join public.schools s on s.id=a.school_id
     cross join lateral jsonb_array_elements(
