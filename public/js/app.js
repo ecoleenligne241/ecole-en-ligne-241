@@ -437,6 +437,8 @@ function setupQuickNav(view){
   if(!personnelButton){personnelButton=document.createElement("button");personnelButton.type="button";personnelButton.dataset.page="admin";nav.appendChild(personnelButton)}
   personnelButton.textContent="Personnel";
  }
+ // Le Webmaster dispose également d’une entrée Messagerie dans son menu latéral.
+ if(wm&&!nav.querySelector('button[data-page="messaging-hub"]')){const messageButton=document.createElement("button");messageButton.type="button";messageButton.dataset.page="messaging-hub";messageButton.textContent="Messagerie";nav.appendChild(messageButton);}
  // Nettoyage des doublons et ordre stable du menu latéral.
  const seenPages=new Set();
  [...nav.querySelectorAll("button[data-page]")].forEach(button=>{
@@ -506,7 +508,7 @@ function setupQuickNav(view){
    if(page==="accounting-school")loadSchoolCashbook();
   if(page==="messaging-hub"&&pendingSharedPostId){setTimeout(()=>{const status=$("messageStartStatus");if(status)status.textContent="La photo est prête à être partagée. Choisissez un destinataire, puis envoyez-la dans la conversation."},0)}
   if(role==="parent"&&page!=="parent-school"){document.documentElement.style.setProperty("--g","#14764b");document.documentElement.style.setProperty("--gd","#0d5637");document.documentElement.style.setProperty("--y","#f3c623")}
-  if(page==="messaging-hub"){activeSchoolConversationId=null;activePlatformConversationId=null;}
+  if(page==="messaging-hub"){activeSchoolConversationId=null;activePlatformConversationId=null;loadMessagingInbox();}
   if(wm&&page==="accounting")refreshAccounting();
    if(wm&&page==="students")refreshWebmasterGlobalStats();
    if(page==="canteen")loadCanteenOperations();if(page==="students"){loadAttendanceWorkspace();if(["school_founder","school_director"].includes(role))loadClassroomPlaces();}if(page==="settings")loadAccountSettings();if(page==="home")loadSchoolHome();if(page==="services"){loadSchoolServiceSchedules();loadSchoolAnnouncementsAdmin();}
@@ -518,7 +520,7 @@ function setupQuickNav(view){
  window.__webschoolNavigate=set;
  nav.querySelectorAll("button[data-page]").forEach(b=>b.onclick=()=>set(b.dataset.page));
  $("globalMessagingShortcut").onclick=()=>set("messaging-hub");
-$("newMessageFab")?.addEventListener("click",()=>{const wm=currentProfile?.role==="webmaster_admin";set("messaging-hub");const target=wm?"official":"school";showMessagingChannel(target);const panel=target==="official"?$("platformMessagingPanel"):$("schoolMessagingPanel");panel?.classList.remove("hidden","ws-page-hidden");if(panel){panel.style.setProperty("display","block","important");panel.classList.add("message-inbox-open");}const subject=target==="official"?$("platformMessageSubject"):$("messageSubject");subject?.focus({preventScroll:true});});
+$("newMessageFab")?.addEventListener("click",()=>{const wm=currentProfile?.role==="webmaster_admin";setMessagingLegacyPage(wm?"platform":"school");showMessagingChannel(wm?"official":"school");const panel=wm?$("platformMessagingPanel"):$("schoolMessagingPanel");panel?.classList.remove("hidden");panel?.style.setProperty("display","block","important");const subject=wm?$("platformMessageSubject"):$("messageSubject");subject?.focus({preventScroll:true});});
  if(installButton&&installButton.parentElement!==$("drawerMenu"))$("drawerMenu").appendChild(installButton);
  $("drawerMenu").appendChild(nav);
  // Réinstaller explicitement l’entrée Paramètres après toute reconstruction du menu.
@@ -536,6 +538,68 @@ $("newMessageFab")?.addEventListener("click",()=>{const wm=currentProfile?.role=
 }
 $("openSchoolMessaging")?.addEventListener("click",()=>showMessagingChannel("school"));
 $("openPlatformMessaging")?.addEventListener("click",()=>showMessagingChannel("official"));
+
+ let messagingInboxRows=[],messagingInboxFilter="all";
+ function renderMessagingInbox(){
+  const host=$("messagingInboxList"),query=($("messagingHistorySearch")?.value||"").trim().toLocaleLowerCase("fr");
+  if(!host)return;
+  const rows=messagingInboxRows.filter(row=>{
+   const match=!query||[row.peer,row.subject,row.preview].join(" ").toLocaleLowerCase("fr").includes(query);
+   const state=messagingInboxFilter==="all"||(messagingInboxFilter==="unread"&&row.unread)||(messagingInboxFilter==="read"&&!row.unread)||(messagingInboxFilter==="received"&&row.received);
+   return match&&state;
+  });
+  host.innerHTML=rows.length?rows.map(row=>'<button type="button" class="messaging-inbox-row '+(row.unread?'is-unread':'')+'" data-inbox-id="'+escapeHtml(row.id)+'" data-inbox-kind="'+row.kind+'"><span class="messaging-inbox-avatar">'+escapeHtml((row.peer||"M").trim().slice(0,1).toUpperCase())+'</span><span class="messaging-inbox-copy"><strong>'+escapeHtml(row.peer||"Correspondant")+'</strong><span class="messaging-inbox-subject">'+escapeHtml(row.subject||"Message sans objet")+'</span><small>'+escapeHtml(row.preview||"Ouvrir la conversation")+'</small></span><span class="messaging-inbox-meta"><time>'+escapeHtml(row.dateLabel)+'</time>'+(row.unread?'<i aria-label="Non lu"></i>':'<span class="messaging-read-mark" aria-label="Lu">✓✓</span>')+'</span></button>').join(""):'<div class="empty messaging-inbox-empty">'+(query?"Aucun message ne correspond à cette recherche.":"Aucun message dans cette boîte pour le moment.")+'</div>';
+  host.querySelectorAll("[data-inbox-id]").forEach(button=>button.addEventListener("click",async()=>{
+   const row=messagingInboxRows.find(x=>x.id===button.dataset.inboxId);if(!row)return;
+   if(row.kind==="official"){setMessagingLegacyPage("platform");await openPlatformConversation(row.id,row.subject);await loadMessagingInbox();}
+   else{setMessagingLegacyPage("school");await openSchoolConversation(row.id,row.subject);await loadMessagingInbox();}
+  }));
+ }
+ function setMessagingLegacyPage(kind){
+  const page="messaging-legacy";window.__ws241Navigate?.(page);
+  const panel=kind==="platform"?$("platformMessagingPanel"):$("schoolMessagingPanel");
+  panel?.classList.remove("hidden");panel?.style.setProperty("display","block","important");
+ }
+ async function loadMessagingInbox(){
+  const host=$("messagingInboxList");if(!host||!currentUser?.id)return;
+  host.innerHTML='<div class="empty">Chargement des messages…</div>';
+  const wm=currentProfile?.role==="webmaster_admin";
+  try{
+   const memberTable=wm?"platform_conversation_members":"school_conversation_members";
+   const convTable=wm?"platform_conversations":"school_conversations";
+   const msgTable=wm?"platform_messages":"school_messages";
+   let membershipQuery=client.from(memberTable).select("conversation_id,last_read_at").eq("user_id",currentUser.id);
+   if(!wm&&messagingSchoolId())membershipQuery=membershipQuery.eq("school_id",messagingSchoolId());
+   const {data:members,error:me}=await membershipQuery;
+   if(me)throw me;
+   const ids=(members||[]).map(x=>x.conversation_id);
+   if(!ids.length){messagingInboxRows=[];renderMessagingInbox();return}
+   const {data:conversations,error:ce}=await client.from(convTable).select(wm?"id,subject,last_message_at,created_by":"id,subject,last_message_at,created_by,school_id").in("id",ids).order("last_message_at",{ascending:false});
+   if(ce)throw ce;
+   const {data:allMembers,error:ae}=await client.from(memberTable).select("conversation_id,user_id").in("conversation_id",ids);
+   if(ae)throw ae;
+   const {data:messages,error:me2}=await client.from(msgTable).select("conversation_id,sender_id,body,created_at").in("conversation_id",ids).order("created_at",{ascending:false});
+   if(me2)throw me2;
+   let contacts=[];
+   if(wm){const {data,error}=await client.rpc("platform_message_identity_directory");if(error)throw error;contacts=data||[];platformMessageContacts=contacts}
+   else{const {data,error}=await client.rpc("school_message_identity_directory",{p_school_id:messagingSchoolId()});if(error)throw error;contacts=data||[];schoolMessageContacts=contacts}
+   messagingInboxRows=(conversations||[]).map(c=>{
+    const membership=(members||[]).find(m=>m.conversation_id===c.id);
+    const latest=(messages||[]).find(m=>m.conversation_id===c.id);
+    const unread=!!latest&&(!membership?.last_read_at||new Date(latest.created_at)>new Date(membership.last_read_at));
+    const peers=(allMembers||[]).filter(m=>m.conversation_id===c.id&&m.user_id!==currentUser.id).map(m=>contacts.find(p=>p.user_id===m.user_id)?.display_name||contacts.find(p=>p.user_id===m.user_id)?.school_name||"Correspondant");
+    const peer=peers.join(", ")||(wm?"Échange officiel":"Conversation");
+    const date=c.last_message_at||latest?.created_at||"";
+    const preview=latest?.body||"";
+    return {id:c.id,kind:wm?"official":"school",peer,subject:c.subject,preview,dateLabel:date?new Date(date).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"",unread,received:!!latest&&latest.sender_id!==currentUser.id,sortDate:date};
+   }).sort((a,b)=>new Date(b.sortDate)-new Date(a.sortDate));
+   renderMessagingInbox();
+  }catch(error){host.innerHTML='<div class="empty">Impossible de charger les messages : '+escapeHtml(error.message||String(error))+'</div>'}
+ }
+ $("messagingHistorySearch")?.addEventListener("input",renderMessagingInbox);
+ $("messagingRefresh")?.addEventListener("click",loadMessagingInbox);
+ $("messagingHubPanel")?.querySelectorAll("[data-message-filter]").forEach(button=>button.addEventListener("click",()=>{messagingInboxFilter=button.dataset.messageFilter;$("messagingHubPanel").querySelectorAll("[data-message-filter]").forEach(b=>b.classList.toggle("active",b===button));renderMessagingInbox()}));
+ 
 function showMessagingChannel(type){const school=$("schoolMessagingPanel"),official=$("platformMessagingPanel"),schoolBtn=$("openSchoolMessaging"),officialBtn=$("openPlatformMessaging");const isOfficial=type==="official";school?.classList.toggle("hidden",isOfficial);official?.classList.toggle("hidden",!isOfficial);schoolBtn?.classList.toggle("primary",!isOfficial);schoolBtn?.classList.toggle("secondary",isOfficial);officialBtn?.classList.toggle("primary",isOfficial);officialBtn?.classList.toggle("secondary",!isOfficial);if(isOfficial)loadPlatformMessaging();else loadSchoolMessaging();}
 function openNotifications(){dashboardReturnView=currentProfile?.role==="webmaster_admin"?"webmasterView":"memberView";show("notificationPage");refreshNotificationBell()}
 function closeDrawer(){$("appDrawer").classList.remove("open");$("drawerBackdrop").classList.add("hidden");window.wsFx?.drawerClose?.()}
