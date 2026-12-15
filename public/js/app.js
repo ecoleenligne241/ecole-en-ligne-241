@@ -145,7 +145,11 @@ function setupQuickNav(view){
   messagingButton.type="button";
   messagingButton.dataset.page="messaging-hub";
   messagingButton.textContent="Messagerie";
-  nav.append(homeButton,personnelButton,messagingButton);
+  const settingsButton=document.createElement("button");
+  settingsButton.type="button";
+  settingsButton.dataset.page="settings";
+  settingsButton.textContent="⚙ Paramètres";
+  nav.append(homeButton,personnelButton,messagingButton,settingsButton);
   const drawer=$("drawerMenu"),installButton=$("installAppBtn");
   if(drawer){drawer.replaceChildren();if(installButton)drawer.appendChild(installButton);drawer.appendChild(nav);}
   const hideWebmasterSections=()=>{
@@ -156,7 +160,7 @@ function setupQuickNav(view){
    if(home){home.classList.add("hidden");home.style.setProperty("display","none","important");}
    const personnel=$("webmasterPersonnelPanel");
    if(personnel){personnel.classList.add("hidden");personnel.style.setProperty("display","none","important");}
-   ["messagingHubPanel","platformMessagingPanel","schoolMessagingPanel"].forEach(id=>{
+   ["messagingHubPanel","platformMessagingPanel","schoolMessagingPanel","accountSettingsPanel"].forEach(id=>{
     const panel=$(id);if(panel){panel.classList.add("hidden");panel.style.setProperty("display","none","important");}
    });
   };
@@ -165,8 +169,9 @@ function setupQuickNav(view){
    hideWebmasterSections();
    homeButton.classList.toggle("active",page==="home");
    personnelButton.classList.toggle("active",page==="personnel");
+   settingsButton.classList.toggle("active",page==="settings");
    const ribbon=$("activeSectionRibbon");
-   const titles={home:"ACCUEIL",personnel:"PERSONNEL","messaging-hub":"MESSAGERIE"};
+   const titles={home:"ACCUEIL",personnel:"PERSONNEL","messaging-hub":"MESSAGERIE",settings:"PARAMÈTRES"};
    if(ribbon){ribbon.textContent=titles[page]||"";ribbon.classList.toggle("hidden",!titles[page]);}
    if(page==="personnel"){
     const personnel=$("webmasterPersonnelPanel");
@@ -179,6 +184,9 @@ function setupQuickNav(view){
     const official=$("platformMessagingPanel");
     if(official){official.classList.remove("hidden");official.style.removeProperty("display");official.style.setProperty("display","block","important");}
     loadPlatformMessaging();
+   }else if(page==="settings"){
+    const settings=$("accountSettingsPanel");
+    if(settings){settings.classList.remove("hidden");settings.style.removeProperty("display");settings.style.setProperty("display","block","important");}
    }else{
     const home=$("webmasterNewBase");
     if(home){home.classList.remove("hidden");home.style.setProperty("display","flex","important");}
@@ -191,6 +199,7 @@ function setupQuickNav(view){
   homeButton.onclick=()=>{showWebmasterPage("home");renderWebmasterMemory();};
   personnelButton.onclick=()=>showWebmasterPage("personnel");
   messagingButton.onclick=()=>showWebmasterPage("messaging-hub");
+  settingsButton.onclick=()=>showWebmasterPage("settings");
   $("globalMessagingShortcut")?.classList.remove("hidden");
   if($("globalMessagingShortcut"))$("globalMessagingShortcut").onclick=()=>showWebmasterPage("messaging-hub");
   const personnelActions=[
