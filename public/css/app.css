@@ -2933,3 +2933,9 @@ body.dashboard-fixed #messagingHubPanel .new-message-fab{
     bottom:calc(150px + env(safe-area-inset-bottom,0px))!important;
   }
 }
+
+/* Si un rôle ne dispose pas du ruban de rubrique, la messagerie commence
+   immédiatement sous la barre supérieure, sans réserver de bande vide. */
+body.dashboard-fixed:has(#activeSectionRibbon.hidden) #messagingHubPanel:not(.hidden){
+  top:var(--ws-top-height,58px)!important;
+}
