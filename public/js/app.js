@@ -518,7 +518,7 @@ function setupQuickNav(view){
  window.__webschoolNavigate=set;
  nav.querySelectorAll("button[data-page]").forEach(b=>b.onclick=()=>set(b.dataset.page));
  $("globalMessagingShortcut").onclick=()=>set("messaging-hub");
-$("newMessageFab")?.addEventListener("click",()=>{const wm=currentProfile?.role==="webmaster_admin";set("messaging-hub");const target=wm?"official":"school";showMessagingChannel(target);const panel=target==="official"?$("platformMessagingPanel"):$("schoolMessagingPanel");panel?.classList.remove("hidden");panel?.classList.add("message-inbox-open");const subject=target==="official"?$("platformMessageSubject"):$("messageSubject");subject?.focus({preventScroll:true});});
+$("newMessageFab")?.addEventListener("click",()=>{const wm=currentProfile?.role==="webmaster_admin";set("messaging-hub");const target=wm?"official":"school";showMessagingChannel(target);const panel=target==="official"?$("platformMessagingPanel"):$("schoolMessagingPanel");panel?.classList.remove("hidden","ws-page-hidden");if(panel){panel.style.setProperty("display","block","important");panel.classList.add("message-inbox-open");}const subject=target==="official"?$("platformMessageSubject"):$("messageSubject");subject?.focus({preventScroll:true});});
  if(installButton&&installButton.parentElement!==$("drawerMenu"))$("drawerMenu").appendChild(installButton);
  $("drawerMenu").appendChild(nav);
  // Réinstaller explicitement l’entrée Paramètres après toute reconstruction du menu.
