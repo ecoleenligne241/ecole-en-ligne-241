@@ -99,6 +99,56 @@ function setupQuickNav(view){
     if(status)status.textContent=message;
    });
   });
+  const personnelSearch=$("personnelSearchInput");
+  if(personnelSearch&&!personnelSearch.dataset.bound){
+   personnelSearch.dataset.bound="true";
+   let personnelSearchTimer=null,personnelSearchSequence=0;
+   const renderPersonnelResults=rows=>{
+    const target=$("personnelSearchResults");if(!target)return;
+    target.innerHTML=rows.length?rows.map(person=>'<div class="personnel-result"><div class="personnel-result-main"><strong>'+escapeHtml(person.name||"Nom non renseigné")+'</strong><small>'+escapeHtml([person.role,person.school,person.identifier,person.phone].filter(Boolean).join(" · "))+'</small></div></div>').join(""):'<div class="empty">Aucune personne trouvée.</div>';
+   };
+   const searchPersonnel=async raw=>{
+    const term=String(raw||"").trim().replace(/[%,()]/g," ").replace(/\s+/g," ");
+    const status=$("personnelSearchStatus"),results=$("personnelSearchResults");
+    const sequence=++personnelSearchSequence;
+    if(term.length<2){if(status)status.textContent="Saisis au moins 2 caractères pour rechercher dans toute la plateforme.";if(results)results.replaceChildren();return}
+    if(status)status.textContent="Recherche en cours…";
+    try{
+     const pattern="%"+term+"%";
+     const [profilesRes,assignmentsRes,agentsRes]=await Promise.all([
+      client.from("profiles").select("user_id,display_name,first_name,last_name,role,school_id,phone,phone_normalized").in("role",["webmaster_admin","school_founder","school_director","school_staff"]).or("display_name.ilike."+pattern+",first_name.ilike."+pattern+",last_name.ilike."+pattern+",phone.ilike."+pattern+",phone_normalized.ilike."+pattern).limit(30),
+      client.from("staff_assignments").select("user_id,position_identifier,position_title,position_code,school_id").eq("is_active",true).ilike("position_identifier",pattern).limit(30),
+      client.from("commercial_agents").select("id,first_name,last_name,phone,agent_code,matricule,login_identifier,zone,status").or("first_name.ilike."+pattern+",last_name.ilike."+pattern+",phone.ilike."+pattern+",agent_code.ilike."+pattern+",matricule.ilike."+pattern+",login_identifier.ilike."+pattern).limit(30)
+     ]);
+     if(sequence!==personnelSearchSequence)return;
+     const errors=[profilesRes,assignmentsRes,agentsRes].filter(r=>r.error);
+     if(errors.length===3)throw errors[0].error;
+     const profiles=new Map((profilesRes.data||[]).map(p=>[p.user_id,p]));
+     const assignmentRows=assignmentsRes.data||[];
+     const missingIds=[...new Set(assignmentRows.map(a=>a.user_id).filter(id=>id&&!profiles.has(id)))];
+     if(missingIds.length){
+      const extra=await client.from("profiles").select("user_id,display_name,first_name,last_name,role,school_id,phone,phone_normalized").in("user_id",missingIds);
+      (extra.data||[]).forEach(p=>profiles.set(p.user_id,p));
+     }
+     const schoolIds=[...new Set([...profiles.values()].map(p=>p.school_id).concat(assignmentRows.map(a=>a.school_id)).filter(Boolean))];
+     const schoolNames=new Map();
+     if(schoolIds.length){const schoolRes=await client.from("schools").select("id,name").in("id",schoolIds);(schoolRes.data||[]).forEach(x=>schoolNames.set(x.id,x.name))}
+     const rows=[];
+     profiles.forEach(p=>{
+      const assignment=assignmentRows.find(a=>a.user_id===p.user_id);
+      rows.push({name:p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" "),role:assignment?.position_title||p.role,school:schoolNames.get(p.school_id||assignment?.school_id),identifier:assignment?.position_identifier,phone:p.phone||p.phone_normalized});
+     });
+     (agentsRes.data||[]).forEach(a=>rows.push({name:[a.first_name,a.last_name].filter(Boolean).join(" "),role:"Agent commercial"+(a.status?" · "+a.status:""),school:a.zone,identifier:a.matricule||a.agent_code||a.login_identifier,phone:a.phone}));
+     if(sequence!==personnelSearchSequence)return;
+     renderPersonnelResults(rows);
+     if(status)status.textContent=rows.length+" résultat(s) trouvé(s)."+(errors.length?" Certaines catégories n’ont pas pu être consultées.":"");
+    }catch(err){if(sequence!==personnelSearchSequence)return;if(status)status.textContent="Recherche impossible : "+(err?.message||"erreur de chargement.");if(results)results.replaceChildren()}
+   };
+   personnelSearch.addEventListener("input",()=>{
+    clearTimeout(personnelSearchTimer);
+    personnelSearchTimer=setTimeout(()=>searchPersonnel(personnelSearch.value),280);
+   });
+  }
   $("refreshMemoryStats")?.addEventListener("click",renderWebmasterMemory);
   showWebmasterPage("home");
   renderWebmasterMemory();
