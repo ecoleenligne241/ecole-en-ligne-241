@@ -87,18 +87,91 @@ function setupQuickNav(view){
   homeButton.onclick=()=>{showWebmasterPage("home");renderWebmasterMemory();};
   personnelButton.onclick=()=>showWebmasterPage("personnel");
   const personnelActions=[
-   ["personnelAddButton","Ajouter","Mode Ajouter sélectionné. Le formulaire sera défini à l’étape suivante."],
-   ["personnelRemoveButton","Retirer","Mode Retirer sélectionné. La sélection du personnel sera définie à l’étape suivante."],
-   ["personnelAssignButton","Affecter","Mode Affecter sélectionné. Le formulaire d’affectation sera défini à l’étape suivante."]
+   ["personnelAddButton","Ajouter"],
+   ["personnelRemoveButton","Retirer"],
+   ["personnelAssignButton","Affecter"]
   ];
-  personnelActions.forEach(([id,label,message])=>{
-   const button=$(id);
-   button?.addEventListener("click",()=>{
-    personnelActions.forEach(([otherId])=>$(otherId)?.setAttribute("aria-pressed",String(otherId===id)));
-    const status=$("personnelActionStatus");
-    if(status)status.textContent=message;
+  const setPersonnelAction=id=>personnelActions.forEach(([otherId])=>$(otherId)?.setAttribute("aria-pressed",String(otherId===id)));
+  const personnelStatus=$("personnelActionStatus");
+  let agentWizardModal=null;
+  const ensureAgentList=()=>{
+   let list=$("personnelAgentList");
+   if(!list){list=document.createElement("div");list.id="personnelAgentList";list.className="personnel-agent-list";personnelStatus?.after(list);}
+   return list;
+  };
+  const loadPersonnelAgents=async()=>{
+   const host=ensureAgentList();if(!host)return;
+   host.innerHTML='<div class="empty">Chargement des agents…</div>';
+   const {data,error:loadError}=await client.from("commercial_agents").select("id,first_name,last_name,phone,agent_code,matricule,zone,account_status,contract_status,created_at").order("created_at",{ascending:false}).limit(200);
+   if(loadError){host.innerHTML='<div class="empty">Liste indisponible : '+escapeHtml(loadError.message)+'</div>';return}
+   if(!data?.length){host.innerHTML='<div class="empty">Aucun agent enregistré pour le moment.</div>';return}
+   host.innerHTML=data.map(agent=>{
+    const status=agent.account_status==="pending_contract"?"En attente du contrat":agent.account_status==="active"?"Actif":agent.account_status==="paused"?"En pause":"Clôturé";
+    return '<article class="personnel-agent-row"><div class="personnel-agent-main"><strong>'+escapeHtml([agent.first_name,agent.last_name].filter(Boolean).join(" "))+'</strong><small>'+escapeHtml([agent.agent_code||"Référence temporaire",agent.phone,agent.zone].filter(Boolean).join(" · "))+'</small></div><span class="personnel-agent-status">'+escapeHtml(status)+'</span></article>';
+   }).join("");
+  };
+  const closeAgentWizard=()=>{agentWizardModal?.remove();agentWizardModal=null;};
+  const openAgentWizard=()=>{
+   if(agentWizardModal)return;
+   agentWizardModal=document.createElement("div");agentWizardModal.className="personnel-agent-modal";
+   agentWizardModal.innerHTML='<section class="personnel-agent-dialog" role="dialog" aria-modal="true" aria-labelledby="personnelAgentWizardTitle"><button type="button" class="personnel-agent-close" aria-label="Fermer">×</button><div class="eyebrow">NOUVEL AGENT COMMERCIAL</div><h3 id="personnelAgentWizardTitle">Ajouter un agent</h3><div class="personnel-agent-progress" id="personnelAgentProgress">Étape 1 sur 3</div><form id="personnelAgentWizardForm" novalidate><div id="personnelAgentWizardFields"></div><p class="personnel-agent-message" id="personnelAgentWizardMessage" role="status" aria-live="polite"></p><div class="personnel-agent-buttons"><button type="button" class="btn secondary" id="personnelAgentBack">Retour</button><button type="submit" class="btn primary" id="personnelAgentNext">Suivant</button></div></form></section>';
+   document.body.append(agentWizardModal);
+   const form=$("personnelAgentWizardForm"),fields=$("personnelAgentWizardFields"),progress=$("personnelAgentProgress"),message=$("personnelAgentWizardMessage"),back=$("personnelAgentBack"),next=$("personnelAgentNext");
+   const draft={fullName:"",phone:"",firstName:"",lastName:"",email:"",zone:"",notes:"",password:"",confirmPassword:""};
+   let step=1;
+   const field=(label,id,type="text",value="",placeholder="")=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" name="'+id+'" type="'+type+'" value="'+escapeHtml(value)+'" placeholder="'+placeholder+'" autocomplete="'+(type==="password"?"new-password":"off")+'" '+(id==="personnelAgentFullName"||id==="personnelAgentPhone"||id==="personnelAgentFirstName"||id==="personnelAgentLastName"||id==="personnelAgentPassword"||id==="personnelAgentConfirmPassword"?"required":"")+'></div>';
+   const remember=()=>{
+    const read=(id,key)=>{const el=$(id);if(el)draft[key]=el.value.trim()};
+    if(step===1)read("personnelAgentFullName","fullName");
+    if(step===2)read("personnelAgentPhone","phone");
+    if(step===3){read("personnelAgentFirstName","firstName");read("personnelAgentLastName","lastName");read("personnelAgentEmail","email");read("personnelAgentZone","zone");read("personnelAgentNotes","notes");const p=$("personnelAgentPassword"),cp=$("personnelAgentConfirmPassword");if(p)draft.password=p.value;if(cp)draft.confirmPassword=cp.value;}
+   };
+   const render=()=>{
+    progress.textContent="Étape "+step+" sur 3";back.style.visibility=step===1?"hidden":"visible";message.textContent="";
+    if(step===1){
+     fields.innerHTML=field("Nom et prénom(s) de l’agent *","personnelAgentFullName","text",draft.fullName,"Ex. Jean-Pierre Mba");
+     next.textContent="Suivant";
+    }else if(step===2){
+     fields.innerHTML=field("Numéro de téléphone *","personnelAgentPhone","tel",draft.phone,"Ex. +241 07 00 00 00");
+     next.textContent="Suivant";
+    }else{
+     const parts=draft.fullName.split(/\s+/).filter(Boolean);
+     const first=draft.firstName||parts.shift()||"",last=draft.lastName||parts.join(" ");
+     fields.innerHTML=field("Prénom(s) *","personnelAgentFirstName","text",first,"Prénom(s)")+field("Nom *","personnelAgentLastName","text",last,"Nom")+field("Adresse e-mail (facultative)","personnelAgentEmail","email",draft.email,"agent@exemple.com")+field("Zone géographique","personnelAgentZone","text",draft.zone,"Ex. Libreville")+ '<div class="field"><label for="personnelAgentNotes">Informations complémentaires</label><textarea id="personnelAgentNotes" rows="2">'+escapeHtml(draft.notes)+'</textarea></div>'+field("Mot de passe provisoire *","personnelAgentPassword","password",draft.password,"8 caractères minimum")+field("Confirmer le mot de passe *","personnelAgentConfirmPassword","password",draft.confirmPassword,"Répéter le mot de passe");
+     next.textContent="Enregistrer l’agent";
+    }
+   };
+   const closeButton=agentWizardModal.querySelector(".personnel-agent-close");closeButton.addEventListener("click",closeAgentWizard);
+   agentWizardModal.addEventListener("click",ev=>{if(ev.target===agentWizardModal)closeAgentWizard()});
+   back.addEventListener("click",()=>{remember();if(step>1){step--;render()}});
+   form.addEventListener("submit",async ev=>{
+    ev.preventDefault();remember();message.textContent="";
+    if(step===1){if(draft.fullName.trim().length<3){message.textContent="Saisis le nom et le prénom de l’agent.";return}step=2;render();$("personnelAgentPhone")?.focus();return}
+    if(step===2){const digits=draft.phone.replace(/\D/g,"");if(digits.length<8||digits.length>15){message.textContent="Saisis un numéro de téléphone valide.";return}step=3;render();$("personnelAgentFirstName")?.focus();return}
+    if(!draft.firstName||!draft.lastName){message.textContent="Le prénom et le nom sont obligatoires.";return}
+    if(draft.password.length<8||draft.password.length>72){message.textContent="Le mot de passe doit contenir entre 8 et 72 caractères.";return}
+    if(draft.password!==draft.confirmPassword){message.textContent="Les deux mots de passe ne correspondent pas.";return}
+    next.disabled=true;back.disabled=true;message.textContent="Création sécurisée du compte agent…";
+    try{
+     const {data,error:fnError}=await client.functions.invoke("manage-commercial-agent",{body:{action:"create-agent",first_name:draft.firstName,last_name:draft.lastName,phone:draft.phone,email:draft.email,zone:draft.zone,notes:draft.notes,default_password:draft.password}});
+     if(fnError||data?.error)throw new Error(data?.error||fnError.message);
+     fields.innerHTML='<div class="personnel-agent-success"><strong>Agent enregistré.</strong><p>Référence temporaire : <b>'+escapeHtml(data.agent_code||"Enregistrée")+'</b></p><p>Identifiant provisoire : <b>'+escapeHtml(draft.phone)+'</b></p><p>Mot de passe provisoire : <b>'+escapeHtml(draft.password)+'</b></p><small>Communique ces identifiants confidentiellement. L’agent devra accepter le contrat avant l’activation de son espace définitif.</small></div>';
+     progress.textContent="Fiche temporaire créée";message.textContent=data.message||"La fiche et le compte provisoire ont été créés.";
+     back.style.display="none";next.textContent="Terminer";next.disabled=false;next.onclick=()=>closeAgentWizard();form.onsubmit=null;
+     await loadPersonnelAgents();
+     if(personnelStatus)personnelStatus.textContent="Agent ajouté. Son dossier est en attente de signature du contrat.";
+    }catch(err){message.textContent="Échec de la création : "+(err?.message||"erreur inconnue");next.disabled=false;back.disabled=false;}
+   });
+   render();$("personnelAgentFullName")?.focus();
+  };
+  personnelActions.forEach(([id])=>{
+   $(id)?.addEventListener("click",()=>{
+    setPersonnelAction(id);
+    if(id==="personnelAddButton"){openAgentWizard();return}
+    if(personnelStatus)personnelStatus.textContent=id==="personnelRemoveButton"?"Le retrait sera activé dans une étape ultérieure.":"L’affectation sera activée dans une étape ultérieure.";
    });
   });
+  loadPersonnelAgents();
   const personnelSearch=$("personnelSearchInput");
   if(personnelSearch&&!personnelSearch.dataset.bound){
    personnelSearch.dataset.bound="true";
