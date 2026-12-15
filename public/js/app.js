@@ -666,7 +666,7 @@ async function loadSchoolPeoplePanel(){
   });
  };
  $("schoolStaffMetric").onclick=()=>render(staff,"Personnel et administration");
- $("schoolParentsMetric").onclick=()=>render(parents,"Parents d’élèves");
+ $("schoolParentsMetric").onclick=()=>render(parents,"Parent.E");
  $("closeSchoolPeopleList").onclick=()=>{$("schoolPeopleList").classList.add("hidden");$("schoolPersonProfile").classList.add("hidden")};
  $("backSchoolPeopleList").onclick=()=>{$("schoolPersonProfile").classList.add("hidden");$("schoolPeopleList").classList.remove("hidden")};
 }
@@ -1774,7 +1774,7 @@ async function renderWebmasterMemory(){
  setGauge("memoryFilesAttentionBar","memoryFilesAttentionPercent",100-filesUsedPct,"available");
 }
 
-const webmasterDirectoryConfig={schools:{title:"Écoles"},agents:{title:"Agents"},staff:{title:"Personnel"},students:{title:"Élèves"},parents:{title:"Parents d’élèves",empty:"Aucun parent enregistré."},"platform-opening":{title:"Image de démarrage"}};
+const webmasterDirectoryConfig={schools:{title:"Écoles"},agents:{title:"Agents"},staff:{title:"Personnel"},students:{title:"Élèves"},parents:{title:"Parent.E",empty:"Aucun parent enregistré."},"platform-opening":{title:"Image de démarrage"}};
 let webmasterDirectoryType=null,webmasterDirectoryRows=[];
 function ensureWebmasterDirectoryScreen(){
  let root=$("webmasterDirectoryScreen");if(root)return root;
