@@ -216,6 +216,53 @@ Deno.serve(async (req: Request) => {
       return reply({ success: true, message: "Informations et responsabilités mises à jour." });
     }
 
+    if (action === "list-students") {
+      if (!canManageStudentRecords) return reply({ error: "Accès refusé." }, 403);
+      const { data: enrollments, error } = await admin.from("student_enrollments")
+        .select("id,student_id,classroom_id,academic_year,status,enrolled_at,students(first_name,last_name,student_number,birth_date,gender),classrooms(name)")
+        .eq("school_id", schoolId).eq("academic_year", academicYear())
+        .in("status", ["active","suspended"]).order("enrolled_at", { ascending: false });
+      if (error) return reply({ error: "Liste des élèves indisponible : " + error.message }, 500);
+      const rows = await Promise.all((enrollments || []).map(async (e: any) => {
+        const { data: guardian } = await admin.from("student_guardians")
+          .select("relationship,parent_user_id").eq("student_id", e.student_id).eq("school_id", schoolId).eq("is_active", true).limit(1).maybeSingle();
+        let parent: any = null;
+        if (guardian?.parent_user_id) {
+          const { data } = await admin.from("profiles").select("first_name,last_name,phone").eq("user_id", guardian.parent_user_id).maybeSingle();
+          parent = data;
+        }
+        return { ...e, parent, relationship: guardian?.relationship || "parent" };
+      }));
+      return reply({ success: true, students: rows, manager_role: actor.role, manager_is_secretary: isSecretary });
+    }
+
+    if (action === "assign-staff") {
+      if (!isFounder && !isDirector) return reply({ error: "Affectation réservée à la fondatrice ou au directeur." }, 403);
+      const uid = String(body.user_id || "");
+      const classId = String(body.classroom_id || "");
+      if (!uid || !classId) return reply({ error: "Sélectionnez un membre et une classe." }, 400);
+      const { data: target } = await admin.from("profiles").select("user_id,role,school_id").eq("user_id", uid).eq("school_id", schoolId).maybeSingle();
+      if (!target || !["school_staff","teacher"].includes(target.role)) return reply({ error: "Membre introuvable ou non affectable à une classe." }, 404);
+      const { room, error: classError } = await validateClass(classId);
+      if (classError || !room) return reply({ error: classError || "Classe introuvable." }, 404);
+      await syncClass(uid, "teacher", classId);
+      return reply({ success: true, message: "Affectation à la classe " + room.name + " enregistrée." });
+    }
+
+    if (action === "remove-student") {
+      if (!isFounder && !isDirector) return reply({ error: "Seule la fondatrice ou le directeur peut retirer un élève." }, 403);
+      const enrollmentId = String(body.enrollment_id || "");
+      if (!enrollmentId) return reply({ error: "Inscription non précisée." }, 400);
+      const { data: enrollment, error } = await admin.from("student_enrollments").select("id,status")
+        .eq("id", enrollmentId).eq("school_id", schoolId).maybeSingle();
+      if (error || !enrollment) return reply({ error: "Inscription introuvable dans votre établissement." }, 404);
+      if (["withdrawn","transferred","completed"].includes(enrollment.status)) return reply({ error: "Cette inscription est déjà clôturée." }, 409);
+      const { error: updateError } = await admin.from("student_enrollments").update({ status: "withdrawn" })
+        .eq("id", enrollmentId).eq("school_id", schoolId);
+      if (updateError) return reply({ error: "Retrait de l’élève impossible : " + updateError.message }, 500);
+      return reply({ success: true, message: "Élève retiré de l’établissement. Son dossier et son historique sont conservés." });
+    }
+
     if (action === "create-classroom") {
       if (!isFounder && !isDirector) return reply({ error: "Seule la fondatrice ou le directeur peut créer une classe." }, 403);
       const name = String(body.name || "").trim();
