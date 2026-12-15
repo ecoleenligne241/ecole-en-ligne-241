@@ -2939,3 +2939,41 @@ body.dashboard-fixed #messagingHubPanel .new-message-fab{
 body.dashboard-fixed:has(#activeSectionRibbon.hidden) #messagingHubPanel:not(.hidden){
   top:var(--ws-top-height,58px)!important;
 }
+
+
+/* Page Notifications : même gabarit plein écran que le Fil de messagerie. */
+body.dashboard-fixed #notificationPage:not(.hidden){
+  position:fixed!important;
+  top:calc(var(--ws-top-height,58px) + var(--ws-ribbon-height,27px))!important;
+  right:0!important;bottom:0!important;left:0!important;
+  width:100vw!important;height:auto!important;min-height:0!important;
+  max-height:none!important;margin:0!important;
+  display:flex!important;flex-direction:column!important;
+  gap:8px!important;overflow:hidden!important;
+  padding:10px 12px calc(150px + env(safe-area-inset-bottom,0px))!important;
+  background:linear-gradient(180deg,#fffffffa,#f7fbf8f5)!important;
+  z-index:50!important;
+}
+body.dashboard-fixed #notificationPage .notification-page-head{
+  flex:0 0 auto!important;position:relative!important;top:auto!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:10px!important;margin:0!important;padding:4px 2px 9px!important;
+  border-bottom:1px solid #14764b20!important;
+}
+body.dashboard-fixed #notificationPage #notificationItems{
+  flex:1 1 0!important;min-height:0!important;height:auto!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;padding:8px!important;
+}
+body.dashboard-fixed #notificationPage #enableBrowserAlerts{
+  flex:0 0 auto!important;align-self:flex-start!important;margin:0!important;
+}
+body.dashboard-fixed #notificationPage #browserAlertStatus{
+  flex:0 0 auto!important;margin:0!important;padding:0 2px!important;
+}
+@media(max-width:640px){
+ body.dashboard-fixed #notificationPage:not(.hidden){
+  padding:8px 9px calc(150px + env(safe-area-inset-bottom,0px))!important;
+ }
+}
