@@ -2751,3 +2751,19 @@ body.webmaster-directory-open{overflow:hidden}
 /* Pièces jointes document et lien dans le blog */
 .blog-document-link,.blog-published-link{display:flex;align-items:center;gap:8px;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:#f7faf8;color:var(--g);font-weight:750;text-decoration:none;overflow-wrap:anywhere}
 .blog-attach-pill{cursor:pointer}
+
+
+/* Espace Personnel : commandes centrées et recherche juste en dessous */
+#webmasterPersonnelPanel .personnel-workspace{min-height:calc(100dvh - 190px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:18px 10px 28px;box-sizing:border-box}
+#webmasterPersonnelPanel .commercial-toolbar{width:100%;justify-content:center;gap:14px;margin:0}
+#webmasterPersonnelPanel .personnel-search-wrap{width:min(100%,560px);display:flex;flex-direction:column;gap:8px}
+#webmasterPersonnelPanel .personnel-search-wrap>label{font-size:12px;font-weight:750;color:var(--ink)}
+#webmasterPersonnelPanel #personnelSearchInput{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surface,#fff);color:var(--ink);font:inherit;box-sizing:border-box}
+#webmasterPersonnelPanel #personnelSearchInput:focus{outline:2px solid rgba(20,118,75,.22);border-color:var(--g)}
+#webmasterPersonnelPanel .personnel-search-wrap .sub{margin:0;font-size:11px}
+#webmasterPersonnelPanel .personnel-search-results{display:flex;flex-direction:column;gap:7px;max-height:32vh;overflow:auto}
+#webmasterPersonnelPanel .personnel-result{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);font-size:12px}
+#webmasterPersonnelPanel .personnel-result-main{min-width:0;flex:1}
+#webmasterPersonnelPanel .personnel-result-main strong{display:block;overflow-wrap:anywhere}
+#webmasterPersonnelPanel .personnel-result-main small{display:block;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}
+@media(max-width:520px){#webmasterPersonnelPanel .personnel-workspace{min-height:calc(100dvh - 175px);padding-inline:2px}#webmasterPersonnelPanel .commercial-toolbar{gap:12px}}
