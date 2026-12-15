@@ -141,7 +141,11 @@ function setupQuickNav(view){
   personnelButton.type="button";
   personnelButton.dataset.page="personnel";
   personnelButton.textContent="Personnel";
-  nav.append(homeButton,personnelButton);
+  const messagingButton=document.createElement("button");
+  messagingButton.type="button";
+  messagingButton.dataset.page="messaging-hub";
+  messagingButton.textContent="Messagerie";
+  nav.append(homeButton,personnelButton,messagingButton);
   const drawer=$("drawerMenu"),installButton=$("installAppBtn");
   if(drawer){drawer.replaceChildren();if(installButton)drawer.appendChild(installButton);drawer.appendChild(nav);}
   const hideWebmasterSections=()=>{
@@ -152,6 +156,9 @@ function setupQuickNav(view){
    if(home){home.classList.add("hidden");home.style.setProperty("display","none","important");}
    const personnel=$("webmasterPersonnelPanel");
    if(personnel){personnel.classList.add("hidden");personnel.style.setProperty("display","none","important");}
+   ["messagingHubPanel","platformMessagingPanel","schoolMessagingPanel"].forEach(id=>{
+    const panel=$(id);if(panel){panel.classList.add("hidden");panel.style.setProperty("display","none","important");}
+   });
   };
   const showWebmasterPage=page=>{
    closeWebmasterDirectory();
@@ -159,10 +166,15 @@ function setupQuickNav(view){
    homeButton.classList.toggle("active",page==="home");
    personnelButton.classList.toggle("active",page==="personnel");
    const ribbon=$("activeSectionRibbon");
-   if(ribbon){ribbon.textContent=page==="personnel"?"PERSONNEL":"";ribbon.classList.toggle("hidden",page!=="personnel");}
+   const titles={home:"ACCUEIL",personnel:"PERSONNEL","messaging-hub":"MESSAGERIE"};
+   if(ribbon){ribbon.textContent=titles[page]||"";ribbon.classList.toggle("hidden",!titles[page]);}
    if(page==="personnel"){
     const personnel=$("webmasterPersonnelPanel");
     if(personnel){personnel.classList.remove("hidden");personnel.style.setProperty("display","block","important");}
+   }else if(page==="messaging-hub"){
+    const inbox=$("messagingHubPanel");
+    if(inbox){inbox.classList.remove("hidden");inbox.style.setProperty("display","flex","important");}
+    loadMessagingInbox();
    }else{
     const home=$("webmasterNewBase");
     if(home){home.classList.remove("hidden");home.style.setProperty("display","flex","important");}
@@ -172,6 +184,9 @@ function setupQuickNav(view){
   };
   homeButton.onclick=()=>{showWebmasterPage("home");renderWebmasterMemory();};
   personnelButton.onclick=()=>showWebmasterPage("personnel");
+  messagingButton.onclick=()=>showWebmasterPage("messaging-hub");
+  $("globalMessagingShortcut")?.classList.remove("hidden");
+  if($("globalMessagingShortcut"))$("globalMessagingShortcut").onclick=()=>showWebmasterPage("messaging-hub");
   const personnelActions=[
    ["personnelAddButton","Ajouter"],
    ["personnelRemoveButton","Retirer"],
@@ -487,7 +502,7 @@ function setupQuickNav(view){
  if(jspPanel&&mainRoot&&jspPanel.parentElement!==mainRoot)mainRoot.insertBefore(jspPanel,$("studentWorkspace")||null);
  /* Les panneaux administratifs doivent être des enfants directs de main : certaines anciennes sections les enfermaient dans studentWorkspace/webmasterGlobalStats, ce qui les rendait invisibles malgré le clic du menu. */
  ["canteenWorkspace","schoolContractPanel","accountSettingsPanel","schoolBrandingPanel","adminManagementPanel"].forEach(id=>{const node=$(id);if(node&&mainRoot&&node.parentElement!==mainRoot)mainRoot.appendChild(node)});
- const items=wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("messagingHubPanel")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("messagingHubPanel")];
+ const items=wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("schoolMessagingPanel"),$("messagingHubPanel")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("messagingHubPanel")];
  const set=(page,navOptions={})=>{
   const previousPage=window.__wsCurrentPage||null;
   const route={ws241:true,view:wm?"webmasterView":"memberView",page};
