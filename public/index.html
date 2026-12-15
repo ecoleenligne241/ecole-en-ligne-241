@@ -5258,7 +5258,7 @@ body.ws-fx-snowy #notificationBell{border:0!important;border-radius:0!important;
   const list=document.getElementById("wsAgentList");
   list.innerHTML=agents.length?agents.map(a=>{
    const assigned=assignments.filter(x=>x.agent_id===a.id).length;
-   return '<div class="schoolrow"><div>'+(a.photo_url?'<img class="school-row-logo" src="'+esc(a.photo_url)+'" alt="">':'')+'<strong>'+esc(agentName(a))+'</strong><small>'+esc(a.zone||"Zone non renseignée")+' · '+esc(a.phone||"Téléphone non renseigné")+' · '+(a.status==="active"?"Actif":"Contrat résilié")+'</small><small>'+assigned+' établissement(s) en assistance</small></div><div class="schoolrow-side"><button type="button" class="btn secondary" data-agent-profile="'+esc(a.id)+'">Profil</button>'+(a.status==="active"?'<button type="button" class="btn danger" data-agent-end="'+esc(a.id)+'">− Supprimer</button>':'')+'</div></div>';
+   return '<div class="schoolrow"><div>'+(a.photo_url?'<img class="school-row-logo" src="'+esc(a.photo_url)+'" alt="">':'')+'<strong>'+esc(agentName(a))+'</strong><small>'+esc(a.zone||"Zone non renseignée")+' · '+esc(a.phone||"Téléphone non renseigné")+' · '+({pending_contract:"Contrat à signer",paused:"Compte en pause",active:"Compte actif",terminated:"Compte supprimé"}[a.account_status]||"À vérifier")+'</small><small>'+assigned+' établissement(s) en assistance</small></div><div class="schoolrow-side"><button type="button" class="btn secondary" data-agent-profile="'+esc(a.id)+'">Profil</button>'+(a.account_status==="pending_contract"||a.account_status==="paused"?'<button type="button" class="btn secondary" data-agent-resend="'+esc(a.id)+'">↻ Renvoyer</button>':'')+(a.account_status!=="terminated"?'<button type="button" class="btn danger" data-agent-delete="'+esc(a.id)+'">− Supprimer le compte</button>':'')+'</div></div>';
   }).join(""):'<div class="empty">Aucun agent commercial enregistré.</div>';
   const assignmentList=document.getElementById("wsAssignmentList");
   assignmentList.innerHTML=assignments.length?assignments.map(x=>{
@@ -5283,9 +5283,13 @@ body.ws-fx-snowy #notificationBell{border:0!important;border-radius:0!important;
    }catch(err){msg("wsAssignMessage","Affectation impossible : "+(err.message||String(err)))}finally{b.disabled=false}
   };
   list.querySelectorAll("[data-agent-profile]").forEach(b=>b.onclick=()=>showAgentProfile(b.dataset.agentProfile));
-  list.querySelectorAll("[data-agent-end]").forEach(b=>b.onclick=async()=>{
-   const a=agents.find(x=>x.id===b.dataset.agentEnd);if(!a||!confirm("Mettre fin au contrat de "+agentName(a)+" ? Ses affectations d’assistance seront clôturées. Ses commissions futures ne lui seront plus attribuées et reviendront à Web School 241."))return;
-   b.disabled=true;try{const {error}=await client.rpc("webmaster_terminate_commercial_agent",{p_agent_id:a.id});if(error)throw error;await refresh()}catch(err){alert("Suppression impossible : "+(err.message||String(err)));b.disabled=false}
+  list.querySelectorAll("[data-agent-resend]").forEach(b=>b.onclick=async()=>{
+   const a=agents.find(x=>x.id===b.dataset.agentResend);if(!a||!confirm("Renvoyer une nouvelle tentative de signature à "+agentName(a)+" ?"))return;
+   b.disabled=true;try{const {data,error}=await client.functions.invoke("manage-commercial-agent",{body:{action:"resend-contract",agent_id:a.id}});if(error||data?.error||!data?.success)throw new Error(data?.error||error?.message||"Renvoi impossible.");alert("Nouvelle tentative prête. Identifiant : "+data.login_identifier+"\nMot de passe provisoire : "+data.default_password);await refresh()}catch(err){alert(err.message||String(err));b.disabled=false}
+  });
+  list.querySelectorAll("[data-agent-delete]").forEach(b=>b.onclick=async()=>{
+   const a=agents.find(x=>x.id===b.dataset.agentDelete);if(!a||!confirm("Supprimer le compte de connexion de "+agentName(a)+" ? Les anciennes affectations resteront dans l’historique."))return;
+   b.disabled=true;try{const {data,error}=await client.functions.invoke("manage-commercial-agent",{body:{action:"delete-account",agent_id:a.id}});if(error||data?.error||!data?.success)throw new Error(data?.error||error?.message||"Suppression impossible.");await refresh()}catch(err){alert(err.message||String(err));b.disabled=false}
   });
  }
  function showAgentProfile(id){
