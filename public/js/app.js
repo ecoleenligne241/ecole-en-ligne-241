@@ -86,6 +86,19 @@ function setupQuickNav(view){
   };
   homeButton.onclick=()=>{showWebmasterPage("home");renderWebmasterMemory();};
   personnelButton.onclick=()=>showWebmasterPage("personnel");
+  const personnelActions=[
+   ["personnelAddButton","Ajouter","Mode Ajouter sélectionné. Le formulaire sera défini à l’étape suivante."],
+   ["personnelRemoveButton","Retirer","Mode Retirer sélectionné. La sélection du personnel sera définie à l’étape suivante."],
+   ["personnelAssignButton","Affecter","Mode Affecter sélectionné. Le formulaire d’affectation sera défini à l’étape suivante."]
+  ];
+  personnelActions.forEach(([id,label,message])=>{
+   const button=$(id);
+   button?.addEventListener("click",()=>{
+    personnelActions.forEach(([otherId])=>$(otherId)?.setAttribute("aria-pressed",String(otherId===id)));
+    const status=$("personnelActionStatus");
+    if(status)status.textContent=message;
+   });
+  });
   $("refreshMemoryStats")?.addEventListener("click",renderWebmasterMemory);
   showWebmasterPage("home");
   renderWebmasterMemory();
