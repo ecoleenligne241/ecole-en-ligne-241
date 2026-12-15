@@ -5288,7 +5288,7 @@ body.ws-fx-snowy #notificationBell{border:0!important;border-radius:0!important;
  }
  async function loadData(){
   const [a,s,x]=await Promise.all([
-   client.from("commercial_agents").select("*").order("last_name"),
+   client.from("commercial_agents").select("id,first_name,last_name,phone,email,photo_url,zone,notes,status,created_at,terminated_at,agent_code,account_status,contract_status").order("last_name"),
    client.from("schools").select("id,name,city,neighborhood,country").order("name"),
    client.from("school_agent_assignments").select("id,school_id,agent_id,assignment_reason,assigned_at").is("ended_at",null)
   ]);
