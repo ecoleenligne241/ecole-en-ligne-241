@@ -1,7 +1,7 @@
 
 const SUPABASE_URL="https://moqqalncnmgjowwgiabb.supabase.co";
 const SUPABASE_KEY="sb_publishable_keblVehP0UnPu0vaASWmaA_dtGs6qIw";
-const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});window.__ws241Client=client;
 if("serviceWorker" in navigator&&location.protocol==="https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Service worker non enregistré",err)));}
 const nativeRefreshButton=document.getElementById("nativeAppRefresh");
 const isInstalledApp=()=>window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
@@ -36,7 +36,7 @@ const $=id=>document.getElementById(id);
 
 // Le formulaire de connexion est branché immédiatement, avant les autres modules de l’interface.
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();clearError("loginError");const identifier=$("identifier").value.trim(),password=$("password").value;const button=$("loginButton");button.disabled=true;button.textContent="Connexion…";try{let data;if(identifier.includes("@")){const result=await client.auth.signInWithPassword({email:identifier.toLowerCase(),password});if(result.error)throw result.error;data=result.data}else{const {data:phoneData,error:phoneError}=await client.functions.invoke("login-with-phone",{body:{phone:identifier,password}});if(phoneError)throw phoneError;if(phoneData?.error)throw new Error(phoneData.error);if(!phoneData?.access_token||!phoneData?.refresh_token)throw new Error("Identifiants incorrects.");const {data:sessionData,error:sessionError}=await client.auth.setSession({access_token:phoneData.access_token,refresh_token:phoneData.refresh_token});if(sessionError)throw sessionError;data={user:sessionData.user}}await renderSession(data.user)}catch(err){const msg=String(err?.message||"");error("loginError",msg.includes("Identifiants")||msg.includes("Invalid login credentials")?"Téléphone ou mot de passe incorrect.":"Connexion impossible : "+(msg||"réessayez dans quelques instants."))}finally{button.disabled=false;button.textContent="Se connecter"}});
-let currentUser=null,currentProfile=null,currentSchoolData=null,openedSchoolProfileId=null,capturedSchoolGps=null,webmasterSupportChannel=null,memberNotificationChannel=null,schoolBrandingChannel=null,platformOpeningImageUrl=null,platformLogoUrl=null;
+let currentUser=null,currentProfile=null,currentSchoolData=null,openedSchoolProfileId=null,capturedSchoolGps=null,webmasterSupportChannel=null,memberNotificationChannel=null,schoolBrandingChannel=null,platformOpeningImageUrl=null,platformLogoUrl=null;window.__ws241IsWebmaster=()=>currentProfile?.role==="webmaster_admin";
 let parentViewMode=false;let blogPeopleCache=[];let activeBlogPhoto=null;let pendingSharedPostId=null;let activeSchoolConversationId=null;let messagingLiveChannel=null;
 function show(view){if(view==="loginView"){const baby=$("loginBabyImage"),openingBaby=$("platformOpeningSplashImage");if(baby&&openingBaby?.src){baby.src=openingBaby.src;baby.classList.remove("hidden")}const logo=$("brandLogo"),fallback=$("brandLogoFallback"),platformLogo=platformOpeningImageUrl||"./app-icon.svg";if(logo&&platformLogo){logo.onerror=()=>{logo.onerror=null;logo.classList.add("hidden");fallback?.classList.remove("hidden")};logo.src=platformLogo;logo.classList.remove("hidden");fallback?.classList.add("hidden");$("brandName").textContent="WEB SCHOOL 241";$("topAccountLabel").textContent="PLATEFORME ÉDUCATIVE"}}["loginView","schoolChoiceView","activationView","webmasterView","memberView","notificationPage","parentPublicView"].forEach(id=>$(id)?.classList.toggle("hidden",id!==view));$("canteenWorkspace")?.classList.add("hidden");$("studentWorkspace").classList.toggle("hidden",view!=="memberView"||(currentProfile&&currentProfile.role==="parent"));$("parentJspPanel")?.classList.add("hidden");$("notificationPanel")?.classList.add("hidden");document.body.classList.toggle("webmaster-dashboard",!!(currentProfile&&currentProfile.role==="webmaster_admin"&&["webmasterView","notificationPage","parentPublicView"].includes(view)));document.body.classList.toggle("member-dashboard",!!(currentProfile&&currentProfile.role!=="webmaster_admin"&&["memberView","notificationPage","parentPublicView"].includes(view)));document.body.classList.toggle("parent-scroll-mode",!!(currentProfile&&currentProfile.role==="parent"&&["memberView","notificationPage","parentPublicView"].includes(view)));if(["webmasterView","memberView","notificationPage","parentPublicView"].includes(view)){document.body.classList.add("dashboard-fixed");$("menuToggle")?.classList.toggle("hidden",view==="parentPublicView")}else{document.body.classList.remove("dashboard-fixed","webmaster-dashboard","member-dashboard");$("menuToggle")?.classList.add("hidden")} $("globalSearchToggle")?.classList.toggle("hidden",!["webmasterView","memberView"].includes(view)||!adminSearchEnabled());$("globalMessagingShortcut")?.classList.toggle("hidden",!["webmasterView","memberView"].includes(view))}
 let dashboardReturnView="memberView";
@@ -1778,14 +1778,14 @@ const webmasterDirectoryConfig={schools:{title:"Écoles"},agents:{title:"Agents"
 let webmasterDirectoryType=null,webmasterDirectoryRows=[];
 function ensureWebmasterDirectoryScreen(){
  let root=$("webmasterDirectoryScreen");if(root)return root;
- root=document.createElement("section");root.id="webmasterDirectoryScreen";root.className="hidden";root.setAttribute("aria-hidden","true");
+ root=document.createElement("section");root.id="webmasterDirectoryScreen";root.className="hidden";root.setAttribute("aria-hidden","true");root.setAttribute("role","region");root.setAttribute("aria-label","Répertoire Webmaster");
  root.innerHTML='<div class="wd-head"><button type="button" class="btn secondary" id="webmasterDirectoryBack">← Accueil</button><h2 id="webmasterDirectoryTitle">Rubrique</h2><button type="button" class="btn secondary" id="webmasterDirectoryClose">Fermer</button></div><div id="webmasterDirectoryList" class="wd-list"></div><div id="webmasterDirectoryDetail" class="wd-detail hidden"></div>';
  document.body.appendChild(root);
  $("webmasterDirectoryBack").addEventListener("click",closeWebmasterDirectory);
  $("webmasterDirectoryClose").addEventListener("click",closeWebmasterDirectory);
  return root;
 }
-function closeWebmasterDirectory(){const root=$("webmasterDirectoryScreen");if(root){root.classList.add("hidden");root.setAttribute("aria-hidden","true");}}
+function closeWebmasterDirectory(){const root=$("webmasterDirectoryScreen");if(root){root.classList.add("hidden");root.setAttribute("aria-hidden","true");root.style.removeProperty("display");}document.body.classList.remove("webmaster-directory-open");}
 function showWebmasterDirectoryList(){
  ensureWebmasterDirectoryScreen();$("webmasterDirectoryDetail").classList.add("hidden");$("webmasterDirectoryList").classList.remove("hidden");
  $("webmasterDirectoryBack").classList.add("hidden");$("webmasterDirectoryTitle").textContent=webmasterDirectoryConfig[webmasterDirectoryType]?.title||"Répertoire";
@@ -1832,7 +1832,7 @@ async function openWebmasterDirectory(type){
  if(currentProfile?.role!=="webmaster_admin")return;
  const config=webmasterDirectoryConfig[type];if(!config)return;
  webmasterDirectoryType=type;webmasterDirectoryRows=[];
- const screen=ensureWebmasterDirectoryScreen();screen.classList.remove("hidden");screen.setAttribute("aria-hidden","false");screen.style.display="flex";
+ const screen=ensureWebmasterDirectoryScreen();screen.classList.remove("hidden");screen.setAttribute("aria-hidden","false");screen.style.display="flex";document.body.classList.add("webmaster-directory-open");
  $("webmasterDirectoryTitle").textContent=config.title;
  $("webmasterDirectoryList").replaceChildren();$("webmasterDirectoryList").classList.remove("hidden");
  $("webmasterDirectoryDetail").classList.add("hidden");$("webmasterDirectoryBack").classList.remove("hidden");
@@ -1848,17 +1848,6 @@ function openWebmasterDirectoryDetail(index){
  else if(webmasterDirectoryType==="parents"){add("Nom complet",row.title);add("Téléphone",d.phone);add("E-mail",d.email);add("Établissement(s)",(d.school_names||[]).join(", "));if(d.avatar_url)fields.unshift('<div style="grid-column:1/-1;text-align:center"><img src="'+escapeHtml(d.avatar_url)+'" alt="" style="width:88px;height:88px;border-radius:50%;object-fit:cover"></div>')}
  $("webmasterDirectoryTitle").textContent=row.title;detail.innerHTML='<h3 style="margin:0 0 8px">'+escapeHtml(row.title)+'</h3><div class="wd-detail-grid">'+fields.join("")+'</div>';
  list.classList.add("hidden");detail.classList.remove("hidden");$("webmasterDirectoryBack").classList.remove("hidden");
-}
-const webmasterCountsChartNode=$("webmasterCountsChart");
-if(webmasterCountsChartNode&&!webmasterCountsChartNode.dataset.directoryClickReady){
- webmasterCountsChartNode.dataset.directoryClickReady="true";
- webmasterCountsChartNode.addEventListener("click",event=>{
-  const target=event.target?.closest?.("[data-webmaster-directory]");
-  if(!target||!webmasterCountsChartNode.contains(target))return;
-  event.preventDefault();event.stopPropagation();
-  if(currentProfile?.role!=="webmaster_admin"){console.warn("Accès au répertoire Webmaster refusé : rôle non administrateur.");return;}
-  void openWebmasterDirectory(target.dataset.webmasterDirectory);
- },true);
 }
 
 async function renderWebmasterCountsChart(){
@@ -2340,7 +2329,8 @@ async function logout(){
  // URL neuve pour éviter de réutiliser une ancienne page mise en cache par le navigateur ou l'application installée.
  window.location.replace(window.location.origin+"/?signedout="+Date.now());
 }
-// Un seul gestionnaire en phase de capture pour tous les rôles et toutes les vues.
+window.__ws241Logout=logout;
+// Gestionnaire de secours : le module webmaster-actions.js reprend aussi ce clic si le script principal ne termine pas son initialisation.
 document.addEventListener("click",event=>{
  const button=event.target?.closest?.("#drawerLogout");
  if(!button)return;
