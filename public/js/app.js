@@ -1781,8 +1781,8 @@ function ensureWebmasterDirectoryScreen(){
  root=document.createElement("section");root.id="webmasterDirectoryScreen";root.className="hidden";root.setAttribute("aria-hidden","true");root.setAttribute("role","region");root.setAttribute("aria-label","Répertoire Webmaster");
  root.innerHTML='<div class="wd-head"><button type="button" class="btn secondary" id="webmasterDirectoryBack">← Accueil</button><h2 id="webmasterDirectoryTitle">Rubrique</h2><button type="button" class="btn secondary" id="webmasterDirectoryClose">Fermer</button></div><div id="webmasterDirectoryList" class="wd-list"></div><div id="webmasterDirectoryDetail" class="wd-detail hidden"></div>';
  document.body.appendChild(root);
- $("webmasterDirectoryBack").addEventListener("click",closeWebmasterDirectory);
- $("webmasterDirectoryClose").addEventListener("click",closeWebmasterDirectory);
+ $("webmasterDirectoryBack").addEventListener("click",()=>closeWebmasterDirectory());
+ $("webmasterDirectoryClose").addEventListener("click",()=>closeWebmasterDirectory());
  return root;
 }
 function closeWebmasterDirectory(){const root=$("webmasterDirectoryScreen");if(root){root.classList.add("hidden");root.setAttribute("aria-hidden","true");root.style.removeProperty("display");}document.body.classList.remove("webmaster-directory-open");}
@@ -1838,6 +1838,8 @@ async function openWebmasterDirectory(type){
  $("webmasterDirectoryDetail").classList.add("hidden");$("webmasterDirectoryBack").classList.remove("hidden");
  await loadWebmasterDirectoryRows(type);
 }
+window.__ws241OpenDirectory=openWebmasterDirectory;
+window.__ws241CloseDirectory=closeWebmasterDirectory;
 function openWebmasterDirectoryDetail(index){
  const row=webmasterDirectoryRows[index];if(!row)return;if(webmasterDirectoryType==="schools"){closeWebmasterDirectory();openSchoolProfile(row.id);return}
  const detail=$("webmasterDirectoryDetail"),list=$("webmasterDirectoryList"),d=row.data||{},fields=[];
