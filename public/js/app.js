@@ -833,7 +833,10 @@ async function uploadAvatar(file,preparedBlob=null){
 function loadAccountSettings(){
  if(!currentProfile||!currentUser)return;
  $("settingsBirthDate").max=new Date().toISOString().slice(0,10);
- $("settings-platform-logo").style.display=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id?"block":"none";$("settingsPlatformLogoPreview").src=platformLogoUrl||platformOpeningImageUrl||"";$("settingsPlatformLogoMessage").textContent="";$("saveSettingsPlatformLogo").disabled=true;
+ $("settings-platform-logo").style.display=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id?"block":"none";
+ const isWebmasterAccount=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id;
+ $("webmasterPreferences").style.display=isWebmasterAccount?"block":"none";
+ if(isWebmasterAccount)loadWebmasterPreferences();$("settingsPlatformLogoPreview").src=platformLogoUrl||platformOpeningImageUrl||"";$("settingsPlatformLogoMessage").textContent="";$("saveSettingsPlatformLogo").disabled=true;
  $("settings-school-logo").style.display=currentProfile.role==="school_founder"&&!!currentProfile.school_id?"block":"none";$("settingsSchoolLogoPreview").src=currentSchoolData?.logo_url||"";$("settingsSchoolLogoMessage").textContent="";$("saveSettingsSchoolLogo").disabled=true;
  const isWebmaster=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id;
  $("settingsAvatarPreview").src=currentProfile.avatar_url||"";
@@ -908,6 +911,33 @@ $("accountPersonalForm").addEventListener("submit",async e=>{
   if(error)throw error;Object.assign(currentProfile,updates);setupDrawerProfile();msg.textContent="Informations personnelles mises à jour.";
   $("settingsPersonalConfirm").checked=false;
  }catch(err){msg.textContent="Enregistrement impossible : "+err.message}finally{btn.disabled=false}
+});
+const webmasterPreferenceDefaults={theme:"system",density:"comfortable",textScale:"100",accent:"#14764b",reduceMotion:false};
+function webmasterPreferenceKey(){return "ws-webmaster-preferences-"+String(currentUser?.id||"anonymous")}
+function readWebmasterPreferences(){try{return {...webmasterPreferenceDefaults,...JSON.parse(localStorage.getItem(webmasterPreferenceKey())||"{}")}}catch(_){return {...webmasterPreferenceDefaults}}}
+function applyWebmasterPreferences(prefs){
+ const root=document.documentElement,body=document.body;
+ const theme=prefs.theme==="system"?(window.matchMedia?.("(prefers-color-scheme: dark)").matches?"dark":"light"):prefs.theme;
+ root.dataset.wsTheme=theme==="dark"?"dark":"light";
+ root.style.setProperty("--ws-admin-accent",/^#[0-9a-f]{6}$/i.test(prefs.accent||"")?prefs.accent:"#14764b");
+ root.style.setProperty("--ws-admin-text-scale",["90","100","110","120"].includes(String(prefs.textScale))?String(prefs.textScale)+"%":"100%");
+ body.classList.toggle("ws-admin-compact",prefs.density==="compact");
+ body.classList.toggle("ws-admin-reduce-motion",!!prefs.reduceMotion);
+}
+function loadWebmasterPreferences(){
+ const p=readWebmasterPreferences();
+ $("wsAdminTheme").value=p.theme;$("wsAdminDensity").value=p.density;$("wsAdminTextScale").value=String(p.textScale);$("wsAdminAccent").value=p.accent;$("wsAdminReduceMotion").checked=!!p.reduceMotion;
+ applyWebmasterPreferences(p);$("webmasterPreferencesMessage").textContent="";
+}
+function collectWebmasterPreferences(){return {theme:$("wsAdminTheme").value,density:$("wsAdminDensity").value,textScale:$("wsAdminTextScale").value,accent:$("wsAdminAccent").value,reduceMotion:$("wsAdminReduceMotion").checked}}
+["wsAdminTheme","wsAdminDensity","wsAdminTextScale","wsAdminAccent","wsAdminReduceMotion"].forEach(id=>$(id)?.addEventListener("change",()=>applyWebmasterPreferences(collectWebmasterPreferences())));
+$("saveWebmasterPreferences")?.addEventListener("click",()=>{
+ if(currentProfile?.role!=="webmaster_admin"||currentProfile?.school_id)return;
+ const prefs=collectWebmasterPreferences();localStorage.setItem(webmasterPreferenceKey(),JSON.stringify(prefs));applyWebmasterPreferences(prefs);$("webmasterPreferencesMessage").textContent="Préférences enregistrées sur cet appareil.";
+});
+$("resetWebmasterPreferences")?.addEventListener("click",()=>{
+ if(currentProfile?.role!=="webmaster_admin"||currentProfile?.school_id)return;
+ localStorage.removeItem(webmasterPreferenceKey());loadWebmasterPreferences();$("webmasterPreferencesMessage").textContent="Préférences réinitialisées.";
 });
 $("accountPasswordForm").addEventListener("submit",async e=>{
  e.preventDefault();const msg=$("settingsPasswordMessage"),btn=e.submitter||e.currentTarget.querySelector('button[type="submit"]');
