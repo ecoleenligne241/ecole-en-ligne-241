@@ -3083,3 +3083,10 @@ body.webmaster-dashboard .top #topAccountLabel{
   color:#d9eee1!important;
   -webkit-text-fill-color:#d9eee1!important;
 }
+
+
+/* Identité de marque : signature nette, au premier plan, pour tous les rôles. */
+.top .brand{position:relative!important;z-index:30!important;isolation:isolate!important;opacity:1!important;filter:none!important;}
+.top .brand .mark,.top .brand-copy{position:relative!important;z-index:31!important;opacity:1!important;filter:none!important;}
+.top .brand-copy>#brandName{display:block!important;opacity:1!important;color:#111820!important;-webkit-text-fill-color:#111820!important;text-shadow:none!important;font-weight:900!important;}
+.top .brand-copy>#topAccountLabel{display:block!important;opacity:1!important;color:#68736d!important;-webkit-text-fill-color:#68736d!important;text-shadow:none!important;font-weight:750!important;}
