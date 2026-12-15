@@ -22,12 +22,31 @@ begin
   end if;
   return query
   select
-    count(*) filter (where b.image_path is not null),
-    count(*) filter (where b.document_path is not null),
-    count(*) filter (where b.link_url is not null)
-  from public.blog_posts b
-  join public.schools s on s.id=b.school_id
-  where s.deleted_at is null;
+    coalesce(live.photo_count,0)+coalesce(archived.photo_count,0),
+    coalesce(live.document_count,0)+coalesce(archived.document_count,0),
+    coalesce(live.link_count,0)+coalesce(archived.link_count,0)
+  from (
+    select
+      count(*) filter (where b.image_path is not null) as photo_count,
+      count(*) filter (where b.document_path is not null) as document_count,
+      count(*) filter (where b.link_url is not null) as link_count
+    from public.blog_posts b
+    join public.schools s on s.id=b.school_id
+    where s.deleted_at is null
+  ) live
+  cross join (
+    select
+      count(*) filter (where p.post->>'image_path' is not null) as photo_count,
+      count(*) filter (where p.post->>'document_path' is not null) as document_count,
+      count(*) filter (where p.post->>'link_url' is not null) as link_count
+    from public.school_blog_archives a
+    join public.schools s on s.id=a.school_id
+    cross join lateral jsonb_array_elements(
+      case when jsonb_typeof(a.archive_data->'posts')='array'
+        then a.archive_data->'posts' else '[]'::jsonb end
+    ) as p(post)
+    where s.deleted_at is null
+  ) archived;
 end;
 $$;
 revoke all on function private.webmaster_published_content_totals() from public, anon;
