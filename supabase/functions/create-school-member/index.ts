@@ -53,8 +53,11 @@ Deno.serve(async (req: Request) => {
       );
     }
     const canManageStaff = isWebmaster || isFounder || isDirector;
-    if (!canManageStaff) return reply({ error: "Cette fonction est réservée au Webmaster, à la fondatrice ou au directeur de l’établissement." }, 403);
     const action = String(body.action || "");
+    const canManageStudentRecords = isFounder || isDirector || isSecretary;
+    if (!canManageStaff && !(isSecretary && ["create-student","set-student-status"].includes(action))) {
+      return reply({ error: "Cette fonction est réservée au Webmaster, à la fondatrice ou au directeur de l’établissement." }, 403);
+    }
 
     const getTarget = async (id: string) => {
       const { data, error } = await admin.from("profiles")
@@ -208,8 +211,25 @@ Deno.serve(async (req: Request) => {
       return reply({ success: true, message: "Informations et responsabilités mises à jour." });
     }
 
+    if (action === "set-student-status") {
+      if (!canManageStudentRecords) return reply({ error: "Vous ne pouvez pas modifier le statut de cet élève." }, 403);
+      const enrollmentId = String(body.enrollment_id || "");
+      const nextStatus = String(body.status || "");
+      if (!enrollmentId || !["active","suspended"].includes(nextStatus)) return reply({ error: "Inscription ou statut invalide." }, 400);
+      if (isSecretary && nextStatus !== "suspended") return reply({ error: "La réactivation est réservée au fondateur ou au directeur." }, 403);
+      const { data: enrollment, error: enrollmentError } = await admin.from("student_enrollments")
+        .select("id,student_id,status").eq("id", enrollmentId).eq("school_id", schoolId).maybeSingle();
+      if (enrollmentError || !enrollment) return reply({ error: "Inscription introuvable dans votre établissement." }, 404);
+      if (!["active","suspended"].includes(enrollment.status)) return reply({ error: "Cette inscription n’est plus modifiable." }, 409);
+      if (enrollment.status === nextStatus) return reply({ success: true, status: nextStatus, message: nextStatus === "suspended" ? "Élève déjà suspendu." : "Élève déjà actif." });
+      const { error: updateError } = await admin.from("student_enrollments").update({ status: nextStatus })
+        .eq("id", enrollmentId).eq("school_id", schoolId);
+      if (updateError) return reply({ error: "Mise à jour du statut impossible : " + updateError.message }, 500);
+      return reply({ success: true, status: nextStatus, message: nextStatus === "suspended" ? "Inscription de l’élève suspendue." : "Inscription de l’élève réactivée." });
+    }
+
     if (action === "create-student") {
-      if (!isFounder) return reply({ error: "Seule la fondatrice peut inscrire un élève depuis cet espace." }, 403);
+      if (!canManageStudentRecords) return reply({ error: "Vous ne pouvez pas inscrire un élève dans cet établissement." }, 403);
       const classId = String(body.classroom_id || "");
       if (!classId) return reply({ error: "Choisissez une classe." }, 400);
       const { data: room, error: roomError } = await admin.from("classrooms").select("id,name,capacity,school_id").eq("id", classId).eq("school_id", schoolId).single();
