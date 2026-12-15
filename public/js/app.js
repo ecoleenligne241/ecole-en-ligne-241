@@ -553,7 +553,7 @@ function setupQuickNav(view){
  };
  window.__webschoolNavigate=set;
  nav.querySelectorAll("button[data-page]").forEach(b=>b.onclick=()=>set(b.dataset.page));
- $("globalMessagingShortcut")?.addEventListener("click",()=>nav.querySelector('button[data-page="messaging-hub"]')?.click());
+ $("globalMessagingShortcut").onclick=()=>nav.querySelector('button[data-page="messaging-hub"]')?.click();
 $("newMessageFab")?.addEventListener("click",async()=>{const wm=currentProfile?.role==="webmaster_admin";setMessagingLegacyPage(wm?"platform":"school");showMessagingChannel(wm?"official":"school");const panel=wm?$("platformMessagingPanel"):$("schoolMessagingPanel");panel?.classList.remove("hidden");panel?.style.setProperty("display","block","important");const details=$(wm?"platformMessageDetails":"schoolMessageDetails"),confirmButton=$(wm?"platformRecipientConfirm":"schoolRecipientConfirm");details?.classList.add("hidden");confirmButton?.classList.remove("hidden");if(wm){platformSelectedRecipientIds.clear();platformRecipientSelectionMode=false;await loadPlatformMessaging()}else{await loadSchoolMessaging()}$(wm?"platformSchoolFilter":"messageTargetType")?.focus({preventScroll:true});});
  if(installButton&&installButton.parentElement!==$("drawerMenu"))$("drawerMenu").appendChild(installButton);
  $("drawerMenu").appendChild(nav);
