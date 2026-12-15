@@ -94,11 +94,14 @@ function setupQuickNav(view){
   const setPersonnelAction=id=>personnelActions.forEach(([otherId])=>$(otherId)?.setAttribute("aria-pressed",String(otherId===id)));
   const personnelStatus=$("personnelActionStatus");
   let agentWizardModal=null;
+  let personnelRemoveMode=false;
+  let removeAgentModal=null;
   const ensureAgentList=()=>{
    let list=$("personnelAgentList");
    if(!list){list=document.createElement("div");list.id="personnelAgentList";list.className="personnel-agent-list";personnelStatus?.after(list);}
    return list;
   };
+  const closeRemoveAgentModal=()=>{removeAgentModal?.remove();removeAgentModal=null;};
   const loadPersonnelAgents=async()=>{
    const host=ensureAgentList();if(!host)return;
    host.innerHTML='<div class="empty">Chargement des agents…</div>';
@@ -106,9 +109,42 @@ function setupQuickNav(view){
    if(loadError){host.innerHTML='<div class="empty">Liste indisponible : '+escapeHtml(loadError.message)+'</div>';return}
    if(!data?.length){host.innerHTML='<div class="empty">Aucun agent enregistré pour le moment.</div>';return}
    host.innerHTML=data.map(agent=>{
-    const status=agent.account_status==="pending_contract"?"En attente du contrat":agent.account_status==="active"?"Actif":agent.account_status==="paused"?"En pause":"Clôturé";
-    return '<article class="personnel-agent-row"><div class="personnel-agent-main"><strong>'+escapeHtml([agent.first_name,agent.last_name].filter(Boolean).join(" "))+'</strong><small>'+escapeHtml([agent.agent_code||"Référence temporaire",agent.phone,agent.zone].filter(Boolean).join(" · "))+'</small></div><span class="personnel-agent-status">'+escapeHtml(status)+'</span></article>';
+    const terminated=agent.account_status==="terminated";
+    const status=agent.account_status==="pending_contract"?"En attente du contrat":agent.account_status==="active"?"Actif":agent.account_status==="paused"?"En pause":"Retiré";
+    const removeAction=personnelRemoveMode&&!terminated?'<button type="button" class="personnel-agent-remove" data-remove-agent="'+escapeHtml(agent.id)+'">Retirer</button>':"";
+    return '<article class="personnel-agent-row"><div class="personnel-agent-main"><strong>'+escapeHtml([agent.first_name,agent.last_name].filter(Boolean).join(" "))+'</strong><small>'+escapeHtml([agent.matricule||agent.agent_code||"Référence temporaire",agent.phone,agent.zone].filter(Boolean).join(" · "))+'</small></div><span class="personnel-agent-status '+(terminated?"is-terminated":"")+'">'+escapeHtml(status)+'</span>'+removeAction+'</article>';
    }).join("");
+   host.onclick=event=>{
+    const button=event.target.closest("[data-remove-agent]");
+    if(!button)return;
+    const agent=data.find(item=>item.id===button.dataset.removeAgent);
+    if(agent)openRemoveAgentConfirm(agent);
+   };
+  };
+  const openRemoveAgentConfirm=agent=>{
+   if(removeAgentModal)return;
+   removeAgentModal=document.createElement("div");removeAgentModal.className="personnel-agent-modal";
+   removeAgentModal.innerHTML='<section class="personnel-agent-dialog" role="dialog" aria-modal="true" aria-labelledby="personnelRemoveTitle"><button type="button" class="personnel-agent-close" aria-label="Fermer">×</button><div class="eyebrow">RETRAIT DU PERSONNEL</div><h3 id="personnelRemoveTitle">Retirer cet agent ?</h3><p class="personnel-remove-summary"></p><div class="personnel-remove-notice">Son accès à Web School 241 sera désactivé et ses affectations en cours seront clôturées. Son dossier, son historique et son matricule resteront conservés et ne seront pas réattribués.</div><p class="personnel-agent-message" id="personnelRemoveMessage" role="status" aria-live="polite"></p><div class="personnel-agent-buttons"><button type="button" class="btn secondary" id="personnelRemoveCancel">Annuler</button><button type="button" class="btn primary personnel-remove-confirm" id="personnelRemoveConfirm">Confirmer le retrait</button></div></section>';
+   document.body.append(removeAgentModal);
+   const summary=removeAgentModal.querySelector(".personnel-remove-summary");
+   summary.textContent=[agent.first_name,agent.last_name].filter(Boolean).join(" ")+" · "+(agent.matricule||agent.agent_code||"Référence temporaire")+" · "+(agent.phone||"Téléphone non renseigné");
+   const message=$("personnelRemoveMessage"),confirm=$("personnelRemoveConfirm"),cancel=$("personnelRemoveCancel");
+   const close=()=>closeRemoveAgentModal();
+   removeAgentModal.querySelector(".personnel-agent-close").addEventListener("click",close);
+   cancel.addEventListener("click",close);
+   removeAgentModal.addEventListener("click",event=>{if(event.target===removeAgentModal)close()});
+   confirm.addEventListener("click",async()=>{
+    confirm.disabled=true;cancel.disabled=true;message.textContent="Retrait sécurisé en cours…";
+    try{
+     const {data,error:fnError}=await client.functions.invoke("manage-commercial-agent",{body:{action:"delete-account",agent_id:agent.id}});
+     if(fnError||data?.error)throw new Error(data?.error||fnError.message);
+     message.textContent=data.message||"Agent retiré.";
+     if(personnelStatus)personnelStatus.textContent="Agent retiré. Son dossier administratif est conservé.";
+     personnelRemoveMode=false;setPersonnelAction("personnelRemoveButton");
+     await loadPersonnelAgents();
+     setTimeout(()=>close(),1100);
+    }catch(error){message.textContent="Retrait impossible : "+(error?.message||"erreur inconnue");confirm.disabled=false;cancel.disabled=false;}
+   });
   };
   const closeAgentWizard=()=>{agentWizardModal?.remove();agentWizardModal=null;};
   const openAgentWizard=()=>{
@@ -167,8 +203,15 @@ function setupQuickNav(view){
   personnelActions.forEach(([id])=>{
    $(id)?.addEventListener("click",()=>{
     setPersonnelAction(id);
-    if(id==="personnelAddButton"){openAgentWizard();return}
-    if(personnelStatus)personnelStatus.textContent=id==="personnelRemoveButton"?"Le retrait sera activé dans une étape ultérieure.":"L’affectation sera activée dans une étape ultérieure.";
+    if(id==="personnelAddButton"){personnelRemoveMode=false;openAgentWizard();loadPersonnelAgents();return}
+    if(id==="personnelRemoveButton"){
+     personnelRemoveMode=true;
+     if(personnelStatus)personnelStatus.textContent="Sélectionnez l’agent à retirer. Les dossiers déjà retirés restent visibles dans l’historique.";
+     loadPersonnelAgents();return;
+    }
+    personnelRemoveMode=false;
+    if(personnelStatus)personnelStatus.textContent="L’affectation sera activée à l’étape suivante.";
+    loadPersonnelAgents();
    });
   });
   loadPersonnelAgents();
