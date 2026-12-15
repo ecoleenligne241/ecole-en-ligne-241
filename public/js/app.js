@@ -467,7 +467,7 @@ function setupQuickNav(view){
  settingsNavButton.style.removeProperty("display");
  settingsNavButton.style.whiteSpace="nowrap";
  nav.appendChild(settingsNavButton);
- const hub=$("messagingHubPanel");if(hub){const schoolPanel=$("schoolMessagingPanel"),officialPanel=$("platformMessagingPanel");if(schoolPanel&&schoolPanel.parentElement!==hub)hub.appendChild(schoolPanel);if(officialPanel&&officialPanel.parentElement!==hub)hub.appendChild(officialPanel);}
+ /* Les anciens panneaux de conversation restent conservés hors de la nouvelle page vide pendant la refonte. */
  const mainRoot=document.querySelector("main");
  const peoplePanel=$("schoolPeoplePanel");if(peoplePanel&&mainRoot&&peoplePanel.parentElement!==mainRoot)mainRoot.insertBefore(peoplePanel,$("studentWorkspace")||null);
  const jspPanel=$("parentJspPanel");
@@ -506,7 +506,7 @@ function setupQuickNav(view){
    if(page==="accounting-school")loadSchoolCashbook();
   if(page==="messaging-hub"&&pendingSharedPostId){setTimeout(()=>{const status=$("messageStartStatus");if(status)status.textContent="La photo est prête à être partagée. Choisissez un destinataire, puis envoyez-la dans la conversation."},0)}
   if(role==="parent"&&page!=="parent-school"){document.documentElement.style.setProperty("--g","#14764b");document.documentElement.style.setProperty("--gd","#0d5637");document.documentElement.style.setProperty("--y","#f3c623")}
-  if(page==="messaging-hub"){activeSchoolConversationId=null;activePlatformConversationId=null;$("schoolMessagingPanel")?.classList.remove("message-thread-open");$("platformMessagingPanel")?.classList.remove("message-thread-open");$("schoolMessagingPanel")?.classList.add("message-inbox-open");$("platformMessagingPanel")?.classList.add("message-inbox-open");const schoolAllowed=!wm;const officialAllowed=true;$("openSchoolMessaging")?.classList.toggle("hidden",!schoolAllowed);$("openPlatformMessaging")?.classList.toggle("hidden",!officialAllowed);showMessagingChannel(wm?"official":schoolAllowed?"school":"official");}
+  if(page==="messaging-hub"){activeSchoolConversationId=null;activePlatformConversationId=null;}
   if(wm&&page==="accounting")refreshAccounting();
    if(wm&&page==="students")refreshWebmasterGlobalStats();
    if(page==="canteen")loadCanteenOperations();if(page==="students"){loadAttendanceWorkspace();if(["school_founder","school_director"].includes(role))loadClassroomPlaces();}if(page==="settings")loadAccountSettings();if(page==="home")loadSchoolHome();if(page==="services"){loadSchoolServiceSchedules();loadSchoolAnnouncementsAdmin();}
@@ -518,6 +518,7 @@ function setupQuickNav(view){
  window.__webschoolNavigate=set;
  nav.querySelectorAll("button[data-page]").forEach(b=>b.onclick=()=>set(b.dataset.page));
  $("globalMessagingShortcut").onclick=()=>set("messaging-hub");
+$("newMessageFab")?.addEventListener("click",()=>{const wm=currentProfile?.role==="webmaster_admin";set("messaging-hub");const target=wm?"official":"school";showMessagingChannel(target);const panel=target==="official"?$("platformMessagingPanel"):$("schoolMessagingPanel");panel?.classList.remove("hidden");panel?.classList.add("message-inbox-open");const subject=target==="official"?$("platformMessageSubject"):$("messageSubject");subject?.focus({preventScroll:true});});
  if(installButton&&installButton.parentElement!==$("drawerMenu"))$("drawerMenu").appendChild(installButton);
  $("drawerMenu").appendChild(nav);
  // Réinstaller explicitement l’entrée Paramètres après toute reconstruction du menu.
