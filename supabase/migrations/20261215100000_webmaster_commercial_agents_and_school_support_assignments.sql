@@ -97,7 +97,7 @@ grant select, insert, update, delete on public.school_agent_assignments to authe
 create or replace function public.webmaster_assign_support_agent(p_school_id uuid, p_agent_id uuid, p_reason text default 'Assistance à l’utilisation de Web School 241')
 returns uuid
 language plpgsql
-security definer
+security invoker
 set search_path = public
 as $$
 declare v_assignment_id uuid;
@@ -127,7 +127,7 @@ $$;
 create or replace function public.webmaster_terminate_commercial_agent(p_agent_id uuid)
 returns void
 language plpgsql
-security definer
+security invoker
 set search_path = public
 as $$
 begin
