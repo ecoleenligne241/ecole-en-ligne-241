@@ -130,28 +130,43 @@ function setupSchoolPersonnelControls(){
 async function loadWebmasterPosts(){
  const host=$("webmasterPostFeed"),status=$("webmasterPostStatus");
  if(!host||!status)return;
- host.innerHTML='<div class="empty">Chargement des publications…</div>';status.textContent="Récupération des publications des établissements…";
+ host.innerHTML='<div class="empty">Chargement des postes…</div>';
+ status.textContent="Récupération des affectations actives du personnel…";
  try{
-  const {data:posts,error}=await client.from("blog_posts").select("id,school_id,caption,image_path,document_path,link_url,created_at").order("created_at",{ascending:false}).limit(100);
+  const {data:assignments,error}=await client.from("staff_assignments")
+   .select("id,school_id,position_title,is_active,ended_at")
+   .eq("is_active",true).is("ended_at",null)
+   .not("position_title","is",null).order("position_title",{ascending:true}).limit(5000);
   if(error)throw error;
-  if(!posts?.length){host.innerHTML='<div class="empty">Aucune publication enregistrée pour le moment.</div>';status.textContent="0 publication";return}
-  const schoolIds=[...new Set(posts.map(p=>p.school_id).filter(Boolean))];
+  const valid=(assignments||[]).filter(a=>String(a.position_title||"").trim());
+  if(!valid.length){
+   host.innerHTML='<div class="empty">Aucun poste actif n’est encore enregistré dans les établissements.</div>';
+   status.textContent="0 poste actif · Les fonctions apparaîtront ici dès qu’une affectation sera enregistrée.";
+   return;
+  }
+  const schoolIds=[...new Set(valid.map(a=>a.school_id).filter(Boolean))];
   const {data:schools,error:schoolError}=await client.from("schools").select("id,name").in("id",schoolIds);
   if(schoolError)throw schoolError;
   const names=Object.fromEntries((schools||[]).map(s=>[s.id,s.name]));
-  const cards=await Promise.all(posts.map(async p=>{
-   let image="",document="";
-   if(p.image_path){const {data}=await client.storage.from("school-blog").createSignedUrl(p.image_path,3600);image=data?.signedUrl||""}
-   if(p.document_path){const {data}=await client.storage.from("school-blog").createSignedUrl(p.document_path,3600);document=data?.signedUrl||""}
-   const date=new Date(p.created_at).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"});
-   const imageHtml=image?'<a class="webmaster-post-image" href="'+escapeHtml(image)+'" target="_blank" rel="noopener"><img src="'+escapeHtml(image)+'" alt="Illustration de la publication" loading="lazy"></a>':"";
-   const documentHtml=document?'<p><a href="'+escapeHtml(document)+'" target="_blank" rel="noopener">📎 Ouvrir le document joint</a></p>':"";
-   let linkHtml="";
-   if(p.link_url){try{const u=new URL(p.link_url);if(["https:","http:"].includes(u.protocol))linkHtml='<p><a href="'+escapeHtml(u.href)+'" target="_blank" rel="noopener">Ouvrir le lien partagé ↗</a></p>'}catch{}}
-   return '<article class="webmaster-post-card"><div class="webmaster-post-meta"><strong>'+escapeHtml(names[p.school_id]||"Établissement")+'</strong><time>'+escapeHtml(date)+'</time></div>'+(p.caption?'<p class="webmaster-post-caption">'+escapeHtml(p.caption)+'</p>':"")+imageHtml+documentHtml+linkHtml+'</article>';
-  }));
-  host.innerHTML=cards.join("");status.textContent=posts.length+" publication(s) affichée(s) · 100 dernières au maximum.";
- }catch(error){host.innerHTML='<div class="empty">Impossible de charger les publications.</div>';status.textContent="Erreur : "+(error?.message||"chargement indisponible");}
+  const grouped=new Map();
+  valid.forEach(a=>{
+   const title=String(a.position_title).trim();
+   const key=title.toLocaleLowerCase("fr-FR");
+   if(!grouped.has(key))grouped.set(key,{title,count:0,schools:new Map()});
+   const item=grouped.get(key);item.count++;
+   const schoolName=names[a.school_id]||"Établissement non identifié";
+   item.schools.set(schoolName,(item.schools.get(schoolName)||0)+1);
+  });
+  host.innerHTML=[...grouped.values()].sort((a,b)=>a.title.localeCompare(b.title,"fr")).map(item=>{
+   const schoolRows=[...item.schools.entries()].sort((a,b)=>a[0].localeCompare(b[0],"fr"))
+    .map(([name,count])=>'<li><span>'+escapeHtml(name)+'</span><strong>'+count+'</strong></li>').join("");
+   return '<article class="webmaster-post-card webmaster-position-card"><div class="webmaster-post-meta"><strong>'+escapeHtml(item.title)+'</strong><span>'+item.count+' personne(s)</span></div><ul class="webmaster-position-schools">'+schoolRows+'</ul></article>';
+  }).join("");
+  status.textContent=grouped.size+" fonction(s) distincte(s) · "+valid.length+" affectation(s) active(s), regroupées par fonction et établissement.";
+ }catch(error){
+  host.innerHTML='<div class="empty">Impossible de charger les postes de la plateforme.</div>';
+  status.textContent="Erreur : "+(error?.message||"chargement indisponible");
+ }
 }
 async function loadWebmasterSchoolsMap(){
  const host=$("webmasterMapList"),status=$("webmasterMapStatus"),mapHost=$("webmasterSchoolsMapCanvas");
