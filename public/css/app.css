@@ -2740,3 +2740,9 @@ body.parent-scroll-mode .top #globalSearchPanel{
 @media(prefers-reduced-motion:reduce){
   header.top::after,.top::after{animation:none!important;background-position:50% 0!important}
 }
+
+/* Les raccourcis de l’accueil Webmaster sont de vrais boutons pleine largeur. */
+.webmaster-count-row{appearance:none;-webkit-appearance:none;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer;touch-action:manipulation}
+.webmaster-count-row:focus-visible{outline:2px solid #1769a6;outline-offset:3px;border-radius:8px}
+.webmaster-count-row:active{background:rgba(20,118,75,.07)}
+body.webmaster-directory-open{overflow:hidden}
