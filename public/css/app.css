@@ -1183,7 +1183,7 @@ body.dashboard-fixed #notificationPage,body.dashboard-fixed #schoolBlogPanel,bod
 .new-base-workspace p{margin:0;max-width:620px;color:var(--muted);font-size:14px;line-height:1.6}
 body.webmaster-dashboard #webmasterView>:not(.dashhead):not(#webmasterNav):not(#webmasterNewBase),
 body.member-dashboard #memberView>:not(.dashhead):not(#memberNav):not(#memberNewBase){display:none!important}
-body.webmaster-dashboard main>:not(#webmasterView):not(#notificationPage),
+body.webmaster-dashboard main>:not(#webmasterView):not(#notificationPage):not(#accountSettingsPanel),
 body.member-dashboard main>:not(#memberView):not(#notificationPage):not(#parentPublicView){display:none!important}
 #webmasterNewBase,#memberNewBase{display:flex!important}
 #webmasterNav:empty,#memberNav:empty{display:none!important}
@@ -3061,3 +3061,25 @@ html[data-ws-theme="dark"] .account-settings-card input:not([type="checkbox"]):n
 html[data-ws-theme="dark"] .account-settings-card select{background:#101a14;color:#e6eee9;border-color:#465b4d}
 html[data-ws-theme="dark"] .account-settings-card h3{color:#f3d35d}
 body.webmaster-dashboard #webmasterNav button[data-page="settings"].active{border-color:var(--ws-admin-accent)!important}
+
+
+/* Correctif B 241 : le panneau Paramètres est une section racine de main.
+   Il doit rester visible dans l'espace Webmaster, contrairement aux autres panneaux masqués. */
+body.webmaster-dashboard main>#accountSettingsPanel:not(.hidden){
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  position:relative!important;
+  z-index:2!important;
+}
+body.webmaster-dashboard .top .brand-copy>#brandName{
+  opacity:1!important;
+  color:#f5fff9!important;
+  -webkit-text-fill-color:#f5fff9!important;
+  text-shadow:0 1px 2px rgba(16,55,37,.24)!important;
+}
+body.webmaster-dashboard .top #topAccountLabel{
+  opacity:1!important;
+  color:#d9eee1!important;
+  -webkit-text-fill-color:#d9eee1!important;
+}
