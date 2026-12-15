@@ -114,6 +114,16 @@ function setupSchoolPersonnelControls(){
  $("schoolPersonnelAssignButton").onclick=()=>{setMode("assign");assign()};
  $("schoolPersonnelRemoveButton").disabled=secretary();
  $("schoolPersonnelAssignButton").disabled=secretary();
+ const searchInput=$("schoolPersonnelSearchInput");
+ if(searchInput&&searchInput.dataset.bound!=="true"){
+  searchInput.dataset.bound="true";
+  searchInput.addEventListener("input",()=>{
+   const term=searchInput.value.trim().toLocaleLowerCase("fr");
+   rows.querySelectorAll(".personnel-agent-row").forEach(row=>{
+    row.hidden=!!term&&!row.textContent.toLocaleLowerCase("fr").includes(term);
+   });
+  });
+ }
 }
 
 function setupQuickNav(view){
@@ -493,7 +503,8 @@ function setupQuickNav(view){
    const sectionButton=nav.querySelector('button[data-page="'+String(page).replace(/["\\]/g,"")+'"]');
    const sectionTitle=sectionButton?.textContent?.trim()||({schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",settings:"Paramètres",home:"Accueil",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","parent-password":"Accès parent","messaging-hub":"Messagerie"})[page]||"";
    sectionRibbon.textContent=sectionTitle.toLocaleUpperCase("fr");
-   sectionRibbon.classList.toggle("hidden",!wm||!sectionTitle);
+   const ribbonEnabled=wm||role==="school_founder"||role==="school_director"||(role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary());
+   sectionRibbon.classList.toggle("hidden",!ribbonEnabled||!sectionTitle);
   }
 
   if(role==="parent"&&!currentProfile?.school_id&&!currentSchoolData?.id&&(page==="home"||page==="blog"))page="establishments";
