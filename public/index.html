@@ -1509,8 +1509,7 @@ function setupQuickNav(view){
    if(panel){panel.classList.remove("hidden");panel.style.setProperty("display","block","important");}
    personnelButton.classList.add("active");homeButton.classList.remove("active");
    closeDrawer();
-   await loadAdminSchoolOptions();
-   if(adminSelectedSchoolId)await loadAdminClassOptions();
+   await renderWebmasterCommercialPersonnel();
   };
   homeButton.onclick=showWebmasterHome;
   personnelButton.onclick=showWebmasterPersonnel;
@@ -5223,7 +5222,103 @@ body.ws-fx-snowy #notificationBell{border:0!important;border-radius:0!important;
  });
 })();
 </script>
-<style id="webschool-home-carousels-2026">.ws-home-section{margin:22px 0}.ws-home-section>h3{font-size:17px;margin:0 0 11px}.ws-home-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.ws-home-info p{margin:0;padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0}.ws-home-info b,.ws-home-info span{display:block}.ws-home-info b{font-size:11px;color:var(--muted)}.ws-home-info span{font-size:13px;overflow-wrap:anywhere}.ws-home-carousel-wrap{display:flex;align-items:center;gap:8px;min-width:0}.ws-home-carousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;flex:1;min-width:0;padding:4px 2px 12px}.ws-home-carousel::-webkit-scrollbar{display:none}.ws-home-slide{scroll-snap-align:start;flex:0 0 min(78%,270px);min-height:145px;padding:16px;border:1px solid var(--line);border-radius:15px;background:#fff;text-align:left;color:var(--ink);box-shadow:0 5px 18px #153d280b}.ws-home-slide b{display:block;font-size:15px}.ws-home-slide small{display:block;color:var(--g);font-size:10px;font-weight:850;margin-bottom:7px}.ws-home-slide p{font-size:12px;color:var(--muted);margin:9px 0}.ws-news-slide{cursor:pointer}.ws-news-slide>span{font-size:11px;color:var(--g);font-weight:800}.ws-carousel-arrow{flex:0 0 34px;width:34px;height:42px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--g);font-size:24px}.ws-announcement-modal{position:fixed;inset:0;z-index:100500;background:#10251dcc;display:grid;place-items:center;padding:18px}.ws-announcement-modal.hidden{display:none!important}.ws-announcement-dialog{position:relative;width:min(560px,100%);max-height:82dvh;overflow:auto;padding:26px 20px;background:#fff;border-radius:20px}.ws-announcement-close{position:absolute;right:12px;top:8px;width:36px;height:36px;border:0;border-radius:50%;font-size:25px}@media(max-width:600px){.ws-home-info{grid-template-columns:1fr}.ws-home-slide{flex-basis:82%}}</style></body>
+<style id="webschool-home-carousels-2026">.ws-home-section{margin:22px 0}.ws-home-section>h3{font-size:17px;margin:0 0 11px}.ws-home-info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.ws-home-info p{margin:0;padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0}.ws-home-info b,.ws-home-info span{display:block}.ws-home-info b{font-size:11px;color:var(--muted)}.ws-home-info span{font-size:13px;overflow-wrap:anywhere}.ws-home-carousel-wrap{display:flex;align-items:center;gap:8px;min-width:0}.ws-home-carousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;flex:1;min-width:0;padding:4px 2px 12px}.ws-home-carousel::-webkit-scrollbar{display:none}.ws-home-slide{scroll-snap-align:start;flex:0 0 min(78%,270px);min-height:145px;padding:16px;border:1px solid var(--line);border-radius:15px;background:#fff;text-align:left;color:var(--ink);box-shadow:0 5px 18px #153d280b}.ws-home-slide b{display:block;font-size:15px}.ws-home-slide small{display:block;color:var(--g);font-size:10px;font-weight:850;margin-bottom:7px}.ws-home-slide p{font-size:12px;color:var(--muted);margin:9px 0}.ws-news-slide{cursor:pointer}.ws-news-slide>span{font-size:11px;color:var(--g);font-weight:800}.ws-carousel-arrow{flex:0 0 34px;width:34px;height:42px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--g);font-size:24px}.ws-announcement-modal{position:fixed;inset:0;z-index:100500;background:#10251dcc;display:grid;place-items:center;padding:18px}.ws-announcement-modal.hidden{display:none!important}.ws-announcement-dialog{position:relative;width:min(560px,100%);max-height:82dvh;overflow:auto;padding:26px 20px;background:#fff;border-radius:20px}.ws-announcement-close{position:absolute;right:12px;top:8px;width:36px;height:36px;border:0;border-radius:50%;font-size:25px}@media(max-width:600px){.ws-home-info{grid-template-columns:1fr}.ws-home-slide{flex-basis:82%}}</style>
+<script id="webschool-commercial-agents-ui">
+(function(){
+ const panel=()=>document.getElementById("adminManagementPanel");
+ const esc=v=>typeof escapeHtml==="function"?escapeHtml(String(v??"")):String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ let agents=[],schools=[],assignments=[];
+ function msg(id,text){const n=document.getElementById(id);if(n)n.textContent=text||""}
+ function host(){
+  const p=panel();if(!p)return null;
+  let h=document.getElementById("webmasterCommercialPersonnel");
+  if(!h){h=document.createElement("div");h.id="webmasterCommercialPersonnel";p.prepend(h)}
+  [...p.children].forEach(n=>{if(n!==h)n.classList.add("hidden")});
+  h.classList.remove("hidden");return h;
+ }
+ async function loadData(){
+  const [a,s,x]=await Promise.all([
+   client.from("commercial_agents").select("*").order("last_name"),
+   client.from("schools").select("id,name,city,neighborhood,country").order("name"),
+   client.from("school_agent_assignments").select("id,school_id,agent_id,assignment_reason,assigned_at").is("ended_at",null)
+  ]);
+  if(a.error)throw a.error;if(s.error)throw s.error;if(x.error)throw x.error;
+  agents=a.data||[];schools=s.data||[];assignments=x.data||[];
+ }
+ function agentName(a){return [a.first_name,a.last_name].filter(Boolean).join(" ")}
+ function render(){
+  const h=host();if(!h)return;
+  const active=agents.filter(a=>a.status==="active");
+  const agentOptions=active.map(a=>'<option value="'+esc(a.id)+'">'+esc(agentName(a))+'</option>').join("");
+  const schoolOptions=schools.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join("");
+  h.innerHTML='<div class="dashhead"><div><div class="eyebrow">Équipe commerciale & assistance</div><h2>Agents Web School 241</h2><p class="sub">Gestion des agents commerciaux et affectations d’assistance aux établissements.</p></div><button type="button" class="btn secondary" id="wsAgentsRefresh">Actualiser</button></div>'+
+   '<div class="rolebox"><div class="sectionhead"><h3>Agents commerciaux</h3><span class="tag">'+active.length+' actif(s)</span></div><p class="sub">Un agent commercial conserve l’origine des adhésions qu’il a réalisées. Une affectation d’assistance ne transfère jamais une commission commerciale.</p><div class="profile-actions"><button class="btn primary" type="button" id="wsAgentAddToggle">＋ Ajouter un agent</button></div><form id="wsAgentAddForm" class="hidden" style="margin-top:14px"><div class="detailgrid"><div class="field"><label>Prénom</label><input id="wsAgentFirst" required maxlength="80"></div><div class="field"><label>Nom</label><input id="wsAgentLast" required maxlength="80"></div><div class="field"><label>Téléphone professionnel</label><input id="wsAgentPhone" type="tel"></div><div class="field"><label>E-mail professionnel</label><input id="wsAgentEmail" type="email"></div><div class="field"><label>Zone d’intervention</label><input id="wsAgentZone" maxlength="120" placeholder="Ville, province ou secteur"></div><div class="field"><label>Photo de profil (URL)</label><input id="wsAgentPhoto" type="url" placeholder="https://…"></div></div><div class="field"><label>Informations complémentaires</label><textarea id="wsAgentNotes" rows="2" maxlength="1000"></textarea></div><button class="btn primary" type="submit" id="wsAgentSave">Enregistrer l’agent</button><p class="sub" id="wsAgentFormMessage" role="status"></p></form><div id="wsAgentList" style="margin-top:12px"></div></div>'+
+   '<div class="rolebox"><div class="sectionhead"><h3>Affecter un agent pour assistance</h3></div><p class="sub">Cette affectation sert uniquement à accompagner un établissement qui rencontre une difficulté avec le site. Les administrateurs de l’établissement verront le profil complet de l’agent.</p><form id="wsAgentAssignForm"><div class="field"><label>Établissement</label><select id="wsAssignSchool" required><option value="">Choisir un établissement</option>'+schoolOptions+'</select></div><div class="field"><label>Agent à affecter</label><select id="wsAssignAgent" required><option value="">Choisir un agent actif</option>'+agentOptions+'</select></div><div class="field"><label>Motif de l’intervention</label><input id="wsAssignReason" maxlength="300" value="Assistance à l’utilisation de Web School 241"></div><button class="btn primary" type="submit" id="wsAssignSubmit">Confirmer l’affectation</button><p class="sub" id="wsAssignMessage" role="status"></p></form><div id="wsAssignmentList" style="margin-top:12px"></div></div>'+
+   '<p class="sub">Règle de rémunération : 10 000 FCFA par virement mensuel effectivement reçu pour chaque établissement apporté par l’agent d’origine. En cas de départ ou de licenciement, les commissions futures correspondantes reviennent à Web School 241. L’affectation d’assistance n’ouvre aucun droit à commission.</p>';
+  const list=document.getElementById("wsAgentList");
+  list.innerHTML=agents.length?agents.map(a=>{
+   const assigned=assignments.filter(x=>x.agent_id===a.id).length;
+   return '<div class="schoolrow"><div>'+(a.photo_url?'<img class="school-row-logo" src="'+esc(a.photo_url)+'" alt="">':'')+'<strong>'+esc(agentName(a))+'</strong><small>'+esc(a.zone||"Zone non renseignée")+' · '+esc(a.phone||"Téléphone non renseigné")+' · '+(a.status==="active"?"Actif":"Contrat résilié")+'</small><small>'+assigned+' établissement(s) en assistance</small></div><div class="schoolrow-side"><button type="button" class="btn secondary" data-agent-profile="'+esc(a.id)+'">Profil</button>'+(a.status==="active"?'<button type="button" class="btn danger" data-agent-end="'+esc(a.id)+'">− Supprimer</button>':'')+'</div></div>';
+  }).join(""):'<div class="empty">Aucun agent commercial enregistré.</div>';
+  const assignmentList=document.getElementById("wsAssignmentList");
+  assignmentList.innerHTML=assignments.length?assignments.map(x=>{
+   const school=schools.find(s=>s.id===x.school_id),a=agents.find(a=>a.id===x.agent_id);
+   return '<div class="schoolrow"><div><strong>'+esc(school?.name||"Établissement")+'</strong><small>Agent : '+esc(a?agentName(a):"Agent indisponible")+' · '+esc(x.assignment_reason)+'</small></div><span class="tag">En cours</span></div>';
+  }).join(""):'<div class="empty">Aucune affectation d’assistance active.</div>';
+  document.getElementById("wsAgentAddToggle").onclick=()=>document.getElementById("wsAgentAddForm").classList.toggle("hidden");
+  document.getElementById("wsAgentsRefresh").onclick=()=>refresh().catch(e=>msg("wsAgentFormMessage","Actualisation impossible : "+e.message));
+  document.getElementById("wsAgentAddForm").onsubmit=async e=>{
+   e.preventDefault();const b=document.getElementById("wsAgentSave");b.disabled=true;msg("wsAgentFormMessage","Enregistrement…");
+   try{
+    const payload={first_name:document.getElementById("wsAgentFirst").value.trim(),last_name:document.getElementById("wsAgentLast").value.trim(),phone:document.getElementById("wsAgentPhone").value.trim()||null,email:document.getElementById("wsAgentEmail").value.trim()||null,zone:document.getElementById("wsAgentZone").value.trim()||null,photo_url:document.getElementById("wsAgentPhoto").value.trim()||null,notes:document.getElementById("wsAgentNotes").value.trim()||null};
+    const r=await client.from("commercial_agents").insert(payload);if(r.error)throw r.error;
+    e.target.reset();msg("wsAgentFormMessage","Agent ajouté.");await refresh();
+   }catch(err){msg("wsAgentFormMessage","Enregistrement impossible : "+(err.message||String(err)))}finally{b.disabled=false}
+  };
+  document.getElementById("wsAgentAssignForm").onsubmit=async e=>{
+   e.preventDefault();const b=document.getElementById("wsAssignSubmit");b.disabled=true;msg("wsAssignMessage","Affectation en cours…");
+   try{
+    const {data,error}=await client.rpc("webmaster_assign_support_agent",{p_school_id:document.getElementById("wsAssignSchool").value,p_agent_id:document.getElementById("wsAssignAgent").value,p_reason:document.getElementById("wsAssignReason").value.trim()});
+    if(error)throw error;msg("wsAssignMessage","Affectation enregistrée. L’établissement pourra consulter le profil de son agent.");await refresh();
+   }catch(err){msg("wsAssignMessage","Affectation impossible : "+(err.message||String(err)))}finally{b.disabled=false}
+  };
+  list.querySelectorAll("[data-agent-profile]").forEach(b=>b.onclick=()=>showAgentProfile(b.dataset.agentProfile));
+  list.querySelectorAll("[data-agent-end]").forEach(b=>b.onclick=async()=>{
+   const a=agents.find(x=>x.id===b.dataset.agentEnd);if(!a||!confirm("Mettre fin au contrat de "+agentName(a)+" ? Ses affectations d’assistance seront clôturées. Ses commissions futures ne lui seront plus attribuées et reviendront à Web School 241."))return;
+   b.disabled=true;try{const {error}=await client.rpc("webmaster_terminate_commercial_agent",{p_agent_id:a.id});if(error)throw error;await refresh()}catch(err){alert("Suppression impossible : "+(err.message||String(err)));b.disabled=false}
+  });
+ }
+ function showAgentProfile(id){
+  const a=agents.find(x=>x.id===id);if(!a)return;
+  const hostEl=document.getElementById("wsAgentProfileDialog")||document.createElement("div");hostEl.id="wsAgentProfileDialog";hostEl.className="rolebox";
+  hostEl.innerHTML='<div class="profile-head">'+(a.photo_url?'<img class="profile-logo" src="'+esc(a.photo_url)+'" alt="">':'')+'<div><h3>'+esc(agentName(a))+'</h3><p class="sub">Agent commercial Web School 241 · '+esc(a.status==="active"?"Actif":"Contrat résilié")+'</p></div></div><div class="profile-info"><div><small>Téléphone</small><strong>'+esc(a.phone||"Non renseigné")+'</strong></div><div><small>E-mail</small><strong>'+esc(a.email||"Non renseigné")+'</strong></div><div><small>Zone</small><strong>'+esc(a.zone||"Non renseignée")+'</strong></div><div><small>Enregistré le</small><strong>'+new Date(a.created_at).toLocaleDateString("fr-FR")+'</strong></div></div><p class="sub">'+esc(a.notes||"Aucune information complémentaire.")+'</p><button type="button" class="btn secondary" id="wsAgentProfileClose">Fermer</button>';
+  document.getElementById("wsAgentList").after(hostEl);document.getElementById("wsAgentProfileClose").onclick=()=>hostEl.remove();hostEl.scrollIntoView({behavior:"smooth",block:"nearest"});
+ }
+ async function refresh(){await loadData();render()}
+ window.renderWebmasterCommercialPersonnel=async function(){
+  const h=host();if(!h)return;h.innerHTML='<div class="empty">Chargement des agents commerciaux…</div>';
+  try{await refresh()}catch(e){h.innerHTML='<div class="empty">Module indisponible : '+esc(e.message||String(e))+'</div>'}
+ };
+ async function renderSchoolSupportAgent(){
+  if(!currentProfile?.school_id||currentProfile.role==="webmaster_admin")return;
+  const p=panel();if(!p)return;
+  let card=document.getElementById("schoolSupportAgentCard");
+  if(!card){card=document.createElement("div");card.id="schoolSupportAgentCard";card.className="rolebox";card.style.order="-1";p.prepend(card)}
+  const {data,error}=await client.from("school_agent_assignments").select("agent_id,assignment_reason,assigned_at").eq("school_id",currentProfile.school_id).is("ended_at",null).maybeSingle();
+  if(error){card.innerHTML='<h3>Agent d’assistance</h3><p class="sub">Profil temporairement indisponible.</p>';return}
+  if(!data){card.classList.add("hidden");return}
+  const {data:a,error:ae}=await client.from("commercial_agents").select("first_name,last_name,phone,email,photo_url,zone").eq("id",data.agent_id).maybeSingle();
+  if(ae||!a){card.innerHTML='<h3>Agent d’assistance</h3><p class="sub">Le profil de l’agent est momentanément indisponible.</p>';return}
+  card.classList.remove("hidden");
+  card.innerHTML='<div class="sectionhead"><h3>Votre agent d’assistance Web School 241</h3><span class="tag">Affecté</span></div><div class="profile-head">'+(a.photo_url?'<img class="profile-logo" src="'+esc(a.photo_url)+'" alt="Photo de '+esc(agentName(a))+'">':'')+'<div><strong>'+esc(agentName(a))+'</strong><p class="sub">Agent d’assistance · '+esc(a.zone||"Zone non renseignée")+'</p></div></div><div class="profile-info"><div><small>Téléphone professionnel</small><strong>'+(a.phone?'<a href="tel:'+esc(a.phone)+'">'+esc(a.phone)+'</a>':"Non renseigné")+'</strong></div><div><small>E-mail professionnel</small><strong>'+(a.email?'<a href="mailto:'+esc(a.email)+'">'+esc(a.email)+'</a>':"Non renseigné")+'</strong></div></div><p class="sub">Motif : '+esc(data.assignment_reason)+' · Affecté le '+new Date(data.assigned_at).toLocaleDateString("fr-FR")+'</p>';
+ }
+ document.addEventListener("click",e=>{
+  if(e.target.closest('#memberNav [data-page="admin"]'))setTimeout(()=>renderSchoolSupportAgent(),0);
+ });
+})();
+</script>
+
+</body>
 
 <style id="webschool-navbar-final-alignment">
 /* Alignement unique des raccourcis sur toutes les barres de navigation. */
