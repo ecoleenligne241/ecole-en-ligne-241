@@ -166,7 +166,7 @@ function setupQuickNav(view){
    cancel.addEventListener("click",close);
    assignAgentModal.addEventListener("click",event=>{if(event.target===assignAgentModal)close()});
    try{
-    const {data:schools,error:schoolError}=await client.from("schools").select("id,name,school_code,city,country").is("deleted_at",null).neq("status","deleted").order("name",{ascending:true}).limit(500);
+    const {data:schools,error:schoolError}=await client.from("schools").select("id,name,school_code,city,country").eq("status","active").is("deleted_at",null).order("name",{ascending:true}).limit(500);
     if(schoolError)throw schoolError;
     if(!schools?.length){select.innerHTML='<option value="">Aucun établissement disponible</option>';confirm.disabled=true;message.textContent="Créez d’abord un établissement actif.";return;}
     select.innerHTML='<option value="">Choisir un établissement…</option>'+schools.map(school=>'<option value="'+escapeHtml(school.id)+'">'+escapeHtml(school.name)+(school.school_code?" · "+escapeHtml(school.school_code):"")+(school.city?" · "+escapeHtml(school.city):"")+'</option>').join("");
