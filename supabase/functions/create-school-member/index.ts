@@ -60,7 +60,7 @@ Deno.serve(async (req: Request) => {
     const canManageStaff = isWebmaster || isFounder || isDirector;
     const action = String(body.action || "");
     const canManageStudentRecords = isFounder || isDirector || isSecretary;
-    if (!canManageStaff && !(isSecretary && ["create-student","set-student-status"].includes(action))) {
+    if (!canManageStaff && !(isSecretary && ["create-student","set-student-status","list-students"].includes(action))) {
       return reply({ error: "Cette fonction est réservée au Webmaster, à la fondatrice ou au directeur de l’établissement." }, 403);
     }
 
