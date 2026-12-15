@@ -126,6 +126,93 @@ function setupSchoolPersonnelControls(){
  }
 }
 
+
+async function loadWebmasterPosts(){
+ const host=$("webmasterPostFeed"),status=$("webmasterPostStatus");
+ if(!host||!status)return;
+ host.innerHTML='<div class="empty">Chargement des publications…</div>';status.textContent="Récupération des publications des établissements…";
+ try{
+  const {data:posts,error}=await client.from("blog_posts").select("id,school_id,caption,image_path,document_path,link_url,created_at").order("created_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  if(!posts?.length){host.innerHTML='<div class="empty">Aucune publication enregistrée pour le moment.</div>';status.textContent="0 publication";return}
+  const schoolIds=[...new Set(posts.map(p=>p.school_id).filter(Boolean))];
+  const {data:schools,error:schoolError}=await client.from("schools").select("id,name").in("id",schoolIds);
+  if(schoolError)throw schoolError;
+  const names=Object.fromEntries((schools||[]).map(s=>[s.id,s.name]));
+  const cards=await Promise.all(posts.map(async p=>{
+   let image="",document="";
+   if(p.image_path){const {data}=await client.storage.from("school-blog").createSignedUrl(p.image_path,3600);image=data?.signedUrl||""}
+   if(p.document_path){const {data}=await client.storage.from("school-blog").createSignedUrl(p.document_path,3600);document=data?.signedUrl||""}
+   const date=new Date(p.created_at).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"});
+   const imageHtml=image?'<a class="webmaster-post-image" href="'+escapeHtml(image)+'" target="_blank" rel="noopener"><img src="'+escapeHtml(image)+'" alt="Illustration de la publication" loading="lazy"></a>':"";
+   const documentHtml=document?'<p><a href="'+escapeHtml(document)+'" target="_blank" rel="noopener">📎 Ouvrir le document joint</a></p>':"";
+   let linkHtml="";
+   if(p.link_url){try{const u=new URL(p.link_url);if(["https:","http:"].includes(u.protocol))linkHtml='<p><a href="'+escapeHtml(u.href)+'" target="_blank" rel="noopener">Ouvrir le lien partagé ↗</a></p>'}catch{}}
+   return '<article class="webmaster-post-card"><div class="webmaster-post-meta"><strong>'+escapeHtml(names[p.school_id]||"Établissement")+'</strong><time>'+escapeHtml(date)+'</time></div>'+(p.caption?'<p class="webmaster-post-caption">'+escapeHtml(p.caption)+'</p>':"")+imageHtml+documentHtml+linkHtml+'</article>';
+  }));
+  host.innerHTML=cards.join("");status.textContent=posts.length+" publication(s) affichée(s) · 100 dernières au maximum.";
+ }catch(error){host.innerHTML='<div class="empty">Impossible de charger les publications.</div>';status.textContent="Erreur : "+(error?.message||"chargement indisponible");}
+}
+async function loadWebmasterSchoolsMap(){
+ const host=$("webmasterMapList"),status=$("webmasterMapStatus"),mapHost=$("webmasterSchoolsMapCanvas");
+ if(!host||!status||!mapHost)return;
+ status.textContent="Chargement des établissements et de leurs coordonnées GPS…";
+ host.innerHTML='<div class="empty">Chargement des établissements…</div>';
+ try{
+  const {data:schools,error}=await client.from("schools").select("id,name,school_code,city,country,latitude,longitude,status").is("deleted_at",null).order("name",{ascending:true}).limit(1000);
+  if(error)throw error;
+  const located=(schools||[]).filter(s=>Number.isFinite(Number(s.latitude))&&Number.isFinite(Number(s.longitude))&&s.latitude!==null&&s.longitude!==null);
+  const missing=(schools||[]).length-located.length;
+  await wsLoadMapLibrary();
+  if(!window.__ws241SchoolsMap){
+   window.__ws241SchoolsMap=window.L.map(mapHost,{zoomControl:true}).setView([0.42,9.45],6);
+   window.__ws241SchoolsMapLayers={
+    plan:window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}),
+    satellite:window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"}),
+    relief:window.L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:17,attribution:"© OpenTopoMap · © OpenStreetMap"})
+   };
+   window.__ws241SchoolsMapLayers.plan.addTo(window.__ws241SchoolsMap);
+   window.__ws241SchoolsMarkers=window.L.layerGroup().addTo(window.__ws241SchoolsMap);
+   mapHost.addEventListener("click",event=>{
+    const button=event.target.closest("[data-school-route]");
+    if(button){const school=window.__ws241LocatedSchools?.find(s=>s.id===button.dataset.schoolRoute);if(school)openSchoolRoute(school.latitude,school.longitude)}
+   });
+   $("webmasterMapLayerControls")?.querySelectorAll("[data-school-map-layer]").forEach(button=>button.addEventListener("click",()=>{
+    const layer=window.__ws241SchoolsMapLayers?.[button.dataset.schoolMapLayer];if(!layer)return;
+    Object.values(window.__ws241SchoolsMapLayers).forEach(item=>{if(window.__ws241SchoolsMap.hasLayer(item))window.__ws241SchoolsMap.removeLayer(item)});
+    layer.addTo(window.__ws241SchoolsMap);
+    $("webmasterMapLayerControls").querySelectorAll("[data-school-map-layer]").forEach(b=>b.classList.toggle("active",b===button));
+   }));
+   $("webmasterMapSearch")?.addEventListener("input",()=>renderWebmasterMapList());
+  }
+  window.__ws241LocatedSchools=located;
+  const markers=window.__ws241SchoolsMarkers;markers.clearLayers();
+  located.forEach(s=>{
+   const label=[s.name,s.school_code,s.city].filter(Boolean).join(" · ");
+   window.L.marker([Number(s.latitude),Number(s.longitude)]).addTo(markers).bindPopup('<strong>'+escapeHtml(s.name)+'</strong><br>'+escapeHtml([s.city,s.country].filter(Boolean).join(", "))+'<br><button type="button" class="btn primary" data-school-route="'+escapeHtml(s.id)+'">Itinéraire</button>');
+  });
+  const search=$("webmasterMapSearch");if(search&&!search.dataset.bound){search.dataset.bound="1";search.addEventListener("input",renderWebmasterMapList)}
+  renderWebmasterMapList();
+  status.textContent=located.length+" établissement(s) géolocalisé(s) · "+missing+" sans coordonnées GPS.";
+  if(located.length){const bounds=window.L.latLngBounds(located.map(s=>[Number(s.latitude),Number(s.longitude)]));window.__ws241SchoolsMap.fitBounds(bounds,{padding:[25,25],maxZoom:13})}
+  else window.__ws241SchoolsMap.setView([0.42,9.45],6);
+  setTimeout(()=>window.__ws241SchoolsMap.invalidateSize(),120);
+ }catch(error){host.innerHTML='<div class="empty">La carte des établissements est indisponible.</div>';status.textContent="Erreur : "+(error?.message||"chargement impossible");}
+}
+function renderWebmasterMapList(){
+ const host=$("webmasterMapList"),search=$("webmasterMapSearch"),markers=window.__ws241SchoolsMarkers;
+ if(!host)return;
+ const term=(search?.value||"").trim().toLocaleLowerCase("fr");
+ const schools=window.__ws241LocatedSchools||[];
+ const visible=schools.filter(s=>[s.name,s.school_code,s.city,s.country].filter(Boolean).join(" ").toLocaleLowerCase("fr").includes(term));
+ host.innerHTML=visible.map(s=>'<article class="webmaster-map-school"><div><strong>'+escapeHtml(s.name)+'</strong><small>'+escapeHtml([s.school_code,s.city,s.country].filter(Boolean).join(" · "))+'</small></div><button type="button" class="btn secondary" data-school-route="'+escapeHtml(s.id)+'">Itinéraire</button></article>').join("")||'<div class="empty">Aucun établissement géolocalisé correspondant à cette recherche.</div>';
+ if(markers&&window.__ws241SchoolsMap){
+  markers.clearLayers();
+  visible.forEach(s=>window.L.marker([Number(s.latitude),Number(s.longitude)]).addTo(markers).bindPopup('<strong>'+escapeHtml(s.name)+'</strong><br>'+escapeHtml([s.city,s.country].filter(Boolean).join(", "))+'<br><button type="button" class="btn primary" data-school-route="'+escapeHtml(s.id)+'">Itinéraire</button>'));
+  if(visible.length===1)window.__ws241SchoolsMap.setView([Number(visible[0].latitude),Number(visible[0].longitude)],14);
+ }
+}
+
 function setupQuickNav(view){
  const nav=$(view==="webmasterView"?"webmasterNav":"memberNav");if(!nav)return;
  // Menu Webmaster : Accueil puis Personnel. Les paramètres du compte et la déconnexion
@@ -137,19 +224,27 @@ function setupQuickNav(view){
   homeButton.dataset.page="home";
   homeButton.textContent="Accueil";
   homeButton.className="active";
-  const personnelButton=document.createElement("button");
-  personnelButton.type="button";
-  personnelButton.dataset.page="personnel";
-  personnelButton.textContent="Personnel";
+  const mapButton=document.createElement("button");
+  mapButton.type="button";
+  mapButton.dataset.page="map";
+  mapButton.textContent="Carte";
   const messagingButton=document.createElement("button");
   messagingButton.type="button";
   messagingButton.dataset.page="messaging-hub";
   messagingButton.textContent="Messagerie";
+  const personnelButton=document.createElement("button");
+  personnelButton.type="button";
+  personnelButton.dataset.page="personnel";
+  personnelButton.textContent="Personnel";
+  const postButton=document.createElement("button");
+  postButton.type="button";
+  postButton.dataset.page="post";
+  postButton.textContent="Post";
   const settingsButton=document.createElement("button");
   settingsButton.type="button";
   settingsButton.dataset.page="settings";
   settingsButton.textContent="⚙ Paramètres";
-  nav.append(homeButton,personnelButton,messagingButton,settingsButton);
+  nav.append(homeButton,mapButton,messagingButton,personnelButton,postButton,settingsButton);
   const drawer=$("drawerMenu"),installButton=$("installAppBtn");
   if(drawer){drawer.replaceChildren();if(installButton)drawer.appendChild(installButton);drawer.appendChild(nav);}
   const hideWebmasterSections=()=>{
@@ -160,7 +255,7 @@ function setupQuickNav(view){
    if(home){home.classList.add("hidden");home.style.setProperty("display","none","important");}
    const personnel=$("webmasterPersonnelPanel");
    if(personnel){personnel.classList.add("hidden");personnel.style.setProperty("display","none","important");}
-   ["messagingHubPanel","platformMessagingPanel","schoolMessagingPanel","accountSettingsPanel"].forEach(id=>{
+   ["messagingHubPanel","platformMessagingPanel","schoolMessagingPanel","accountSettingsPanel","webmasterMapPanel","webmasterPostPanel"].forEach(id=>{
     const panel=$(id);if(panel){panel.classList.add("hidden");panel.style.setProperty("display","none","important");}
    });
   };
@@ -168,10 +263,13 @@ function setupQuickNav(view){
    closeWebmasterDirectory();
    hideWebmasterSections();
    homeButton.classList.toggle("active",page==="home");
+   mapButton.classList.toggle("active",page==="map");
+   messagingButton.classList.toggle("active",page==="messaging-hub");
    personnelButton.classList.toggle("active",page==="personnel");
+   postButton.classList.toggle("active",page==="post");
    settingsButton.classList.toggle("active",page==="settings");
    const ribbon=$("activeSectionRibbon");
-   const titles={home:"ACCUEIL",personnel:"PERSONNEL","messaging-hub":"MESSAGERIE",settings:"PARAMÈTRES"};
+   const titles={home:"ACCUEIL",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"PERSONNEL",post:"POST",settings:"PARAMÈTRES"};
    if(ribbon){ribbon.textContent=titles[page]||"";ribbon.classList.toggle("hidden",!titles[page]);}
    if(page==="personnel"){
     const personnel=$("webmasterPersonnelPanel");
@@ -184,6 +282,14 @@ function setupQuickNav(view){
     const official=$("platformMessagingPanel");
     if(official){official.classList.remove("hidden");official.style.removeProperty("display");official.style.setProperty("display","block","important");}
     loadPlatformMessaging();
+   }else if(page==="map"){
+    const mapPanel=$("webmasterMapPanel");
+    if(mapPanel){mapPanel.classList.remove("hidden");mapPanel.style.removeProperty("display");mapPanel.style.setProperty("display","flex","important");}
+    loadWebmasterSchoolsMap();
+   }else if(page==="post"){
+    const postPanel=$("webmasterPostPanel");
+    if(postPanel){postPanel.classList.remove("hidden");postPanel.style.removeProperty("display");postPanel.style.setProperty("display","block","important");}
+    loadWebmasterPosts();
    }else if(page==="settings"){
     const settings=$("accountSettingsPanel");
     if(settings){settings.classList.remove("hidden");settings.style.removeProperty("display");settings.style.setProperty("display","block","important");}
@@ -197,9 +303,13 @@ function setupQuickNav(view){
   // Un seul routeur pour le menu latéral, le raccourci de la navbar et le bouton +.
   window.__webschoolNavigate=page=>showWebmasterPage(page);
   homeButton.onclick=()=>{showWebmasterPage("home");renderWebmasterMemory();};
-  personnelButton.onclick=()=>showWebmasterPage("personnel");
+  mapButton.onclick=()=>showWebmasterPage("map");
   messagingButton.onclick=()=>showWebmasterPage("messaging-hub");
+  personnelButton.onclick=()=>showWebmasterPage("personnel");
+  postButton.onclick=()=>showWebmasterPage("post");
   settingsButton.onclick=()=>showWebmasterPage("settings");
+  $("refreshWebmasterPosts")?.addEventListener("click",loadWebmasterPosts);
+  $("refreshWebmasterMap")?.addEventListener("click",loadWebmasterSchoolsMap);
   $("globalMessagingShortcut")?.classList.remove("hidden");
   if($("globalMessagingShortcut"))$("globalMessagingShortcut").onclick=()=>showWebmasterPage("messaging-hub");
   const personnelActions=[
