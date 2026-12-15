@@ -3186,3 +3186,41 @@ body.webmaster-dashboard #accountSettingsPanel .account-confirm{
 body.webmaster-dashboard #accountSettingsPanel .settings-shortcut{
   background:#fff!important;color:#17221c!important;border:1px solid #cbd5ce!important;
 }
+
+
+/* Signature navbar : WEBMASTER en principal, WEB SCHOOL 241 en sous-titre.
+   Le bloc de deux lignes est centré verticalement sur le logo. */
+body.webmaster-dashboard .top .brand{
+  order:0!important;align-self:center!important;display:flex!important;
+  align-items:center!important;justify-content:flex-start!important;
+  height:58px!important;max-height:58px!important;margin:0!important;
+  padding:0!important;gap:7px!important;transform:none!important;
+}
+body.webmaster-dashboard .top #menuToggle{
+  order:-1!important;align-self:center!important;flex:0 0 auto!important;
+  margin:0 2px 0 0!important;
+}
+body.webmaster-dashboard .top .brand .mark{
+  align-self:center!important;display:block!important;
+  width:34px!important;height:34px!important;max-height:34px!important;
+  flex:0 0 34px!important;object-fit:contain!important;margin:0!important;
+}
+body.webmaster-dashboard .top .brand-copy{
+  align-self:center!important;display:flex!important;flex-direction:column!important;
+  justify-content:center!important;align-items:flex-start!important;
+  height:34px!important;min-height:34px!important;max-height:34px!important;
+  margin:0!important;padding:0!important;gap:2px!important;line-height:1!important;
+  transform:none!important;
+}
+body.webmaster-dashboard .top .brand-copy>#brandName{
+  display:block!important;position:static!important;margin:0!important;padding:0!important;
+  font-size:13px!important;line-height:16px!important;font-weight:900!important;
+  color:#111820!important;-webkit-text-fill-color:#111820!important;
+  opacity:1!important;white-space:nowrap!important;text-shadow:none!important;
+}
+body.webmaster-dashboard .top .brand-copy>#topAccountLabel{
+  display:block!important;position:static!important;margin:0!important;padding:0!important;
+  font-size:8px!important;line-height:10px!important;font-weight:750!important;
+  color:#68736d!important;-webkit-text-fill-color:#68736d!important;
+  opacity:.4!important;letter-spacing:.1em!important;white-space:nowrap!important;
+}
