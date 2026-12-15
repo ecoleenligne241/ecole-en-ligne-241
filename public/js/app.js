@@ -635,7 +635,7 @@ $("openPlatformMessaging")?.addEventListener("click",()=>showMessagingChannel("o
  $("messagingHubPanel")?.querySelectorAll("[data-message-filter]").forEach(button=>button.addEventListener("click",()=>{messagingInboxFilter=button.dataset.messageFilter;$("messagingHubPanel").querySelectorAll("[data-message-filter]").forEach(b=>b.classList.toggle("active",b===button));renderMessagingInbox()}));
  
 function showMessagingChannel(type){const school=$("schoolMessagingPanel"),official=$("platformMessagingPanel"),schoolBtn=$("openSchoolMessaging"),officialBtn=$("openPlatformMessaging");const isOfficial=type==="official";school?.classList.toggle("hidden",isOfficial);official?.classList.toggle("hidden",!isOfficial);schoolBtn?.classList.toggle("primary",!isOfficial);schoolBtn?.classList.toggle("secondary",isOfficial);officialBtn?.classList.toggle("primary",isOfficial);officialBtn?.classList.toggle("secondary",!isOfficial);if(isOfficial)loadPlatformMessaging();else loadSchoolMessaging();}
-function openNotifications(){dashboardReturnView=currentProfile?.role==="webmaster_admin"?"webmasterView":"memberView";const ribbon=$("activeSectionRibbon");window.__wsNotificationRibbon={text:ribbon?.textContent||"",hidden:!!ribbon?.classList.contains("hidden")};if(ribbon){ribbon.textContent="NOTIFICATIONS";ribbon.classList.remove("hidden")}show("notificationPage");refreshNotificationBell()}
+function openNotifications(){dashboardReturnView=currentProfile?.role==="webmaster_admin"?"webmasterView":"memberView";const ribbon=$("activeSectionRibbon");window.__wsNotificationRibbon={text:ribbon?.textContent||"",hidden:!!ribbon?.classList.contains("hidden"),page:window.__wsCurrentPage||null};if(ribbon){ribbon.textContent="NOTIFICATIONS";ribbon.classList.remove("hidden")}show("notificationPage");refreshNotificationBell()}
 function closeDrawer(){$("appDrawer").classList.remove("open");$("drawerBackdrop").classList.add("hidden");window.wsFx?.drawerClose?.()}
 $("drawerAvatarEdit")?.addEventListener("click",()=>{$("profileAvatarInput")?.click();});
 $("drawerCoverEdit")?.addEventListener("click",()=>{
@@ -1723,7 +1723,7 @@ $("globalSearchInput")?.addEventListener("keydown",async e=>{if(e.key==="Escape"
 document.addEventListener("click",e=>{if(!$("globalSearchPanel")?.contains(e.target)&&e.target!==$("globalSearchToggle"))closeGlobalSearch()});
 
 $("notificationBell").addEventListener("click",openNotifications);
-$("closeNotificationPanel").addEventListener("click",()=>{show(dashboardReturnView);setupQuickNav(dashboardReturnView);const ribbon=$("activeSectionRibbon"),saved=window.__wsNotificationRibbon;if(ribbon&&saved){ribbon.textContent=saved.text;ribbon.classList.toggle("hidden",saved.hidden)}window.__wsNotificationRibbon=null;});
+$("closeNotificationPanel").addEventListener("click",()=>{const saved=window.__wsNotificationRibbon;show(dashboardReturnView);setupQuickNav(dashboardReturnView);if(saved?.page){const nav=$(dashboardReturnView==="webmasterView"?"webmasterNav":"memberNav");nav?.querySelector('button[data-page="'+String(saved.page).replace(/["\\]/g,"")+'"]')?.click()}const ribbon=$("activeSectionRibbon");if(ribbon&&saved){ribbon.textContent=saved.text;ribbon.classList.toggle("hidden",saved.hidden)}window.__wsNotificationRibbon=null;});
 $("enableBrowserAlerts").addEventListener("click",async()=>{
  const status=$("browserAlertStatus");
  if(!("Notification" in window)){status.textContent="Ce navigateur ne prend pas en charge les notifications.";return}
