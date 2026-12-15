@@ -3094,3 +3094,13 @@ body.webmaster-dashboard .top #topAccountLabel{
 .webmaster-position-card .webmaster-position-schools{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
 .webmaster-position-card .webmaster-position-schools li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 9px;border-radius:8px;background:#f3f7f4;color:#34483d;font-size:12px}
 .webmaster-position-card .webmaster-position-schools strong{font-variant-numeric:tabular-nums}
+
+
+/* Signature de navbar identique et nette pour Webmaster et comptes établissement. */
+body.webmaster-dashboard .top .brand,
+body.webmaster-dashboard .top .brand-copy,
+body.webmaster-dashboard .top .brand-copy>#brandName,
+body.webmaster-dashboard .top .brand-copy>#topAccountLabel{opacity:1!important;filter:none!important;-webkit-filter:none!important;transform:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+body.webmaster-dashboard .top .brand-copy>#brandName{color:#111820!important;-webkit-text-fill-color:#111820!important;font-weight:900!important;text-shadow:none!important;}
+body.webmaster-dashboard .top .brand-copy>#topAccountLabel{color:#68736d!important;-webkit-text-fill-color:#68736d!important;font-size:9px!important;font-weight:750!important;letter-spacing:.12em!important;}
+body.webmaster-dashboard .top{isolation:isolate!important;}
