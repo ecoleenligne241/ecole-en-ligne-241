@@ -3214,7 +3214,7 @@ async function renderWebmasterMemory(){
  const dbUsed=Math.max(0,Number(data.database_usage_bytes)||0);
  const filesQuota=Math.max(0,Number(data.global_quota_bytes)||1073741824);
  const filesUsed=Math.max(0,Number(data.global_usage_bytes)||0);
- const formatCapacity=bytes=>(bytes/1e9).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" Go";
+ const formatCapacity=bytes=>(bytes/1073741824).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" Go";
  ["memoryDatabaseCapacityGlobal","memoryDatabaseCapacityAttention"].forEach(id=>{if($(id))$(id).textContent="Capacité : "+formatCapacity(dbQuota)});
  ["memoryFilesCapacityGlobal","memoryFilesCapacityAttention"].forEach(id=>{if($(id))$(id).textContent="Capacité : "+formatCapacity(filesQuota)});
  const dbUsedPct=dbQuota?Math.min(100,dbUsed/dbQuota*100):0;
