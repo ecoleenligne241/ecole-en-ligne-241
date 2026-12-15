@@ -2998,3 +2998,42 @@ body.webmaster-dashboard #webmasterNav button[data-page="settings"].active{
  body.dashboard-fixed #accountSettingsPanel:not(.hidden){padding:8px 8px calc(170px + env(safe-area-inset-bottom,0px))!important}
  body.dashboard-fixed #accountSettingsPanel>.panel{padding:10px!important}
 }
+
+
+/* Pages Webmaster Post et Carte — présentation B 241. */
+body.dashboard-fixed #webmasterPostPanel:not(.hidden),
+body.dashboard-fixed #webmasterMapPanel:not(.hidden){
+ position:fixed!important;top:calc(var(--ws-top-height,58px) + var(--ws-ribbon-height,27px))!important;
+ right:0!important;bottom:0!important;left:0!important;width:100vw!important;
+ height:auto!important;min-height:0!important;max-height:none!important;
+ margin:0!important;box-sizing:border-box!important;
+ padding:10px 12px calc(150px + env(safe-area-inset-bottom,0px))!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+ background:linear-gradient(180deg,#fffffffa,#f7fbf8f5)!important;z-index:50!important;
+}
+body.dashboard-fixed #webmasterPostPanel .dashhead,
+body.dashboard-fixed #webmasterMapPanel .dashhead{position:relative!important;top:auto!important}
+.webmaster-post-feed{display:grid;gap:10px;padding-bottom:18px}
+.webmaster-post-card{background:#fff;border:1px solid #dce8df;border-radius:13px;padding:12px;box-shadow:0 2px 10px #173d2910}
+.webmaster-post-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:#176b49;font-size:12px}
+.webmaster-post-meta time{color:#738078;font-size:11px}
+.webmaster-post-caption{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;color:#20372c}
+.webmaster-post-image{display:block;margin-top:8px}
+.webmaster-post-image img{display:block;width:100%;max-height:340px;object-fit:contain;border-radius:9px;background:#f4f7f5}
+.webmaster-map-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.webmaster-map-tools>input{flex:1 1 190px;min-width:0}
+.webmaster-map-layer-controls{display:flex;gap:5px;flex-wrap:wrap}
+.webmaster-map-layer-controls .active{border-color:#e6bb1c!important;background:#fff3bd!important;color:#765900!important}
+.webmaster-schools-map{height:45vh;min-height:270px;max-height:520px;width:100%;border:1px solid #d7e3da;border-radius:12px;overflow:hidden;z-index:1}
+.webmaster-map-list{display:grid;gap:7px;margin-top:10px;padding-bottom:16px}
+.webmaster-map-school{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;background:#fff;border:1px solid #e1e9e3;border-radius:10px}
+.webmaster-map-school>div{min-width:0;display:grid;gap:3px}
+.webmaster-map-school strong{font-size:13px;overflow-wrap:anywhere}
+.webmaster-map-school small{font-size:11px;color:#718078}
+.webmaster-map-school .btn{flex:0 0 auto}
+@media(max-width:640px){
+ body.dashboard-fixed #webmasterPostPanel:not(.hidden),
+ body.dashboard-fixed #webmasterMapPanel:not(.hidden){padding:8px 9px calc(150px + env(safe-area-inset-bottom,0px))!important}
+ .webmaster-schools-map{height:42vh;min-height:245px}
+ .webmaster-map-school{padding:8px}
+}
