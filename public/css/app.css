@@ -2825,3 +2825,27 @@ body.webmaster-directory-open{overflow:hidden}
 .new-message-fab{position:fixed;right:4px;bottom:4px;bottom:calc(4px + env(safe-area-inset-bottom,0px));z-index:1200;width:54px;height:54px;min-width:54px;border:0;border-radius:50%;display:grid;place-items:center;background:#14764b;color:#fff;box-shadow:0 4px 14px #0003;font-size:34px;font-weight:400;line-height:1;cursor:pointer;touch-action:manipulation}
 .new-message-fab:active{transform:scale(.94)}
 .new-message-fab:focus-visible{outline:3px solid #f3c623;outline-offset:3px}
+
+/* Boîte de réception unifiée : recherche, filtres et classement du plus récent au plus ancien. */
+.messaging-empty-page{display:flex;flex-direction:column;gap:10px}
+.messaging-inbox-head{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;background:var(--panel-bg,white);padding:5px 0}
+.messaging-searchbox{display:flex;align-items:center;gap:9px;flex:1;min-width:0;border:1px solid var(--line,#dce5e1);border-radius:24px;padding:0 14px;height:44px;background:var(--surface,#fff)}
+.messaging-searchbox>span{font-size:25px;line-height:1;color:var(--muted,#718078)}
+.messaging-searchbox input{border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;width:100%;min-width:0;height:40px;font-size:14px}
+.messaging-refresh{width:42px;height:42px;border:1px solid var(--line,#dce5e1);border-radius:50%;background:var(--surface,#fff);font-size:24px;color:var(--g,#14764b)}
+.messaging-inbox-tabs{display:flex;gap:7px;overflow-x:auto;padding:1px 0 5px}
+.messaging-inbox-tabs button{border:1px solid var(--line,#dce5e1);border-radius:18px;background:transparent;padding:7px 13px;white-space:nowrap;font-size:12px}
+.messaging-inbox-tabs button.active{background:var(--g,#14764b);border-color:var(--g,#14764b);color:white}
+.messaging-inbox-list{display:flex;flex-direction:column;gap:0;overflow-y:auto;min-height:120px;padding-bottom:76px}
+.messaging-inbox-row{width:100%;display:flex;align-items:center;gap:11px;text-align:left;padding:12px 4px;border:0;border-bottom:1px solid var(--line,#e7ece9);background:transparent;color:inherit;min-width:0}
+.messaging-inbox-avatar{width:43px;height:43px;flex:0 0 43px;border-radius:50%;display:grid;place-items:center;background:#e5f2eb;color:#14764b;font-size:18px;font-weight:700}
+.messaging-inbox-copy{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.messaging-inbox-copy strong,.messaging-inbox-subject,.messaging-inbox-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.messaging-inbox-copy strong{font-size:14px;font-weight:650}
+.messaging-inbox-subject{font-size:12px;color:var(--text,#25352d)}
+.messaging-inbox-copy small{font-size:11px;color:var(--muted,#748078)}
+.messaging-inbox-meta{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:0 0 auto;font-size:10px;color:var(--muted,#748078)}
+.messaging-inbox-meta i{width:9px;height:9px;border-radius:50%;background:#16834d}
+.messaging-read-mark{font-size:12px;color:#1684c7}
+.messaging-inbox-row.is-unread .messaging-inbox-copy strong,.messaging-inbox-row.is-unread .messaging-inbox-subject{font-weight:750}
+.messaging-inbox-empty{padding:30px 12px;text-align:center}
