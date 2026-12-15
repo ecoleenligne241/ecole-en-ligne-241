@@ -1412,7 +1412,7 @@ async function loadSchoolBlog(schoolId=currentProfile?.school_id||currentSchoolD
  feed.innerHTML='<div class="empty">Chargement…</div>';
  try{
   const cutoff=new Date(Date.now()-7*24*60*60*1000).toISOString();let posts=[],offset=0;const pageSize=500;
-  while(true){const {data:page,error:err}=await client.from("blog_posts").select("id,author_id,caption,image_path,created_at").eq("school_id",schoolId).gte("created_at",cutoff).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+pageSize-1);if(err)throw err;posts.push(...(page||[]));if(!page||page.length<pageSize)break;offset+=pageSize}
+  while(true){const {data:page,error:err}=await client.from("blog_posts").select("id,author_id,caption,image_path,document_path,link_url,created_at").eq("school_id",schoolId).gte("created_at",cutoff).order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+pageSize-1);if(err)throw err;posts.push(...(page||[]));if(!page||page.length<pageSize)break;offset+=pageSize}
   if(!isCurrent())return;
   if(!posts.length){feed.innerHTML='<div class="empty">Aucune publication au cours des 7 derniers jours. Les anciennes publications sont conservées dans les archives de l’établissement.</div>';return}
   const ids=posts.map(p=>p.id);
@@ -1430,7 +1430,7 @@ async function loadSchoolBlog(schoolId=currentProfile?.school_id||currentSchoolD
  const myLikes=new Set((myLikesRes.data||[]).map(x=>x.post_id)),likes=likesRes.data||[],comments=commentsRes.data||[],mentions=mentionsRes.data||[];
  if(!isCurrent())return;feed.innerHTML="";
  for(const p of posts){
-  const {data:signed}=p.image_path?await client.storage.from("school-blog").createSignedUrl(p.image_path,3600):{data:null};
+  const attachmentPath=p.image_path||p.document_path;const {data:signed}=attachmentPath?await client.storage.from("school-blog").createSignedUrl(attachmentPath,3600):{data:null};
   const card=document.createElement("article");card.className="blog-card";
   const ownLikes=likes.filter(x=>x.post_id===p.id),ownComments=comments.filter(x=>x.post_id===p.id),ownMentions=mentions.filter(x=>x.post_id===p.id);
   const author=profiles.find(x=>x.user_id===p.author_id);
@@ -1439,7 +1439,7 @@ async function loadSchoolBlog(schoolId=currentProfile?.school_id||currentSchoolD
   const canDeletePost=p.author_id===currentUser.id||currentProfile?.role==="school_director";
   card.innerHTML='<div class="blog-card-head"><div class="blog-author">'+(author?.avatar_url?'<button type="button" class="blog-avatar-open" data-avatar-open="'+escapeHtml(author.avatar_url)+'" data-avatar-name="'+escapeHtml(people[p.author_id]||"Membre de l’établissement")+'" aria-label="Agrandir la photo de '+escapeHtml(people[p.author_id]||"l’auteur")+'">'+blogAvatarMarkup(author,'blog-mini-avatar')+'</button>':blogAvatarMarkup(author))+'<div class="blog-author-identity"><div class="blog-author-name-line"><b>'+escapeHtml(people[p.author_id]||"Membre de l’établissement")+'</b><time class="blog-author-date" datetime="'+escapeHtml(p.created_at)+'">'+escapeHtml(blogPublicationDate(p.created_at))+'</time></div><span class="blog-author-function">'+escapeHtml(blogAuthorFunction(author,authorMeta))+'</span></div></div>'+(canDeletePost?'<button type="button" class="btn danger" data-post-delete="'+p.id+'" aria-label="Supprimer cette publication">Supprimer</button>':'')+'</div>'+
    expiryReminder+'<p>'+escapeHtml(p.caption).replace(/\n/g,"<br>")+'</p>'+
-   (signed?.signedUrl?'<img class="blog-card-photo" data-open-photo="'+p.id+'" src="'+escapeHtml(signed.signedUrl)+'" alt="Ouvrir la photo en grand" tabindex="0">':'<p class="sub">Photo non disponible.</p>')+
+   (p.image_path&&signed?.signedUrl?'<img class="blog-card-photo" data-open-photo="'+p.id+'" src="'+escapeHtml(signed.signedUrl)+'" alt="Ouvrir la photo en grand" tabindex="0">':p.document_path&&signed?.signedUrl?'<a class="blog-document-link" href="'+escapeHtml(signed.signedUrl)+'" target="_blank" rel="noopener">📄 Ouvrir le document</a>':p.link_url?'<a class="blog-published-link" href="'+escapeHtml(p.link_url)+'" target="_blank" rel="noopener noreferrer">🔗 Ouvrir le lien</a>':'')+
    '<div class="blog-actions"><button class="btn secondary" data-like="'+p.id+'">'+(myLikes.has(p.id)?"♥ J’aime déjà":"♡ J’aime")+' · '+ownLikes.length+'</button><button class="btn secondary" data-comment-focus="'+p.id+'">Commenter · '+ownComments.length+'</button><button class="btn secondary" data-tag-open="'+p.id+'">Identifier</button></div>'+
    '<div class="blog-photo-mentions">'+ownMentions.map(m=>{const person=profiles.find(x=>x.user_id===m.mentioned_user_id);return person?'<span class="blog-mention-chip">'+blogAvatarMarkup(person)+'<span>'+escapeHtml(blogPersonName(person))+'</span></span>':''}).join("")+'</div>'+
    '<div class="blog-comments">'+ownComments.slice(-3).map(c=>{const commenter=profiles.find(x=>x.user_id===c.user_id);return '<div class="blog-comment">'+blogAvatarMarkup(commenter)+'<span><b>'+escapeHtml(people[c.user_id]||"Utilisateur")+'</b><small class="blog-author-function">'+escapeHtml(blogAuthorFunction(commenter,authorMeta))+'</small> : '+escapeHtml(c.body)+'</span></div>'}).join("")+'</div>'+
@@ -1476,22 +1476,28 @@ $("blogPhotoClose")?.addEventListener("click",closeBlogPhoto);
 $("blogPhotoLightbox")?.addEventListener("click",e=>{if(e.target===$("blogPhotoLightbox"))closeBlogPhoto()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&activeBlogPhoto)closeBlogPhoto()});
 $("blogPostForm").addEventListener("submit",async e=>{
- e.preventDefault();const status=$("blogPostStatus"),button=$("publishBlogPost"),file=$("blogCamera")?.files[0]||$("blogImage").files[0],caption=$("blogCaption").value.trim();
+ e.preventDefault();const status=$("blogPostStatus"),button=$("publishBlogPost"),photoFile=$("blogCamera")?.files[0]||$("blogImage").files[0],documentFile=$("blogDocument")?.files[0],caption=$("blogCaption").value.trim(),linkUrl=$("blogLinkUrl")?.value.trim()||"";
  const schoolId=currentProfile?.school_id||currentSchoolData?.id;if(!schoolId){status.textContent="Aucun établissement associé à ce profil.";return}
- if(!caption&&!file){status.textContent="Écris un texte ou ajoute une photo avant de publier.";return}
- if(file&&file.size>15*1024*1024){status.textContent="La photo ne doit pas dépasser 15 Mo.";return}
- button.disabled=true;status.textContent="Publication en cours…";let path=null;
+ const attachmentCount=[photoFile,documentFile,linkUrl].filter(Boolean).length;
+ if(!caption&&!attachmentCount){status.textContent="Écris un texte ou ajoute une photo, un document ou un lien avant de publier.";return}
+ if(attachmentCount>1){status.textContent="Choisis une seule pièce jointe par publication : photo, document ou lien.";return}
+ if(photoFile&&photoFile.size>15*1024*1024){status.textContent="La photo ne doit pas dépasser 15 Mo.";return}
+ if(documentFile&&documentFile.size>20*1024*1024){status.textContent="Le document ne doit pas dépasser 20 Mo.";return}
+ if(linkUrl&&!/^https?:\/\//i.test(linkUrl)){status.textContent="Le lien doit commencer par https:// ou http://.";return}
+ button.disabled=true;status.textContent="Publication en cours…";let path=null,documentPath=null;
  try{
-  if(file){const optimizedImage=await compressPhoto(file,1600,1200000);path=schoolId+"/"+currentUser.id+"/"+crypto.randomUUID()+".webp";const {error:upErr}=await client.storage.from("school-blog").upload(path,optimizedImage,{contentType:"image/webp",upsert:false});if(upErr)throw upErr;}
-  const {data:post,error:postErr}=await client.from("blog_posts").insert({school_id:schoolId,author_id:currentUser.id,caption,image_path:path}).select("id").single();if(postErr)throw postErr;
+  if(photoFile){const optimizedImage=await compressPhoto(photoFile,1600,1200000);path=schoolId+"/"+currentUser.id+"/"+crypto.randomUUID()+".webp";const {error:upErr}=await client.storage.from("school-blog").upload(path,optimizedImage,{contentType:"image/webp",upsert:false});if(upErr)throw upErr;}
+  if(documentFile){const safeName=documentFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100)||"document";documentPath=schoolId+"/"+currentUser.id+"/"+crypto.randomUUID()+"-"+safeName;const {error:upErr}=await client.storage.from("school-blog").upload(documentPath,documentFile,{contentType:documentFile.type||"application/octet-stream",upsert:false});if(upErr)throw upErr;}
+  const {data:post,error:postErr}=await client.from("blog_posts").insert({school_id:schoolId,author_id:currentUser.id,caption,image_path:path,document_path:documentPath,link_url:linkUrl||null}).select("id").single();if(postErr)throw postErr;
   const selected=[...$("blogMentions").selectedOptions].map(o=>o.value);
   if(selected.length){const {error:mentionErr}=await client.from("blog_mentions").insert(selected.map(mentioned_user_id=>({post_id:post.id,mentioned_user_id,created_by:currentUser.id})));if(mentionErr)status.textContent="Publication créée, mais les identifications n’ont pas toutes été enregistrées : "+mentionErr.message}
-  $("blogCaption").value="";$("blogImage").value="";if($("blogCamera"))$("blogCamera").value="";$("blogMentions").selectedIndex=-1;
+  $("blogCaption").value="";$("blogImage").value="";if($("blogCamera"))$("blogCamera").value="";if($("blogDocument"))$("blogDocument").value="";if($("blogLinkUrl"))$("blogLinkUrl").value="";$("blogLinkField")?.classList.add("hidden");$("blogMentions").selectedIndex=-1;
   if(!status.textContent.startsWith("Publication créée"))status.textContent="Publication partagée avec l’établissement.";
   await loadSchoolBlog();
- }catch(err){status.textContent="Publication impossible : "+err.message}
+ }catch(err){if(path||documentPath){const uploaded=[path,documentPath].filter(Boolean);await client.storage.from("school-blog").remove(uploaded).catch(()=>{})}status.textContent="Publication impossible : "+err.message}
  finally{button.disabled=false}
 });
+$("blogLinkToggle")?.addEventListener("click",()=>{$("blogLinkField")?.classList.toggle("hidden");if(!$("blogLinkField")?.classList.contains("hidden"))$("blogLinkUrl")?.focus()});
 $("refreshBlog").addEventListener("click",()=>loadSchoolBlog());
 function blogArrayBufferToBase64(buffer){const bytes=new Uint8Array(buffer);let binary="";for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)}
 async function downloadSchoolBlogArchives(){
@@ -1855,8 +1861,8 @@ function openWebmasterDirectoryDetail(index){
 async function renderWebmasterCountsChart(){
  const host=$("webmasterCountsChart");
  if(!host||currentProfile?.role!=="webmaster_admin")return;
- const ids=["webmasterCountSchools","webmasterCountAgents","webmasterCountStaff","webmasterCountStudents","webmasterCountParents"];
- const bars=["webmasterCountSchoolsBar","webmasterCountAgentsBar","webmasterCountStaffBar","webmasterCountStudentsBar","webmasterCountParentsBar"];
+ const ids=["webmasterCountSchools","webmasterCountAgents","webmasterCountStaff","webmasterCountStudents","webmasterCountParents","webmasterCountPhotos","webmasterCountDocuments","webmasterCountLinks"];
+ const bars=["webmasterCountSchoolsBar","webmasterCountAgentsBar","webmasterCountStaffBar","webmasterCountStudentsBar","webmasterCountParentsBar","webmasterCountPhotosBar","webmasterCountDocumentsBar","webmasterCountLinksBar"];
  try{
   const year=currentAcademicYear();
   const [totalsRes,peopleRes,agentsRes]=await Promise.all([
@@ -1879,6 +1885,13 @@ async function renderWebmasterCountsChart(){
    if(label)label.textContent=value.toLocaleString("fr-FR");
    if(bar)bar.style.width=(value/max*100)+"%";
   });
+  try{
+   const contentRes=await client.rpc("webmaster_published_content_totals");
+   if(contentRes.error)throw contentRes.error;
+   const content=contentRes.data?.[0]||{};
+   const contentValues=[Math.max(0,Number(content.photo_count)||0),Math.max(0,Number(content.document_count)||0),Math.max(0,Number(content.link_count)||0)];
+   contentValues.forEach((value,index)=>{const label=$(ids[index+5]),bar=$(bars[index+5]);if(label)label.textContent=value.toLocaleString("fr-FR");if(bar)bar.style.width=(value/Math.max(1,...contentValues)*100)+"%"});
+  }catch(contentError){console.warn("Compteurs de publications indisponibles",contentError?.message||contentError);ids.slice(5).forEach(id=>{if($(id))$(id).textContent="—"});bars.slice(5).forEach(id=>{if($(id))$(id).style.width="0%"})}
  }catch(err){
   console.warn("Effectifs globaux indisponibles",err?.message||err);
   ids.forEach(id=>{if($(id))$(id).textContent="—"});
