@@ -33,14 +33,16 @@ const css=document.createElement("style");css.id="ws-fx-style";
 css.textContent=`
 body.ws-season-active{background-color:#eaf1ed!important}
 body.ws-season-active .top{background:#f7faf8}
+body.ws-season-active .app-drawer{z-index:100020!important}
+body.ws-season-active .drawer-backdrop{z-index:100019!important}
 body.ws-season-active .panel,body.ws-season-active .app-drawer,body.ws-season-active .blog-card{background-color:#f9fcfa}
 body.ws-season-active .field input,body.ws-season-active .field select{background-color:#fff}
 #ws-fx-canvas{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147483000;pointer-events:none;display:block}
 #ws-fx-under-drawer{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147482999;pointer-events:none;display:block}
 body.ws-drawer-open #ws-fx-under-drawer{z-index:79!important}
-#ws-snow-ground{position:fixed;z-index:34;left:0;right:0;bottom:0;height:18px;pointer-events:none;background:linear-gradient(to top,rgba(255,255,255,.82),rgba(255,255,255,0));filter:drop-shadow(0 -2px 5px rgba(100,155,190,.18))}
-#ws-festive-garland{position:fixed;z-index:39;top:0;left:0;right:0;height:17px;pointer-events:none;background:radial-gradient(ellipse at 8px 8px,#ffdc72 0 3px,transparent 4px),radial-gradient(ellipse at 28px 8px,#ff6b6b 0 3px,transparent 4px),radial-gradient(ellipse at 48px 8px,#75d6a2 0 3px,transparent 4px);background-size:60px 17px;filter:drop-shadow(0 1px 3px #80602a66)}
-#ws-festive-stage{position:fixed;left:0;right:0;bottom:0;height:138px;z-index:29;display:block;pointer-events:none;overflow:hidden;background:linear-gradient(to top,rgba(255,255,255,.9),rgba(255,255,255,.28) 34%,rgba(255,255,255,0) 82%)}
+#ws-snow-ground{position:fixed;z-index:100006;left:0;right:0;bottom:0;height:18px;pointer-events:none;background:linear-gradient(to top,rgba(255,255,255,.82),rgba(255,255,255,0));filter:drop-shadow(0 -2px 5px rgba(100,155,190,.18))}
+#ws-festive-garland{position:fixed;z-index:100006;top:0;left:0;right:0;height:17px;pointer-events:none;background:radial-gradient(ellipse at 8px 8px,#ffdc72 0 3px,transparent 4px),radial-gradient(ellipse at 28px 8px,#ff6b6b 0 3px,transparent 4px),radial-gradient(ellipse at 48px 8px,#75d6a2 0 3px,transparent 4px);background-size:60px 17px;filter:drop-shadow(0 1px 3px #80602a66)}
+#ws-festive-stage{position:fixed;left:0;right:0;bottom:0;height:138px;z-index:100006;display:block;pointer-events:none;overflow:hidden;background:linear-gradient(to top,rgba(255,255,255,.9),rgba(255,255,255,.28) 34%,rgba(255,255,255,0) 82%)}
 #ws-festive-tree{position:absolute;right:18px;bottom:22px;z-index:2;font-size:80px;line-height:1;filter:drop-shadow(0 4px 8px #173d2833);pointer-events:none;opacity:.98}
 #ws-festive-stage .ws-sleigh{position:absolute;left:34%;bottom:13px;font-size:40px;line-height:1;z-index:2;animation:ws-sleigh-bob 2.8s ease-in-out infinite}
 #ws-festive-stage .ws-santa{position:absolute;left:39%;bottom:17px;z-index:4;font-size:40px;line-height:1;transform-origin:bottom center;animation:ws-santa-delivery 7s ease-in-out infinite}
