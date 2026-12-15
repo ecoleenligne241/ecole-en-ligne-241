@@ -157,7 +157,7 @@ function setupQuickNav(view){
      if(fnError||data?.error)throw new Error(data?.error||fnError.message);
      fields.innerHTML='<div class="personnel-agent-success"><strong>Agent enregistré.</strong><p>Référence temporaire : <b>'+escapeHtml(data.agent_code||"Enregistrée")+'</b></p><p>Identifiant provisoire : <b>'+escapeHtml(draft.phone)+'</b></p><p>Mot de passe provisoire : <b>'+escapeHtml(draft.password)+'</b></p><small>Communique ces identifiants confidentiellement. L’agent devra accepter le contrat avant l’activation de son espace définitif.</small></div>';
      progress.textContent="Fiche temporaire créée";message.textContent=data.message||"La fiche et le compte provisoire ont été créés.";
-     back.style.display="none";next.textContent="Terminer";next.disabled=false;next.onclick=()=>closeAgentWizard();form.onsubmit=null;
+     back.style.display="none";next.type="button";next.textContent="Terminer";next.disabled=false;next.onclick=()=>closeAgentWizard();form.dataset.completed="true";
      await loadPersonnelAgents();
      if(personnelStatus)personnelStatus.textContent="Agent ajouté. Son dossier est en attente de signature du contrat.";
     }catch(err){message.textContent="Échec de la création : "+(err?.message||"erreur inconnue");next.disabled=false;back.disabled=false;}
