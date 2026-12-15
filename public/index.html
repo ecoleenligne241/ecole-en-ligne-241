@@ -85,7 +85,7 @@
 
 
 
-<link rel="stylesheet" href="./css/app.css?v=20261215-admin-personnel-1">
+<link rel="stylesheet" href="./css/app.css?v=20261215-messaging-flow-1">
 </head>
 <body>
 <div class="shell">
@@ -209,7 +209,7 @@
   <form id="platformMessageNewForm" class="message-new-form"><h3>Nouveau message officiel</h3>
    <div class="field" id="platformSchoolFilterField"><label for="platformSchoolFilter">Établissement à contacter</label><select id="platformSchoolFilter"><option value="">Choisir un établissement…</option></select><small class="sub">Choisissez d’abord l’établissement, puis le ou les correspondants.</small></div>
    <div class="field"><label>Destinataires</label><div id="platformRecipientSelectionHeader" class="platform-selection-header hidden"><label class="platform-select-all-label"><input type="checkbox" id="platformSelectAllCheckbox" aria-label="Sélectionner tous les destinataires"><span>Sélectionner tout le monde</span></label><span id="platformSelectionCount" class="sub"></span></div><div id="platformRecipientList" class="platform-recipient-list" role="listbox" aria-label="Destinataires officiels"><div class="empty">Chargement des contacts autorisés…</div></div><small class="sub" id="platformMessageDirectoryHint">Maintenez un nom pour commencer la sélection multiple.</small></div>
-   <button type="button" class="btn primary message-recipient-confirm" id="platformRecipientConfirm">OK</button><div class="message-compose-after-confirm hidden" id="platformMessageDetails"><div class="field"><label for="platformMessageSubject">Objet</label><input id="platformMessageSubject" maxlength="120" placeholder="Objet du message" required></div><div class="field"><label for="platformMessageFirstBody">Votre message</label><textarea id="platformMessageFirstBody" rows="4" maxlength="5000" placeholder="Écrivez votre message officiel…" required></textarea></div><button class="btn primary message-compose-after-confirm hidden" type="submit" id="platformMessageStart">➤</button><p id="platformMessageStatus" class="sub" role="status"></p>
+   <button type="button" class="btn primary message-recipient-confirm" id="platformRecipientConfirm">OK</button><div class="message-compose-after-confirm hidden" id="platformMessageDetails"><div class="field"><label for="platformMessageSubject">Objet</label><input id="platformMessageSubject" maxlength="120" placeholder="Objet du message" required></div><div class="field"><label for="platformMessageFirstBody">Votre message</label><textarea id="platformMessageFirstBody" rows="4" maxlength="5000" placeholder="Écrivez votre message officiel…" required></textarea></div></div><button class="btn primary message-compose-after-confirm hidden" type="submit" id="platformMessageStart">➤</button><p id="platformMessageStatus" class="sub" role="status"></p>
   </form><h3 class="message-list-title">Mes échanges officiels</h3><div id="platformConversationList"><div class="empty">Chargement…</div></div>
  </aside><section class="message-thread"><div id="platformMessageThread"><div class="empty">Choisissez une conversation ou démarrez un nouvel échange.</div></div></section></div>
 </div><section id="memberView" class="hidden">
@@ -428,7 +428,7 @@
 <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script src="./js/context-menu-guard.js?v=20261215-2"></script>
-<script src="./js/app.js?v=20261215-messaging-nav-1"></script>
+<script src="./js/app.js?v=20261215-messaging-flow-1"></script>
 
 <script id="webschool-selection-guard" src="./js/03-app.js?v=20261215-2"></script>
 
