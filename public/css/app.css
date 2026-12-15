@@ -3037,3 +3037,27 @@ body.dashboard-fixed #webmasterMapPanel .dashhead{position:relative!important;to
  .webmaster-schools-map{height:42vh;min-height:245px}
  .webmaster-map-school{padding:8px}
 }
+
+/* Préférences personnelles du Webmaster. */
+:root{--ws-admin-accent:#14764b;--ws-admin-text-scale:100%}
+body{font-size:var(--ws-admin-text-scale)}
+body.ws-admin-compact .account-settings-card,
+body.ws-admin-compact .webmaster-post-card{padding:9px;margin:8px 0}
+body.ws-admin-compact .webmaster-map-school{padding:6px 8px}
+body.ws-admin-reduce-motion *,body.ws-admin-reduce-motion *::before,body.ws-admin-reduce-motion *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+.webmaster-preferences{border-color:var(--ws-admin-accent)!important}
+.webmaster-preferences h3{color:var(--ws-admin-accent)}
+.settings-preferences-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+body.webmaster-dashboard .webmaster-preferences .field input[type=color]{height:42px;padding:3px}
+html[data-ws-theme="dark"] body{background:#111a16;color:#e6eee9}
+html[data-ws-theme="dark"] body.dashboard-fixed #accountSettingsPanel:not(.hidden){background:#111a16!important;color:#e6eee9}
+html[data-ws-theme="dark"] .account-settings-card,
+html[data-ws-theme="dark"] .webmaster-preferences,
+html[data-ws-theme="dark"] .webmaster-post-card,
+html[data-ws-theme="dark"] .webmaster-map-school{background:#1b2922!important;color:#e6eee9;border-color:#34483c!important}
+html[data-ws-theme="dark"] .account-settings-card .sub,
+html[data-ws-theme="dark"] .webmaster-preferences .sub{color:#b7c7bd}
+html[data-ws-theme="dark"] .account-settings-card input:not([type="checkbox"]):not([type="color"]),
+html[data-ws-theme="dark"] .account-settings-card select{background:#101a14;color:#e6eee9;border-color:#465b4d}
+html[data-ws-theme="dark"] .account-settings-card h3{color:#f3d35d}
+body.webmaster-dashboard #webmasterNav button[data-page="settings"].active{border-color:var(--ws-admin-accent)!important}
