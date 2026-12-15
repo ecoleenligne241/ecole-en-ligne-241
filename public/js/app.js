@@ -40,6 +40,81 @@ let currentUser=null,currentProfile=null,currentSchoolData=null,openedSchoolProf
 let parentViewMode=false;let blogPeopleCache=[];let activeBlogPhoto=null;let pendingSharedPostId=null;let activeSchoolConversationId=null;let messagingLiveChannel=null;
 function show(view){if(view==="loginView"){const baby=$("loginBabyImage"),openingBaby=$("platformOpeningSplashImage");if(baby&&openingBaby?.src){baby.src=openingBaby.src;baby.classList.remove("hidden")}const logo=$("brandLogo"),fallback=$("brandLogoFallback"),platformLogo=platformOpeningImageUrl||"./app-icon.svg";if(logo&&platformLogo){logo.onerror=()=>{logo.onerror=null;logo.classList.add("hidden");fallback?.classList.remove("hidden")};logo.src=platformLogo;logo.classList.remove("hidden");fallback?.classList.add("hidden");$("brandName").textContent="WEB SCHOOL 241";$("topAccountLabel").textContent="PLATEFORME ÉDUCATIVE"}}["loginView","schoolChoiceView","activationView","webmasterView","memberView","notificationPage","parentPublicView"].forEach(id=>$(id)?.classList.toggle("hidden",id!==view));$("canteenWorkspace")?.classList.add("hidden");$("studentWorkspace").classList.toggle("hidden",view!=="memberView"||(currentProfile&&currentProfile.role==="parent"));$("parentJspPanel")?.classList.add("hidden");$("notificationPanel")?.classList.add("hidden");document.body.classList.toggle("webmaster-dashboard",!!(currentProfile&&currentProfile.role==="webmaster_admin"&&["webmasterView","notificationPage","parentPublicView"].includes(view)));document.body.classList.toggle("member-dashboard",!!(currentProfile&&currentProfile.role!=="webmaster_admin"&&["memberView","notificationPage","parentPublicView"].includes(view)));document.body.classList.toggle("parent-scroll-mode",!!(currentProfile&&currentProfile.role==="parent"&&["memberView","notificationPage","parentPublicView"].includes(view)));if(["webmasterView","memberView","notificationPage","parentPublicView"].includes(view)){document.body.classList.add("dashboard-fixed");$("menuToggle")?.classList.toggle("hidden",view==="parentPublicView")}else{document.body.classList.remove("dashboard-fixed","webmaster-dashboard","member-dashboard");$("menuToggle")?.classList.add("hidden")} $("globalSearchToggle")?.classList.toggle("hidden",!["webmasterView","memberView"].includes(view)||!adminSearchEnabled());$("globalMessagingShortcut")?.classList.toggle("hidden",!["webmasterView","memberView"].includes(view))}
 let dashboardReturnView="memberView";
+
+async function loadSchoolPersonnelPanel(){
+ const host=$("schoolPersonnelRows"),status=$("schoolPersonnelStatus");
+ if(!host||!currentProfile?.school_id)return;
+ const role=currentProfile.role,isSecretary=role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary();
+ $("schoolPersonnelSubtitle").textContent=isSecretary?"Inscription des élèves et gestion de leur statut.":"Gestion du personnel, des élèves et des classes de votre établissement.";
+ const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"list-students"}});
+ if(error||data?.error){host.innerHTML='<div class="empty">Chargement impossible : '+escapeHtml(data?.error||error?.message||"erreur inconnue")+'</div>';return}
+ const students=data.students||[];
+ let staff=[];
+ if(!isSecretary){
+  const r=await client.functions.invoke("create-school-member",{body:{action:"list-staff"}});
+  if(r.error||r.data?.error){status.textContent="Personnel indisponible : "+(r.data?.error||r.error?.message);return}
+  staff=r.data.staff||[];
+ }
+ host.innerHTML=[...staff.map(p=>({kind:"staff",id:p.user_id,name:[p.first_name,p.last_name].filter(Boolean).join(" "),detail:p.position_title||p.role,role:p.role})),...students.map(e=>({kind:"student",id:e.id,name:[e.students?.first_name,e.students?.last_name].filter(Boolean).join(" "),detail:(e.students?.student_number||"")+(e.classrooms?.name?" · "+e.classrooms.name:"")+" · "+(e.status==="suspended"?"Suspendu":"Actif"),status:e.status}))].map(x=>'<article class="personnel-agent-row"><div class="personnel-agent-main"><strong>'+escapeHtml(x.name||"Sans nom")+'</strong><small>'+escapeHtml(x.detail||"")+'</small></div><span class="personnel-agent-status">'+(x.kind==="student"?(x.status==="suspended"?"Suspendu":"Élève"):escapeHtml(x.detail||"Personnel"))+'</span></article>').join("")||'<div class="empty">Aucun membre ni élève enregistré.</div>';
+}
+function setupSchoolPersonnelControls(){
+ const panel=$("schoolPersonnelPanel");if(!panel||panel.dataset.bound==="true")return;panel.dataset.bound="true";
+ const status=$("schoolPersonnelStatus"),rows=$("schoolPersonnelRows");
+ const role=()=>currentProfile?.role;
+ const secretary=()=>role()==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary();
+ const leadership=()=>["school_founder","school_director"].includes(role());
+ const buttons=[["schoolPersonnelAddButton","add"],["schoolPersonnelRemoveButton","remove"],["schoolPersonnelAssignButton","assign"]];
+ const setMode=mode=>buttons.forEach(([id,key])=>$(id).setAttribute("aria-pressed",String(mode===key)));
+ const invoke=async body=>{const {data,error}=await client.functions.invoke("create-school-member",{body});if(error||data?.error)throw new Error(data?.error||error?.message||"Opération impossible.");return data};
+ const loadClasses=async()=>{const {data,error}=await client.from("classrooms").select("id,name,grade_level,capacity").eq("school_id",currentProfile.school_id).order("name");if(error)throw error;return data||[]};
+ const openModal=(title,content,onReady)=>{const modal=document.createElement("div");modal.className="personnel-agent-modal";modal.innerHTML='<section class="personnel-agent-dialog" role="dialog" aria-modal="true"><button type="button" class="personnel-agent-close" aria-label="Fermer">×</button><div class="eyebrow">PERSONNEL DE L’ÉTABLISSEMENT</div><h3>'+title+'</h3><form id="schoolPersonnelModalForm">'+content+'<p class="personnel-agent-message" id="schoolPersonnelModalMessage" role="status"></p><div class="personnel-agent-buttons"><button type="button" class="btn secondary" id="schoolPersonnelCancel">Annuler</button><button type="submit" class="btn primary" id="schoolPersonnelSubmit">Enregistrer</button></div></form></section>';document.body.append(modal);const close=()=>modal.remove();modal.querySelector(".personnel-agent-close").onclick=close;$("schoolPersonnelCancel").onclick=close;modal.addEventListener("click",e=>{if(e.target===modal)close()});onReady?.(modal,close);return modal};
+ const field=(label,id,type="text",required=true,placeholder="")=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" '+(required?"required":"")+' placeholder="'+placeholder+'"></div>';
+ const classOptions=classes=>'<option value="">Choisir une classe…</option>'+classes.map(c=>'<option value="'+escapeHtml(c.id)+'">'+escapeHtml(c.name)+'</option>').join("");
+ const add=async()=>{
+  const modal=openModal("Ajouter",'<div class="field"><label for="spKind">Que souhaites-tu ajouter ?</label><select id="spKind"><option value="member">Membre du personnel</option><option value="student">Élève</option><option value="class">Salle de classe</option></select></div><div id="spFields"></div>');
+  const kind=$("spKind"),fields=$("spFields"),form=$("schoolPersonnelModalForm"),message=$("schoolPersonnelModalMessage"),submit=$("schoolPersonnelSubmit");
+  let classes=[];try{classes=await loadClasses()}catch(e){message.textContent="Classes indisponibles : "+e.message}
+  const render=()=>{
+   if(kind.value==="class"){fields.innerHTML=field("Nom de la classe *","spClassName")+field("Niveau scolaire","spGrade", "text",false)+field("Capacité *","spCapacity","number",true,"30");}
+   else if(kind.value==="student"){fields.innerHTML=field("Prénom de l’élève *","spFirst")+field("Nom de l’élève *","spLast")+field("Date de naissance","spBirth","date",false)+'<div class="field"><label for="spGender">Sexe</label><select id="spGender"><option value="">Non précisé</option><option value="male">Masculin</option><option value="female">Féminin</option></select></div><div class="field"><label for="spClass">Classe *</label><select id="spClass" required>'+classOptions(classes)+'</select></div><h4>Coordonnées du parent — compte Parent.E automatique</h4>'+field("Prénom du parent *","spParentFirst")+field("Nom du parent *","spParentLast")+field("Téléphone du parent *","spParentPhone","tel",true,"+241…")+field("E-mail du parent","spParentEmail","email",false)+'<div class="field"><label for="spRelationship">Lien avec l’enfant</label><select id="spRelationship"><option value="parent">Parent</option><option value="mother">Mère</option><option value="father">Père</option><option value="guardian">Tuteur / Tutrice</option></select></div>';}
+   else{fields.innerHTML='<div class="field"><label for="spRole">Fonction *</label><select id="spRole"><option value="school_staff">Secrétaire / Coordinateur / Personnel administratif</option><option value="teacher">Enseignant</option>'+(role()==="school_founder"?'<option value="school_director">Directeur</option>':"")+'</select></div>'+field("Intitulé précis du poste * (ou « Autre »)","spTitle")+field("Prénom *","spFirst")+field("Nom *","spLast")+field("Téléphone","spPhone","tel",false)+field("Adresse e-mail *","spEmail","email")+field("Mot de passe provisoire * (12 caractères minimum)","spPassword","password")+field("Date de prise de poste *","spDate","date",true,new Date().toISOString().slice(0,10))+'<div class="field"><label for="spClass">Classe (obligatoire pour un enseignant)</label><select id="spClass">'+classOptions(classes)+'</select></div>';}
+  };
+  kind.onchange=render;render();
+  form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;message.textContent="Enregistrement sécurisé…";try{
+   let result;
+   if(kind.value==="class")result=await invoke({action:"create-classroom",name:$("spClassName").value.trim(),grade_level:$("spGrade").value.trim(),capacity:Number($("spCapacity").value||30)});
+   else if(kind.value==="student")result=await invoke({action:"create-student",first_name:$("spFirst").value.trim(),last_name:$("spLast").value.trim(),birth_date:$("spBirth").value||null,gender:$("spGender").value||null,classroom_id:$("spClass").value,parent_first_name:$("spParentFirst").value.trim(),parent_last_name:$("spParentLast").value.trim(),parent_phone:$("spParentPhone").value.trim(),parent_email:$("spParentEmail").value.trim(),parent_relationship:$("spRelationship").value});
+   else result=await invoke({action:"create-staff",role:$("spRole").value,position_title:$("spTitle").value.trim(),first_name:$("spFirst").value.trim(),last_name:$("spLast").value.trim(),phone:$("spPhone").value.trim(),email:$("spEmail").value.trim(),password:$("spPassword").value,effective_date:$("spDate").value,classroom_id:$("spClass").value});
+   message.textContent=result.message||"Enregistrement terminé.";
+   if(result.parent_account_created)message.textContent+=" Identifiant Parent.E : "+result.parent_login_identifier+" · Mot de passe provisoire : "+result.parent_temporary_password+" (à remettre confidentiellement).";
+   await loadSchoolPersonnelPanel();submit.disabled=false;submit.textContent="Terminer";form.onsubmit=ev=>{ev.preventDefault();modal.remove()};
+  }catch(err){message.textContent="Échec : "+err.message;submit.disabled=false}
+  };
+ };
+ const remove=async()=>{
+  if(!leadership()&&!secretary())return;
+  const modal=openModal("Retirer",'<p class="sub">Choisis une personne ou un élève. La secrétaire ne peut retirer personne.</p><div id="spRemoveRows" class="personnel-agent-list"></div>');
+  const box=$("spRemoveRows");box.innerHTML='<div class="empty">Chargement…</div>';
+  try{const data=await invoke({action:"list-students"});let staff=[];if(leadership()){const r=await invoke({action:"list-staff"});staff=r.staff||[]}
+   const students=data.students||[];
+   box.innerHTML=[...staff.map(x=>({kind:"staff",id:x.user_id,name:[x.first_name,x.last_name].filter(Boolean).join(" "),label:x.position_title||x.role})),...students.map(x=>({kind:"student",id:x.id,name:[x.students?.first_name,x.students?.last_name].filter(Boolean).join(" "),label:x.classrooms?.name||"Élève"}))].map(x=>'<div class="personnel-agent-row"><div class="personnel-agent-main"><strong>'+escapeHtml(x.name)+'</strong><small>'+escapeHtml(x.label)+'</small></div><button class="btn secondary" type="button" data-kind="'+x.kind+'" data-id="'+escapeHtml(x.id)+'">Retirer</button></div>').join("")||'<div class="empty">Aucun élément à retirer.</div>';
+   box.querySelectorAll("button[data-id]").forEach(b=>b.onclick=async()=>{if(!confirm("Confirmer le retrait ? Les dossiers et historiques seront conservés."))return;b.disabled=true;try{const r=await invoke(b.dataset.kind==="staff"?{action:"remove-staff",user_id:b.dataset.id}:{action:"remove-student",enrollment_id:b.dataset.id});status.textContent=r.message;await loadSchoolPersonnelPanel();b.closest(".personnel-agent-row")?.remove()}catch(e){status.textContent=e.message;b.disabled=false}});
+  }catch(e){box.innerHTML='<div class="empty">'+escapeHtml(e.message)+'</div>'}
+ };
+ const assign=async()=>{
+  if(!leadership())return;
+  const modal=openModal("Affecter à une classe",'<div class="field"><label for="spAssignMember">Enseignant / membre *</label><select id="spAssignMember" required></select></div><div class="field"><label for="spAssignClass">Classe *</label><select id="spAssignClass" required></select></div>');
+  const member=$("spAssignMember"),room=$("spAssignClass"),form=$("schoolPersonnelModalForm"),message=$("schoolPersonnelModalMessage"),submit=$("schoolPersonnelSubmit");
+  try{const [staffData,classes]=await Promise.all([invoke({action:"list-staff"}),loadClasses()]);member.innerHTML='<option value="">Choisir…</option>'+(staffData.staff||[]).filter(x=>["teacher","school_staff"].includes(x.role)).map(x=>'<option value="'+escapeHtml(x.user_id)+'">'+escapeHtml([x.first_name,x.last_name].filter(Boolean).join(" "))+' · '+escapeHtml(x.position_title||x.role)+'</option>').join("");room.innerHTML=classOptions(classes)}catch(e){message.textContent=e.message;submit.disabled=true;return}
+  form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{const r=await invoke({action:"assign-staff",user_id:member.value,classroom_id:room.value});message.textContent=r.message;submit.textContent="Terminer";submit.disabled=false;form.onsubmit=ev=>{ev.preventDefault();modal.remove()}}catch(err){message.textContent=err.message;submit.disabled=false}};
+ };
+ $("schoolPersonnelAddButton").onclick=()=>{setMode("add");add()};
+ $("schoolPersonnelRemoveButton").onclick=()=>{setMode("remove");remove()};
+ $("schoolPersonnelAssignButton").onclick=()=>{setMode("assign");assign()};
+ $("schoolPersonnelRemoveButton").disabled=secretary();
+ $("schoolPersonnelAssignButton").disabled=secretary();
+}
+
 function setupQuickNav(view){
  const nav=$(view==="webmasterView"?"webmasterNav":"memberNav");if(!nav)return;
  // Menu Webmaster : Accueil puis Personnel. Les paramètres du compte et la déconnexion
@@ -425,7 +500,7 @@ function setupQuickNav(view){
   /* Le panneau JSP est un panneau partagé placé directement dans main : le gérer explicitement évite qu'un parent de navigation le laisse masqué. */
   if(jspPanel){if(page==="jsp"){jspPanel.classList.remove("hidden");jspPanel.style.setProperty("display","block","important");jspPanel.style.setProperty("visibility","visible","important");jspPanel.style.setProperty("opacity","1","important");}else{jspPanel.classList.add("hidden");jspPanel.style.removeProperty("display");jspPanel.style.removeProperty("visibility");jspPanel.style.removeProperty("opacity");}}
   closeDrawer();
-  if(page==="settings")loadAccountSettings();if(page==="services")loadManagedServices();if(page==="admin"){if(wm)loadAdminSchoolOptions();else if(["school_founder","school_director"].includes(role)){loadSchoolPeoplePanel();loadAdminClassOptions();}else if(typeof adminIsSecretary==="function"&&adminIsSecretary())loadAdminClassOptions();}
+  if(page==="settings")loadAccountSettings();if(page==="services")loadManagedServices();if(page==="admin"){if(wm)loadAdminSchoolOptions();else{setupSchoolPersonnelControls();loadSchoolPersonnelPanel();if(["school_founder","school_director"].includes(role))loadAdminClassOptions();}}
   if(page==="blog")loadSchoolBlog();
    if(page==="accounting-school")loadSchoolCashbook();
   if(page==="messaging-hub"&&pendingSharedPostId){setTimeout(()=>{const status=$("messageStartStatus");if(status)status.textContent="La photo est prête à être partagée. Choisissez un destinataire, puis envoyez-la dans la conversation."},0)}
