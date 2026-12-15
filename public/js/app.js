@@ -292,6 +292,7 @@ function setupQuickNav(view){
    }else if(page==="settings"){
     const settings=$("accountSettingsPanel");
     if(settings){settings.classList.remove("hidden");settings.style.removeProperty("display");settings.style.setProperty("display","block","important");}
+    loadAccountSettings();
    }else{
     const home=$("webmasterNewBase");
     if(home){home.classList.remove("hidden");home.style.setProperty("display","flex","important");}
