@@ -42,8 +42,8 @@ function show(view){if(view==="loginView"){const baby=$("loginBabyImage"),openin
 let dashboardReturnView="memberView";
 function setupQuickNav(view){
  const nav=$(view==="webmasterView"?"webmasterNav":"memberNav");if(!nav)return;
- // Menu Webmaster volontairement réduit à Accueil. La déconnexion reste
- // le bouton unique #drawerLogout, séparé du menu et ancré en bas du tiroir.
+ // Menu Webmaster : Accueil puis Personnel. Les paramètres du compte et la déconnexion
+ // restent accessibles depuis les commandes déjà présentes dans le tiroir.
  if(view==="webmasterView"){
   nav.replaceChildren();
   const homeButton=document.createElement("button");
@@ -51,7 +51,11 @@ function setupQuickNav(view){
   homeButton.dataset.page="home";
   homeButton.textContent="Accueil";
   homeButton.className="active";
-  nav.append(homeButton);
+  const personnelButton=document.createElement("button");
+  personnelButton.type="button";
+  personnelButton.dataset.page="personnel";
+  personnelButton.textContent="Personnel";
+  nav.append(homeButton,personnelButton);
   const drawer=$("drawerMenu"),installButton=$("installAppBtn");
   if(drawer){drawer.replaceChildren();if(installButton)drawer.appendChild(installButton);drawer.appendChild(nav);}
   const hideWebmasterSections=()=>{
@@ -60,19 +64,30 @@ function setupQuickNav(view){
    });
    const home=$("webmasterNewBase");
    if(home){home.classList.add("hidden");home.style.setProperty("display","none","important");}
-   $("webmasterPersonnelPanel")?.classList.add("hidden");
+   const personnel=$("webmasterPersonnelPanel");
+   if(personnel){personnel.classList.add("hidden");personnel.style.setProperty("display","none","important");}
   };
-  const showWebmasterHome=()=>{
+  const showWebmasterPage=page=>{
    closeWebmasterDirectory();
    hideWebmasterSections();
-   const home=$("webmasterNewBase");
-   if(home){home.classList.remove("hidden");home.style.setProperty("display","flex","important");}
-   homeButton.classList.add("active");
+   homeButton.classList.toggle("active",page==="home");
+   personnelButton.classList.toggle("active",page==="personnel");
+   const ribbon=$("activeSectionRibbon");
+   if(ribbon){ribbon.textContent=page==="personnel"?"PERSONNEL":"";ribbon.classList.toggle("hidden",page!=="personnel");}
+   if(page==="personnel"){
+    const personnel=$("webmasterPersonnelPanel");
+    if(personnel){personnel.classList.remove("hidden");personnel.style.setProperty("display","block","important");}
+   }else{
+    const home=$("webmasterNewBase");
+    if(home){home.classList.remove("hidden");home.style.setProperty("display","flex","important");}
+   }
+   window.__wsCurrentPage=page;
    closeDrawer();
   };
-  homeButton.onclick=()=>{showWebmasterHome();renderWebmasterMemory();};
+  homeButton.onclick=()=>{showWebmasterPage("home");renderWebmasterMemory();};
+  personnelButton.onclick=()=>showWebmasterPage("personnel");
   $("refreshMemoryStats")?.addEventListener("click",renderWebmasterMemory);
-  showWebmasterHome();
+  showWebmasterPage("home");
   renderWebmasterMemory();
   return;
  }
