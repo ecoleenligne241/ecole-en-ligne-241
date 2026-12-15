@@ -3209,3 +3209,23 @@ body.webmaster-dashboard #globalSearchToggle{right:73px!important;left:auto!impo
  body.webmaster-dashboard #globalMessagingShortcut{right:39px!important}
  body.webmaster-dashboard #globalSearchToggle{right:73px!important}
 }
+
+
+/* B 241 — navbar réellement fixe : elle reste ancrée en haut du viewport
+   pendant le défilement de toutes les pages de l'espace connecté. */
+body.webmaster-dashboard .top,
+body.member-dashboard .top,
+body.dashboard-fixed .top,
+body.parent-scroll-mode .top{
+  position:fixed!important;
+  top:0!important;
+  left:0!important;
+  right:0!important;
+  z-index:100010!important;
+}
+body.webmaster-dashboard .shell,
+body.member-dashboard .shell,
+body.dashboard-fixed .shell,
+body.parent-scroll-mode .shell{
+  padding-top:var(--ws-top-height,50px)!important;
+}
