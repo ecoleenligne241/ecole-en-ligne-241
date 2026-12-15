@@ -53,6 +53,15 @@ input,textarea,select,[contenteditable="true"],[contenteditable=""],.allow-copy{
 .schoolrow{cursor:pointer;transition:background .18s,transform .18s}
 .schoolrow:hover,.schoolrow:focus{background:#f0f8f2;transform:translateY(-1px);outline:2px solid #d7eadc;outline-offset:2px}
 .school-profile{margin-top:18px}.profile-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.profile-logo{width:100px;height:100px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px}.profile-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.profile-metric{background:#f5f8f6;border:1px solid var(--line);border-radius:13px;padding:14px}.profile-metric strong{display:block;font-size:23px}.profile-metric small{color:var(--muted)}.profile-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.danger{background:#fff0f0;color:#a52e2e}.profile-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.profile-info>div{padding:11px;background:#fafcfb;border:1px solid var(--line);border-radius:10px}.profile-info small{display:block;color:var(--muted);font-size:11px}.profile-info strong{overflow-wrap:anywhere}@media(max-width:650px){.profile-metrics{grid-template-columns:1fr 1fr}.profile-info{grid-template-columns:1fr}}
+/* Récapitulatif des effectifs de la plateforme */
+.webmaster-count-chart{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--surface,#fff)}
+.webmaster-count-chart h3{margin:0 0 12px;font-size:14px}
+.webmaster-count-row{display:grid;grid-template-columns:minmax(105px,1fr) minmax(90px,2fr) 48px;align-items:center;gap:9px;margin:10px 0}
+.webmaster-count-label{font-size:12px;font-weight:750;color:var(--ink)}
+.webmaster-count-track{height:10px;border-radius:99px;background:#edf2ee;overflow:hidden}
+.webmaster-count-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#14764b,#e0b21d,#1769a6);transition:width .5s ease}
+.webmaster-count-value{font-size:13px;font-weight:850;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+@media(max-width:420px){.webmaster-count-row{grid-template-columns:92px minmax(60px,1fr) 40px;gap:7px}.webmaster-count-label{font-size:11px}}
 /* Suivi compact du stockage : une seule jauge par établissement */
 .storage-mini{margin-top:7px;max-width:560px}.storage-mini-line{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .storage-track{position:relative;height:7px;min-width:115px;max-width:260px;flex:1;border-radius:99px;overflow:hidden;background:#edf2ee;isolation:isolate}.storage-fill{position:relative;z-index:1;height:100%;min-width:2px;border-radius:99px;max-width:100%;background:#2c9b63;transition:width .45s ease,background-color .3s ease}.storage-fill.warning{background:#e8bd36}.storage-fill.orange{background:#ed8b2c}.storage-fill.critical{background:#c74747}.storage-thresholds{display:flex;justify-content:space-between;gap:5px;max-width:260px;margin:3px 0 0 0;font-size:9px;color:var(--muted)}.storage-thresholds span{white-space:nowrap}.storage-thresholds .yellow{color:#a27b00}.storage-thresholds .orange{color:#c66a18}.storage-thresholds .red{color:#b83232}
@@ -1155,7 +1164,7 @@ body.member-dashboard main>:not(#memberView):not(#notificationPage):not(#parentP
 <section id="activationView" class="hidden"><div class="hero"><div class="eyebrow">Activation sécurisée</div><h1>Bienvenue dans Web School 241</h1><p>Choisissez votre mot de passe personnel pour activer votre compte.</p></div><div class="panel" style="max-width:520px;margin:auto"><form id="activationForm"><div class="field"><label for="activationPassword">Nouveau mot de passe</label><input id="activationPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="activationPasswordConfirm">Confirmer le mot de passe</label><input id="activationPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required></div><div id="activationError" class="error" role="alert"></div><button class="btn primary" type="submit" id="activateAccountButton">Activer mon compte</button></form></div></section>
 <section id="webmasterView" class="hidden">
 <div class="dashhead"><div><div class="eyebrow">Administration globale</div><h2>Espace Webmaster</h2><p id="webmasterName">Connecté en tant que Webmaster administrateur.</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button class="btn secondary" id="platformOpeningShortcut" type="button">Modifier l’image de démarrage</button></div></div>
-<nav class="quicknav" id="webmasterNav"></nav><section id="webmasterNewBase" class="new-base-workspace"><div class="memory-grid memory-grid-four"><article class="memory-card"><div class="memory-card-head"><strong>Stockage données</strong><span id="memoryDatabaseGlobalPercent">100 %</span></div><div class="memory-track" role="img" aria-label="Stockage données disponible"><div id="memoryDatabaseGlobalBar" class="memory-bar memory-global-bar level-green"></div></div><div class="memory-capacity" id="memoryDatabaseCapacityGlobal">Capacité : — Go</div></article><article class="memory-card"><div class="memory-card-head"><strong>Attention données</strong><span id="memoryDatabaseAttentionPercent">0 %</span></div><div class="memory-track" role="img" aria-label="Données consommées"><div id="memoryDatabaseAttentionBar" class="memory-bar memory-remaining-bar level-green"></div></div><div class="memory-capacity" id="memoryDatabaseCapacityAttention">Capacité : — Go</div></article><article class="memory-card"><div class="memory-card-head"><strong>Stockage photos et fichiers</strong><span id="memoryFilesGlobalPercent">100 %</span></div><div class="memory-track" role="img" aria-label="Stockage photos disponible"><div id="memoryFilesGlobalBar" class="memory-bar memory-global-bar level-green"></div></div><div class="memory-capacity" id="memoryFilesCapacityGlobal">Capacité : — Go</div></article><article class="memory-card"><div class="memory-card-head"><strong>Attention photos et fichiers</strong><span id="memoryFilesAttentionPercent">0 %</span></div><div class="memory-track" role="img" aria-label="Photos consommées"><div id="memoryFilesAttentionBar" class="memory-bar memory-remaining-bar level-green"></div></div><div class="memory-capacity" id="memoryFilesCapacityAttention">Capacité : — Go</div></article></div></section>
+<nav class="quicknav" id="webmasterNav"></nav><section id="webmasterNewBase" class="new-base-workspace"><div class="memory-grid memory-grid-four"><article class="memory-card"><div class="memory-card-head"><strong>Stockage données</strong><span id="memoryDatabaseGlobalPercent">100 %</span></div><div class="memory-track" role="img" aria-label="Stockage données disponible"><div id="memoryDatabaseGlobalBar" class="memory-bar memory-global-bar level-green"></div></div><div class="memory-capacity" id="memoryDatabaseCapacityGlobal">Capacité : — Go</div></article><article class="memory-card"><div class="memory-card-head"><strong>Attention données</strong><span id="memoryDatabaseAttentionPercent">0 %</span></div><div class="memory-track" role="img" aria-label="Données consommées"><div id="memoryDatabaseAttentionBar" class="memory-bar memory-remaining-bar level-green"></div></div><div class="memory-capacity" id="memoryDatabaseCapacityAttention">Capacité : — Go</div></article><article class="memory-card"><div class="memory-card-head"><strong>Stockage photos et fichiers</strong><span id="memoryFilesGlobalPercent">100 %</span></div><div class="memory-track" role="img" aria-label="Stockage photos disponible"><div id="memoryFilesGlobalBar" class="memory-bar memory-global-bar level-green"></div></div><div class="memory-capacity" id="memoryFilesCapacityGlobal">Capacité : — Go</div></article><article class="memory-card"><div class="memory-card-head"><strong>Attention photos et fichiers</strong><span id="memoryFilesAttentionPercent">0 %</span></div><div class="memory-track" role="img" aria-label="Photos consommées"><div id="memoryFilesAttentionBar" class="memory-bar memory-remaining-bar level-green"></div></div><div class="memory-capacity" id="memoryFilesCapacityAttention">Capacité : — Go</div></article></div><div class="webmaster-count-chart" id="webmasterCountsChart"><h3>Effectifs de la plateforme</h3><div class="webmaster-count-row"><span class="webmaster-count-label">Établissements</span><div class="webmaster-count-track"><div class="webmaster-count-fill" id="webmasterCountSchoolsBar"></div></div><strong class="webmaster-count-value" id="webmasterCountSchools">—</strong></div><div class="webmaster-count-row"><span class="webmaster-count-label">Agents</span><div class="webmaster-count-track"><div class="webmaster-count-fill" id="webmasterCountAgentsBar"></div></div><strong class="webmaster-count-value" id="webmasterCountAgents">—</strong></div><div class="webmaster-count-row"><span class="webmaster-count-label">Personnel</span><div class="webmaster-count-track"><div class="webmaster-count-fill" id="webmasterCountStaffBar"></div></div><strong class="webmaster-count-value" id="webmasterCountStaff">—</strong></div><div class="webmaster-count-row"><span class="webmaster-count-label">Élèves</span><div class="webmaster-count-track"><div class="webmaster-count-fill" id="webmasterCountStudentsBar"></div></div><strong class="webmaster-count-value" id="webmasterCountStudents">—</strong></div></div></section>
 <div class="panel hidden" data-nav-page="personnel" id="webmasterPersonnelPanel">
  <div class="dashhead"><div><div class="eyebrow">Gestion des équipes commerciales</div><h2>Personnel</h2><p class="sub">Ajoute, retire, affecte ou simule le remplacement d’un agent commercial.</p></div><button class="btn secondary" id="refreshCommercialAgents" type="button">Actualiser</button></div>
  <div class="rolebox"><div class="sectionhead"><h3>Ajouter un agent commercial</h3><span class="tag">+</span></div>
@@ -3193,6 +3202,7 @@ async function loadStorageUsage(){
  }catch(err){console.warn("Suivi du stockage indisponible",err?.message||err);return null}
 }
 async function renderWebmasterMemory(){
+ renderWebmasterCountsChart();
  const ids=["memoryDatabaseGlobalBar","memoryDatabaseAttentionBar","memoryFilesGlobalBar","memoryFilesAttentionBar"];
  if(!$(ids[0])||currentProfile?.role!=="webmaster_admin")return;
  const data=await loadStorageUsage();
@@ -3223,6 +3233,38 @@ async function renderWebmasterMemory(){
  setGauge("memoryDatabaseAttentionBar","memoryDatabaseAttentionPercent",dbUsedPct,"right","used");
  setGauge("memoryFilesGlobalBar","memoryFilesGlobalPercent",100-filesUsedPct,"left","available");
  setGauge("memoryFilesAttentionBar","memoryFilesAttentionPercent",filesUsedPct,"right","used");
+}
+async function renderWebmasterCountsChart(){
+ const host=$("webmasterCountsChart");
+ if(!host||currentProfile?.role!=="webmaster_admin")return;
+ const ids=["webmasterCountSchools","webmasterCountAgents","webmasterCountStaff","webmasterCountStudents"];
+ const bars=["webmasterCountSchoolsBar","webmasterCountAgentsBar","webmasterCountStaffBar","webmasterCountStudentsBar"];
+ try{
+  const year=currentAcademicYear();
+  const [totalsRes,peopleRes,agentsRes]=await Promise.all([
+   client.rpc("webmaster_platform_totals",{p_academic_year:year}),
+   client.rpc("webmaster_school_people_totals",{p_academic_year:year}),
+   client.from("commercial_agents").select("id",{count:"exact",head:true}).eq("status","active")
+  ]);
+  if(totalsRes.error)throw totalsRes.error;
+  if(peopleRes.error)throw peopleRes.error;
+  if(agentsRes.error)throw agentsRes.error;
+  const totals=totalsRes.data?.[0]||{};
+  const schools=Math.max(0,Number(totals.establishment_count)||0);
+  const agents=Math.max(0,Number(agentsRes.count)||0);
+  const staff=(peopleRes.data||[]).reduce((sum,row)=>sum+Math.max(0,Number(row.administrator_count)||0),0);
+  const students=Math.max(0,Number(totals.student_count)||0);
+  const values=[schools,agents,staff,students],max=Math.max(1,...values);
+  values.forEach((value,index)=>{
+   const label=$(ids[index]),bar=$(bars[index]);
+   if(label)label.textContent=value.toLocaleString("fr-FR");
+   if(bar)bar.style.width=(value/max*100)+"%";
+  });
+ }catch(err){
+  console.warn("Effectifs globaux indisponibles",err?.message||err);
+  ids.forEach(id=>{if($(id))$(id).textContent="—"});
+  bars.forEach(id=>{if($(id))$(id).style.width="0%"});
+ }
 }
 async function loadCommercialAgents(){
  const host=$("commercialAgentList");if(!host)return;
