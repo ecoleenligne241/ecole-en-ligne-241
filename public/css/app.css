@@ -2862,3 +2862,12 @@ body.webmaster-directory-open{overflow:hidden}
 #schoolPersonnelPanel #schoolPersonnelRows{width:min(100%,620px);max-height:calc(100dvh - 390px);overflow-y:auto;overscroll-behavior:contain;margin:8px auto 0}
 #schoolPersonnelPanel #schoolPersonnelRows .personnel-agent-row[hidden]{display:none!important}
 @media(max-width:520px){#schoolPersonnelPanel .personnel-workspace{padding:0 2px 12px}#schoolPersonnelPanel .commercial-toolbar{gap:12px}#schoolPersonnelPanel #schoolPersonnelRows{max-height:calc(100dvh - 365px)}}
+
+.messaging-inbox-title{font-size:16px;font-weight:800;letter-spacing:.04em;text-align:center;padding:5px 0 1px;color:var(--ink,#17352a)}
+.messaging-inbox-meta i{background:#e53935;box-shadow:0 0 0 3px rgba(229,57,53,.12)}
+.messaging-read-mark{display:none!important}
+.new-message-fab{right:8px;bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+.message-recipient-confirm{width:100%;margin:10px 0}
+.message-compose-after-confirm:not(.hidden){display:block}
+#platformMessageStart,#startSchoolConversation{width:46px;height:46px;min-width:46px;border-radius:50%;font-size:0;display:grid;place-items:center;padding:0}
+#platformMessageStart::before,#startSchoolConversation::before{content:'➤';font-size:22px;line-height:1;transform:rotate(-20deg)}
