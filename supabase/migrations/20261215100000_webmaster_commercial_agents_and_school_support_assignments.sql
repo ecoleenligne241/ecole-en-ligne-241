@@ -92,3 +92,61 @@ using (ended_at is null and exists (
 
 grant select, insert, update, delete on public.commercial_agents to authenticated;
 grant select, insert, update, delete on public.school_agent_assignments to authenticated;
+
+
+create or replace function public.webmaster_assign_support_agent(p_school_id uuid, p_agent_id uuid, p_reason text default 'Assistance à l’utilisation de Web School 241')
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare v_assignment_id uuid;
+begin
+  if not exists (
+    select 1 from public.profiles p
+    where p.user_id = auth.uid() and p.role = 'webmaster_admin' and p.school_id is null
+  ) then
+    raise exception 'Accès réservé au Webmaster.';
+  end if;
+  if not exists (select 1 from public.schools s where s.id = p_school_id) then
+    raise exception 'Établissement introuvable.';
+  end if;
+  if not exists (select 1 from public.commercial_agents a where a.id = p_agent_id and a.status = 'active') then
+    raise exception 'Cet agent n’est pas actif.';
+  end if;
+  update public.school_agent_assignments
+     set ended_at = now(), ended_by = auth.uid()
+   where school_id = p_school_id and ended_at is null;
+  insert into public.school_agent_assignments(school_id, agent_id, assignment_reason, assigned_by)
+  values (p_school_id, p_agent_id, coalesce(nullif(trim(p_reason),''), 'Assistance à l’utilisation de Web School 241'), auth.uid())
+  returning id into v_assignment_id;
+  return v_assignment_id;
+end;
+$$;
+
+create or replace function public.webmaster_terminate_commercial_agent(p_agent_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (
+    select 1 from public.profiles p
+    where p.user_id = auth.uid() and p.role = 'webmaster_admin' and p.school_id is null
+  ) then
+    raise exception 'Accès réservé au Webmaster.';
+  end if;
+  update public.commercial_agents
+     set status = 'terminated', terminated_at = coalesce(terminated_at, now())
+   where id = p_agent_id and status = 'active';
+  update public.school_agent_assignments
+     set ended_at = now(), ended_by = auth.uid()
+   where agent_id = p_agent_id and ended_at is null;
+end;
+$$;
+
+revoke all on function public.webmaster_assign_support_agent(uuid,uuid,text) from public;
+revoke all on function public.webmaster_terminate_commercial_agent(uuid) from public;
+grant execute on function public.webmaster_assign_support_agent(uuid,uuid,text) to authenticated;
+grant execute on function public.webmaster_terminate_commercial_agent(uuid) to authenticated;
