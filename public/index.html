@@ -214,7 +214,19 @@
  </aside><section class="message-thread"><div id="platformMessageThread"><div class="empty">Choisissez une conversation ou démarrez un nouvel échange.</div></div></section></div>
 </div><section id="memberView" class="hidden">
 <div class="dashhead"><div><div class="eyebrow">Espace personnel</div><h2 id="memberTitle">Bienvenue</h2><p id="memberDescription">Votre compte est authentifié.</p></div></div>
-<nav class="quicknav" id="memberNav"></nav><section id="memberNewBase" class="new-base-workspace"><div class="eyebrow">Nouvelle base</div><h2>Nouvel espace en préparation</h2><p>Les espaces des établissements seront reconstruits après la nouvelle interface Webmaster.</p></section>
+<nav class="quicknav" id="memberNav"></nav>
+<section class="panel hidden" id="schoolPersonnelPanel" data-nav-page="admin">
+ <div class="dashhead"><div><div class="eyebrow">Administration de l’établissement</div><h2>Personnel</h2><p class="sub" id="schoolPersonnelSubtitle">Gestion des équipes, des élèves et des classes.</p></div></div>
+ <div class="personnel-workspace">
+  <div class="commercial-toolbar" role="group" aria-label="Actions du personnel de l’établissement">
+   <button class="commercial-action" id="schoolPersonnelAddButton" type="button" aria-pressed="false" title="Ajouter"><span aria-hidden="true">＋</span><small>Ajouter</small></button>
+   <button class="commercial-action" id="schoolPersonnelRemoveButton" type="button" aria-pressed="false" title="Retirer"><span aria-hidden="true">－</span><small>Retirer</small></button>
+   <button class="commercial-action" id="schoolPersonnelAssignButton" type="button" aria-pressed="false" title="Affecter"><span aria-hidden="true">⇢</span><small>Affecter</small></button>
+  </div>
+ </div>
+ <p id="schoolPersonnelStatus" class="sub" role="status" aria-live="polite"></p>
+ <div id="schoolPersonnelRows" class="personnel-agent-list"></div>
+</section><section id="memberNewBase" class="new-base-workspace"><div class="eyebrow">Nouvelle base</div><h2>Nouvel espace en préparation</h2><p>Les espaces des établissements seront reconstruits après la nouvelle interface Webmaster.</p></section>
 <section class="panel hidden" id="schoolPeoplePanel" data-nav-page="admin"><div class="eyebrow">Administration de l’établissement</div><h2>Personnel et familles</h2><p class="sub">Sélectionnez un chiffre pour afficher les comptes, puis un nom pour consulter le profil et les enfants associés.</p><div class="metrics ws-people-metrics"><button type="button" class="metric" id="schoolStaffMetric"><span>Personnel et administration</span><strong id="schoolStaffTotal">—</strong><small>Voir les comptes</small></button><button type="button" class="metric" id="schoolParentsMetric"><span>Parents d’élèves</span><strong id="schoolParentsTotal">—</strong><small>Voir les familles</small></button></div><div id="schoolPeopleList" class="hidden"><div class="sectionhead"><h3 id="schoolPeopleListTitle">Liste des comptes</h3><button type="button" class="btn secondary" id="closeSchoolPeopleList">Fermer</button></div><div id="schoolPeopleRows"></div></div><div id="schoolPersonProfile" class="hidden"><div class="sectionhead"><h3>Profil du compte</h3><button type="button" class="btn secondary" id="backSchoolPeopleList">Retour</button></div><div id="schoolPersonProfileContent"></div></div></section>
 <div class="panel hidden" data-nav-page="establishments" id="parentEstablishmentsPanel">
  <h2>Mes établissements</h2><p class="sub">Les établissements associés à vos enfants apparaissent ici. Sélectionnez-en un pour ouvrir l’espace famille avec son identité visuelle.</p>
