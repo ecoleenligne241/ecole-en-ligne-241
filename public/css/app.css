@@ -2871,3 +2871,65 @@ body.webmaster-directory-open{overflow:hidden}
 .message-compose-after-confirm:not(.hidden){display:block}
 #platformMessageStart,#startSchoolConversation{width:46px;height:46px;min-width:46px;border-radius:50%;font-size:0;display:grid;place-items:center;padding:0}
 #platformMessageStart::before,#startSchoolConversation::before{content:'➤';font-size:22px;line-height:1;transform:rotate(-20deg)}
+
+
+/* Messagerie plein écran : la barre de rubrique reste fixe, le fil occupe
+   toute la zone utile et seule la liste des conversations défile. */
+body.dashboard-fixed,body.webmaster-dashboard,body.member-dashboard{--ws-ribbon-height:27px}
+.active-section-ribbon{
+  position:sticky!important;
+  top:var(--ws-top-height,58px)!important;
+  z-index:100009!important;
+  flex:0 0 var(--ws-ribbon-height,27px)!important;
+  height:var(--ws-ribbon-height,27px)!important;
+  min-height:var(--ws-ribbon-height,27px)!important;
+  background:linear-gradient(90deg,#ffffffef,#fff 50%,#ffffffef)!important;
+  isolation:isolate!important;
+}
+body.dashboard-fixed #messagingHubPanel:not(.hidden){
+  position:fixed!important;
+  top:calc(var(--ws-top-height,58px) + var(--ws-ribbon-height,27px))!important;
+  right:0!important;bottom:0!important;left:0!important;
+  width:100vw!important;height:auto!important;min-height:0!important;
+  max-height:none!important;margin:0!important;
+  display:flex!important;flex-direction:column!important;
+  gap:8px!important;overflow:hidden!important;
+  padding:8px 12px calc(150px + env(safe-area-inset-bottom,0px))!important;
+  border:0!important;border-radius:0!important;
+  background:linear-gradient(180deg,#fffffffa,#f7fbf8f5)!important;
+  box-shadow:none!important;z-index:50!important;
+}
+body.dashboard-fixed #messagingHubPanel .messaging-inbox-title,
+body.dashboard-fixed #messagingHubPanel .messaging-inbox-head,
+body.dashboard-fixed #messagingHubPanel .messaging-inbox-tabs{
+  flex:0 0 auto!important;
+}
+body.dashboard-fixed #messagingHubPanel .messaging-inbox-head{
+  position:relative!important;top:auto!important;
+}
+body.dashboard-fixed #messagingHubPanel .messaging-inbox-list{
+  flex:1 1 0!important;min-height:0!important;height:auto!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  padding-bottom:18px!important;
+  scrollbar-width:thin;
+}
+body.dashboard-fixed #messagingHubPanel .messaging-empty-space{display:none!important}
+body.dashboard-fixed #messagingHubPanel .new-message-fab{
+  position:fixed!important;right:10px!important;
+  bottom:calc(150px + env(safe-area-inset-bottom,0px))!important;
+  z-index:100020!important;
+}
+@media(max-width:640px){
+  body.dashboard-fixed,body.webmaster-dashboard,body.member-dashboard{--ws-ribbon-height:24px}
+  .active-section-ribbon{height:24px!important;min-height:24px!important;flex-basis:24px!important}
+  body.dashboard-fixed #messagingHubPanel:not(.hidden){
+    padding:7px 9px calc(150px + env(safe-area-inset-bottom,0px))!important;
+  }
+  body.dashboard-fixed #messagingHubPanel .new-message-fab{
+    right:9px!important;
+    bottom:calc(150px + env(safe-area-inset-bottom,0px))!important;
+  }
+}
