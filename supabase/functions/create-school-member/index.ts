@@ -57,7 +57,7 @@ Deno.serve(async (req: Request) => {
         String(a.position_code || "").toLowerCase() === "secretariat"
       );
     }
-    const canManageStaff = isWebmaster || isFounder || isDirector;
+    const canManageStaff = isFounder || isDirector;
     const action = String(body.action || "");
     const canManageStudentRecords = isFounder || isDirector || isSecretary;
     if (!canManageStaff && !(isSecretary && ["create-student","set-student-status","list-students"].includes(action))) {
@@ -73,7 +73,7 @@ Deno.serve(async (req: Request) => {
       if (!isFounder && !isWebmaster && data.role === "school_director") return { data: null, error: "Seule la fondatrice ou le Webmaster peut gérer le directeur." };
       return { data, error: null };
     };
-    const validRoleForActor = (role: string) => managedRoles.includes(role) && (isWebmaster || isFounder || role !== "school_director");
+    const validRoleForActor = (role: string) => managedRoles.includes(role) && (isFounder || (isDirector && role !== "school_director"));
     const validateClass = async (classId: string) => {
       if (!classId) return { room: null, error: null };
       const { data, error } = await admin.from("classrooms").select("id,name,school_id")
