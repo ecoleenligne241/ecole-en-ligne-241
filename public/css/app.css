@@ -3090,3 +3090,7 @@ body.webmaster-dashboard .top #topAccountLabel{
 .top .brand .mark,.top .brand-copy{position:relative!important;z-index:31!important;opacity:1!important;filter:none!important;}
 .top .brand-copy>#brandName{display:block!important;opacity:1!important;color:#111820!important;-webkit-text-fill-color:#111820!important;text-shadow:none!important;font-weight:900!important;}
 .top .brand-copy>#topAccountLabel{display:block!important;opacity:1!important;color:#68736d!important;-webkit-text-fill-color:#68736d!important;text-shadow:none!important;font-weight:750!important;}
+
+.webmaster-position-card .webmaster-position-schools{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.webmaster-position-card .webmaster-position-schools li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 9px;border-radius:8px;background:#f3f7f4;color:#34483d;font-size:12px}
+.webmaster-position-card .webmaster-position-schools strong{font-variant-numeric:tabular-nums}
