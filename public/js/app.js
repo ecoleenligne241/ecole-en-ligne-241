@@ -186,7 +186,7 @@ function setupQuickNav(view){
   personnelButton.onclick=()=>showWebmasterPage("personnel");
   messagingButton.onclick=()=>showWebmasterPage("messaging-hub");
   $("globalMessagingShortcut")?.classList.remove("hidden");
-  if($("globalMessagingShortcut"))$("globalMessagingShortcut").onclick=()=>showWebmasterPage("messaging-hub");
+  if($("globalMessagingShortcut"))$("globalMessagingShortcut").onclick=()=>messagingButton.click();
   const personnelActions=[
    ["personnelAddButton","Ajouter"],
    ["personnelRemoveButton","Retirer"],
@@ -485,7 +485,9 @@ function setupQuickNav(view){
  const shortLabels={schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",settings:"Paramètres",home:"Accueil",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","parent-password":"Accès parent"};
  pageButtons.forEach(button=>{const key=button.dataset.page;if(shortLabels[key])button.textContent=shortLabels[key]});
  nav.replaceChildren();
- pageButtons.filter(button=>button.dataset.page!=="messaging-hub").forEach(button=>nav.appendChild(button));
+ pageButtons.forEach(button=>nav.appendChild(button));
+ let messagingNavButton=nav.querySelector('button[data-page="messaging-hub"]');
+ if(!messagingNavButton){messagingNavButton=document.createElement("button");messagingNavButton.type="button";messagingNavButton.dataset.page="messaging-hub";messagingNavButton.textContent="Messagerie";nav.appendChild(messagingNavButton);};
  let settingsNavButton=nav.querySelector('button[data-page="settings"]');
  if(!settingsNavButton){settingsNavButton=document.createElement("button");settingsNavButton.type="button";settingsNavButton.dataset.page="settings";nav.appendChild(settingsNavButton);}
  settingsNavButton.textContent="⚙ Paramètres";
@@ -545,7 +547,7 @@ function setupQuickNav(view){
  };
  window.__webschoolNavigate=set;
  nav.querySelectorAll("button[data-page]").forEach(b=>b.onclick=()=>set(b.dataset.page));
- $("globalMessagingShortcut").onclick=()=>set("messaging-hub");
+ $("globalMessagingShortcut")?.addEventListener("click",()=>nav.querySelector('button[data-page="messaging-hub"]')?.click());
 $("newMessageFab")?.addEventListener("click",async()=>{const wm=currentProfile?.role==="webmaster_admin";setMessagingLegacyPage(wm?"platform":"school");showMessagingChannel(wm?"official":"school");const panel=wm?$("platformMessagingPanel"):$("schoolMessagingPanel");panel?.classList.remove("hidden");panel?.style.setProperty("display","block","important");const details=$(wm?"platformMessageDetails":"schoolMessageDetails"),confirmButton=$(wm?"platformRecipientConfirm":"schoolRecipientConfirm");details?.classList.add("hidden");confirmButton?.classList.remove("hidden");if(wm){platformSelectedRecipientIds.clear();platformRecipientSelectionMode=false;await loadPlatformMessaging()}else{await loadSchoolMessaging()}$(wm?"platformSchoolFilter":"messageTargetType")?.focus({preventScroll:true});});
  if(installButton&&installButton.parentElement!==$("drawerMenu"))$("drawerMenu").appendChild(installButton);
  $("drawerMenu").appendChild(nav);
