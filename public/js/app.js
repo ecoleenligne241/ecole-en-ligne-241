@@ -793,8 +793,8 @@ function setupDrawerProfile(){
  $("drawerSchool").textContent=isWebmaster?"Administration de la plateforme":schoolName;
  $("drawerSchool").style.color="var(--ws-accent,var(--g))";
  const brandName=$("brandName"),topLabel=$("topAccountLabel");
- if(brandName)brandName.textContent=isWebmaster?"WEB SCHOOL 241 · WEBMASTER":(schoolName||"WEB SCHOOL 241");
- if(topLabel){topLabel.textContent="WEB SCHOOL";topLabel.style.opacity="1";}
+ if(brandName)brandName.textContent=isWebmaster?"WEBMASTER":(schoolName||"WEB SCHOOL 241");
+ if(topLabel){topLabel.textContent="WEB SCHOOL 241";topLabel.style.opacity=".4";}
  const logoUrl=isWebmaster?(platformLogoUrl||platformOpeningImageUrl):(currentSchoolData?.logo_url||"");
  if(typeof applyBrandLogo==="function")applyBrandLogo(logoUrl);
  const avatarUrl=currentProfile.avatar_url;
