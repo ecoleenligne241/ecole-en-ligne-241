@@ -1128,7 +1128,7 @@ body.webmaster-dashboard main>:not(#webmasterView):not(#notificationPage),
 body.member-dashboard main>:not(#memberView):not(#notificationPage):not(#parentPublicView){display:none!important}
 #webmasterNewBase,#memberNewBase{display:flex!important}
 #webmasterNav:empty,#memberNav:empty{display:none!important}
-.memory-heading{font-size:19px;font-weight:900;letter-spacing:.08em;color:var(--ink);margin:4px 0 0}.memory-caption{font-size:12px!important;margin:0 0 8px!important}.memory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:900px}.memory-card{min-width:0;border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff;box-shadow:0 5px 18px #153d2808}.memory-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.memory-card-head strong{font-size:14px}.memory-card-head span{font-size:12px;font-weight:850;color:var(--g);font-variant-numeric:tabular-nums}.memory-track{height:13px;border-radius:99px;overflow:hidden;background:#edf2ee;position:relative;isolation:isolate}.memory-bar{height:100%;width:100%;border-radius:99px;background:#2c9b63;transition:transform .8s cubic-bezier(.2,.7,.2,1),background-color .35s ease;transform:scaleX(0);will-change:transform}.memory-bar.level-green{background:#2c9b63}.memory-bar.level-yellow{background:#e8bd36}.memory-bar.level-red{background:#c74747}.memory-global-bar{transform-origin:left center}.memory-remaining-bar{transform-origin:right center}.memory-capacity-alert{display:flex;align-items:center;gap:9px;padding:10px 12px;margin-top:10px;border:1px solid #c74747;border-radius:10px;background:#fff2f0;color:#9e2929;font-size:12px;font-weight:750;line-height:1.4}.memory-capacity-alert[hidden]{display:none}.memory-values{font-size:12px;font-weight:800;margin-top:9px;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.memory-direction{display:block;font-size:10px;color:var(--muted);margin-top:4px;line-height:1.35}.memory-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;width:100%;max-width:900px;margin-top:10px}.memory-footer span{font-size:10px;color:var(--muted)}.memory-footer button{width:auto!important;margin:0!important;padding:7px 11px!important;font-size:11px}.memory-note{font-size:10px!important;color:var(--muted);max-width:900px!important;margin-top:6px!important}.memory-grid+.memory-footer{margin-top:10px}@media(max-width:520px){.memory-grid{gap:8px}.memory-card{padding:10px}.memory-card-head{align-items:flex-start;flex-direction:column;gap:3px}.memory-card-head strong{font-size:13px}.memory-card-head span{font-size:11px}.memory-values{font-size:10px}.memory-direction{font-size:9px}.memory-heading{font-size:17px}}
+.memory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%;max-width:900px}.memory-grid-four{grid-template-columns:repeat(2,minmax(0,1fr))}.memory-card{min-width:0;border:1px solid var(--line);border-radius:12px;padding:11px;background:#fff;box-shadow:0 3px 12px #153d2808}.memory-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}.memory-card-head strong{font-size:13px}.memory-card-head span{font-size:11px;font-weight:850;color:var(--g);font-variant-numeric:tabular-nums;white-space:nowrap}.memory-track{height:12px;border-radius:99px;overflow:hidden;background:#edf2ee;position:relative;isolation:isolate}.memory-bar{height:100%;width:100%;border-radius:99px;background:#2c9b63;transition:transform .8s cubic-bezier(.2,.7,.2,1),background-color .35s ease;transform:scaleX(0);will-change:transform}.memory-bar.level-green{background:#2c9b63}.memory-bar.level-yellow{background:#e8bd36}.memory-bar.level-red{background:#c74747}.memory-global-bar{transform-origin:left center}.memory-remaining-bar{transform-origin:right center}@media(max-width:520px){.memory-grid{gap:7px}.memory-card{padding:9px}.memory-card-head{gap:5px;margin-bottom:8px}.memory-card-head strong{font-size:12px}.memory-card-head span{font-size:10px}.memory-track{height:10px}}
 </style>
 </head>
 <body>
@@ -1155,7 +1155,7 @@ body.member-dashboard main>:not(#memberView):not(#notificationPage):not(#parentP
 <section id="activationView" class="hidden"><div class="hero"><div class="eyebrow">Activation sécurisée</div><h1>Bienvenue dans Web School 241</h1><p>Choisissez votre mot de passe personnel pour activer votre compte.</p></div><div class="panel" style="max-width:520px;margin:auto"><form id="activationForm"><div class="field"><label for="activationPassword">Nouveau mot de passe</label><input id="activationPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="activationPasswordConfirm">Confirmer le mot de passe</label><input id="activationPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required></div><div id="activationError" class="error" role="alert"></div><button class="btn primary" type="submit" id="activateAccountButton">Activer mon compte</button></form></div></section>
 <section id="webmasterView" class="hidden">
 <div class="dashhead"><div><div class="eyebrow">Administration globale</div><h2>Espace Webmaster</h2><p id="webmasterName">Connecté en tant que Webmaster administrateur.</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button class="btn secondary" id="platformOpeningShortcut" type="button">Modifier l’image de démarrage</button></div></div>
-<nav class="quicknav" id="webmasterNav"></nav><section id="webmasterNewBase" class="new-base-workspace"><div class="memory-heading">STOCKAGE</div><p class="memory-caption">Suivi réel de la capacité globale Supabase et de l’espace consommé par les établissements.</p><div class="memory-grid"><article class="memory-card"><div class="memory-card-head"><strong>Stockage global</strong><span id="memoryGlobalPercent">100 %</span></div><div class="memory-track" role="img" aria-label="Stockage global disponible"><div id="memoryGlobalBar" class="memory-bar memory-global-bar level-green"></div></div><div class="memory-values" id="memoryGlobalValues">Chargement…</div><small class="memory-direction">Cette jauge diminue à mesure que l’espace est consommé.</small></article><article class="memory-card"><div class="memory-card-head"><strong>Attention ⚠️</strong><span id="memoryRemainingPercent">0 %</span></div><div class="memory-track" role="img" aria-label="Espace consommé à surveiller"><div id="memoryRemainingBar" class="memory-bar memory-remaining-bar level-green"></div></div><div class="memory-values" id="memoryRemainingValues">Chargement…</div><small class="memory-direction">Cette jauge se remplit avec la consommation réelle.</small></article></div><div id="memoryCapacityAlert" class="memory-capacity-alert" role="alert" hidden>⚠️ Capacité de stockage à 80 % ou plus : pensez à augmenter le quota alloué à Web School 241.</div><div class="memory-footer"><span id="memoryUpdatedAt">Données non encore actualisées</span><button type="button" class="btn secondary" id="refreshMemoryStats">Actualiser</button></div><p class="memory-note" id="memoryStatsNote">Les valeurs proviennent du suivi des fichiers Supabase Storage et du quota global configuré. Elles ne représentent pas la taille de la base PostgreSQL.</p></section>
+<nav class="quicknav" id="webmasterNav"></nav><section id="webmasterNewBase" class="new-base-workspace"><div class="memory-grid memory-grid-four"><article class="memory-card"><div class="memory-card-head"><strong>Stockage données</strong><span id="memoryDatabaseGlobalPercent">100 %</span></div><div class="memory-track" role="img" aria-label="Stockage données disponible"><div id="memoryDatabaseGlobalBar" class="memory-bar memory-global-bar level-green"></div></div></article><article class="memory-card"><div class="memory-card-head"><strong>Attention données</strong><span id="memoryDatabaseAttentionPercent">0 %</span></div><div class="memory-track" role="img" aria-label="Données consommées"><div id="memoryDatabaseAttentionBar" class="memory-bar memory-remaining-bar level-green"></div></div></article><article class="memory-card"><div class="memory-card-head"><strong>Stockage photos</strong><span id="memoryFilesGlobalPercent">100 %</span></div><div class="memory-track" role="img" aria-label="Stockage photos disponible"><div id="memoryFilesGlobalBar" class="memory-bar memory-global-bar level-green"></div></div></article><article class="memory-card"><div class="memory-card-head"><strong>Attention photos</strong><span id="memoryFilesAttentionPercent">0 %</span></div><div class="memory-track" role="img" aria-label="Photos consommées"><div id="memoryFilesAttentionBar" class="memory-bar memory-remaining-bar level-green"></div></div></article></div></section>
 <div class="panel hidden" data-nav-page="personnel" id="webmasterPersonnelPanel">
  <div class="dashhead"><div><div class="eyebrow">Gestion des équipes commerciales</div><h2>Personnel</h2><p class="sub">Ajoute, retire, affecte ou simule le remplacement d’un agent commercial.</p></div><button class="btn secondary" id="refreshCommercialAgents" type="button">Actualiser</button></div>
  <div class="rolebox"><div class="sectionhead"><h3>Ajouter un agent commercial</h3><span class="tag">+</span></div>
@@ -3193,42 +3193,32 @@ async function loadStorageUsage(){
  }catch(err){console.warn("Suivi du stockage indisponible",err?.message||err);return null}
 }
 async function renderWebmasterMemory(){
- const globalBar=$("memoryGlobalBar"),remainingBar=$("memoryRemainingBar");
- if(!globalBar||!remainingBar||currentProfile?.role!=="webmaster_admin")return;
- $("memoryGlobalValues").textContent="Lecture de Supabase Storage…";
- $("memoryRemainingValues").textContent="Lecture de Supabase Storage…";
+ const ids=["memoryDatabaseGlobalBar","memoryDatabaseAttentionBar","memoryFilesGlobalBar","memoryFilesAttentionBar"];
+ if(!$(ids[0])||currentProfile?.role!=="webmaster_admin")return;
  const data=await loadStorageUsage();
+ const setGauge=(barId,percentId,percent,origin,kind)=>{
+  const bar=$(barId),label=$(percentId);if(!bar||!label)return;
+  const value=Math.max(0,Math.min(100,Number(percent)||0));
+  label.textContent=value.toFixed(1).replace(".",",")+" %";
+  bar.classList.remove("level-green","level-yellow","level-red");
+  bar.classList.add(kind==="available"?(value<=10?"level-red":value<=40?"level-yellow":"level-green"):(value>=80?"level-red":value>=60?"level-yellow":"level-green"));
+  bar.style.transform="scaleX("+value/100+")";
+ };
  if(!data||data.success!==true){
-  $("memoryGlobalValues").textContent="Données indisponibles";
-  $("memoryRemainingValues").textContent="Données indisponibles";
-  $("memoryStatsNote").textContent="Impossible de lire le suivi Supabase Storage. Réessayez plus tard.";
-  $("memoryGlobalPercent").textContent="—";$("memoryRemainingPercent").textContent="—";
-  globalBar.style.transform="scaleX(0)";remainingBar.style.transform="scaleX(0)";
-  globalBar.classList.remove("level-green","level-yellow","level-red");remainingBar.classList.remove("level-green","level-yellow","level-red");
-  if($("memoryCapacityAlert"))$("memoryCapacityAlert").hidden=true;
+  ids.forEach((id,index)=>{const bar=$(id);if(bar){bar.style.transform="scaleX(0)";bar.classList.remove("level-green","level-yellow","level-red")}});
+  ["memoryDatabaseGlobalPercent","memoryDatabaseAttentionPercent","memoryFilesGlobalPercent","memoryFilesAttentionPercent"].forEach(id=>{if($(id))$(id).textContent="—"});
   return;
  }
- const quota=Math.max(0,Number(data.global_quota_bytes)||0);
- const used=Math.max(0,Number(data.global_usage_bytes)||0);
- const remaining=Math.max(0,quota-used);
- const usedPct=quota>0?Math.min(100,used/quota*100):0;
- const remainingPct=quota>0?Math.max(0,100-usedPct):0;
- const fmt=bytes=>formatStorage(bytes);
- $("memoryGlobalPercent").textContent=remainingPct.toFixed(1).replace(".",",")+" % disponibles";
- $("memoryRemainingPercent").textContent=usedPct.toFixed(1).replace(".",",")+" % consommés";
- $("memoryGlobalValues").textContent=fmt(remaining)+" disponibles sur "+fmt(quota);
- $("memoryRemainingValues").textContent=fmt(used)+" consommés sur "+fmt(quota);
- // Stockage global : réserve disponible qui diminue. Attention : consommation réelle qui augmente.
- const globalLevel=remainingPct<=10?"level-red":remainingPct<=40?"level-yellow":"level-green";
- const attentionLevel=usedPct>=80?"level-red":usedPct>=60?"level-yellow":"level-green";
- globalBar.classList.remove("level-green","level-yellow","level-red");globalBar.classList.add(globalLevel);
- remainingBar.classList.remove("level-green","level-yellow","level-red");remainingBar.classList.add(attentionLevel);
- globalBar.style.transform="scaleX("+Math.max(0,remainingPct/100)+")";
- remainingBar.style.transform="scaleX("+Math.max(0,usedPct/100)+")";
- const capacityAlert=$("memoryCapacityAlert");
- if(capacityAlert)capacityAlert.hidden=usedPct<80;
- $("memoryUpdatedAt").textContent="Mis à jour à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
- $("memoryStatsNote").textContent=(data.plan_label?"Offre configurée : "+data.plan_label+". ":"")+"Suivi de la capacité Supabase Storage : Stockage global indique le volume encore disponible ; Attention indique la part réellement consommée. Ce suivi ne mesure pas la taille de la base PostgreSQL.";
+ const dbQuota=Math.max(0,Number(data.database_quota_bytes)||500*1048576);
+ const dbUsed=Math.max(0,Number(data.database_usage_bytes)||0);
+ const filesQuota=Math.max(0,Number(data.global_quota_bytes)||1073741824);
+ const filesUsed=Math.max(0,Number(data.global_usage_bytes)||0);
+ const dbUsedPct=dbQuota?Math.min(100,dbUsed/dbQuota*100):0;
+ const filesUsedPct=filesQuota?Math.min(100,filesUsed/filesQuota*100):0;
+ setGauge("memoryDatabaseGlobalBar","memoryDatabaseGlobalPercent",100-dbUsedPct,"left","available");
+ setGauge("memoryDatabaseAttentionBar","memoryDatabaseAttentionPercent",dbUsedPct,"right","used");
+ setGauge("memoryFilesGlobalBar","memoryFilesGlobalPercent",100-filesUsedPct,"left","available");
+ setGauge("memoryFilesAttentionBar","memoryFilesAttentionPercent",filesUsedPct,"right","used");
 }
 async function loadCommercialAgents(){
  const host=$("commercialAgentList");if(!host)return;
