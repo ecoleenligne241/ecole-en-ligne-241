@@ -1155,7 +1155,7 @@ body.member-dashboard main>:not(#memberView):not(#notificationPage):not(#parentP
 <section id="activationView" class="hidden"><div class="hero"><div class="eyebrow">Activation sécurisée</div><h1>Bienvenue dans Web School 241</h1><p>Choisissez votre mot de passe personnel pour activer votre compte.</p></div><div class="panel" style="max-width:520px;margin:auto"><form id="activationForm"><div class="field"><label for="activationPassword">Nouveau mot de passe</label><input id="activationPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="activationPasswordConfirm">Confirmer le mot de passe</label><input id="activationPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required></div><div id="activationError" class="error" role="alert"></div><button class="btn primary" type="submit" id="activateAccountButton">Activer mon compte</button></form></div></section>
 <section id="webmasterView" class="hidden">
 <div class="dashhead"><div><div class="eyebrow">Administration globale</div><h2>Espace Webmaster</h2><p id="webmasterName">Connecté en tant que Webmaster administrateur.</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><button class="btn secondary" id="platformOpeningShortcut" type="button">Modifier l’image de démarrage</button></div></div>
-<nav class="quicknav" id="webmasterNav"></nav><section id="webmasterNewBase" class="new-base-workspace"><div class="memory-heading">MEMOIRES</div><p class="memory-caption">Suivi de la capacité de stockage des fichiers sur Supabase Storage.</p><div class="memory-grid"><article class="memory-card"><div class="memory-card-head"><strong>Globale</strong><span id="memoryGlobalPercent">—</span></div><div class="memory-track" role="img" aria-label="Capacité globale disponible"><div id="memoryGlobalBar" class="memory-bar memory-global-bar"></div></div><div class="memory-values" id="memoryGlobalValues">Chargement…</div><small class="memory-direction">La réserve se vide de droite vers la gauche.</small></article><article class="memory-card"><div class="memory-card-head"><strong>Restant</strong><span id="memoryRemainingPercent">—</span></div><div class="memory-track" role="img" aria-label="Capacité restante"><div id="memoryRemainingBar" class="memory-bar memory-remaining-bar"></div></div><div class="memory-values" id="memoryRemainingValues">Chargement…</div><small class="memory-direction">La capacité restante se remplit de droite vers la gauche.</small></article></div><div id="memoryCapacityAlert" class="memory-capacity-alert" role="alert" hidden>⚠️ Capacité de stockage à 80 % ou plus : pensez à augmenter le quota alloué à Web School 241.</div><div class="memory-footer"><span id="memoryUpdatedAt">Données non encore actualisées</span><button type="button" class="btn secondary" id="refreshMemoryStats">Actualiser</button></div><p class="memory-note" id="memoryStatsNote">Les valeurs proviennent du suivi des fichiers Supabase Storage et du quota global configuré. Elles ne représentent pas la taille de la base PostgreSQL.</p></section>
+<nav class="quicknav" id="webmasterNav"></nav><section id="webmasterNewBase" class="new-base-workspace"><div class="memory-heading">STOCKAGE DE WEB SCHOOL 241</div><p class="memory-caption">Suivi de la capacité globale et de la réserve encore disponible pour les établissements.</p><div class="memory-grid"><article class="memory-card"><div class="memory-card-head"><strong>Mémoire globale</strong><span id="memoryGlobalPercent">—</span></div><div class="memory-track" role="img" aria-label="Mémoire globale encore disponible"><div id="memoryGlobalBar" class="memory-bar memory-global-bar"></div></div><div class="memory-values" id="memoryGlobalValues">Chargement…</div><small class="memory-direction">La jauge part pleine et descend avec la consommation réelle des fichiers.</small></article><article class="memory-card"><div class="memory-card-head"><strong>Attention ⚠️</strong><span id="memoryRemainingPercent">—</span></div><div class="memory-track" role="img" aria-label="Mémoire restante non encore attribuée"><div id="memoryRemainingBar" class="memory-bar memory-remaining-bar"></div></div><div class="memory-values" id="memoryRemainingValues">Chargement…</div><small class="memory-direction">La jauge part pleine et se vide au fur et à mesure des quotas attribués.</small></article></div><div id="memoryCapacityAlert" class="memory-capacity-alert" role="alert" hidden>⚠️ Capacité de stockage à 80 % ou plus : pensez à augmenter le quota alloué à Web School 241.</div><div class="memory-footer"><span id="memoryUpdatedAt">Données non encore actualisées</span><button type="button" class="btn secondary" id="refreshMemoryStats">Actualiser</button></div><p class="memory-note" id="memoryStatsNote">Les valeurs proviennent du suivi des fichiers Supabase Storage et du quota global configuré. Elles ne représentent pas la taille de la base PostgreSQL.</p></section>
 <div class="panel hidden" data-nav-page="platform-opening" id="platformOpeningPanel"><h2>Image d’ouverture de Web School 241</h2><p class="sub">Ce visuel est affiché à toute personne qui ouvre le lien de la plateforme, avant la connexion. Il est indépendant des logos des établissements.</p><form id="platformOpeningForm"><div class="field"><label for="platformOpeningFile">Nouvelle image ou logo (JPEG, PNG, WebP, HEIC/HEIF — 15 Mo maximum)</label><input id="platformOpeningFile" type="file" accept="image/*,.heic,.heif" required><small class="sub">L’image sera automatiquement redimensionnée et compressée en WebP. Les transparences PNG sont conservées.</small></div><div style="display:flex;align-items:center;gap:10px;margin:8px 0"><strong style="font-size:13px">Mini-aperçu</strong><div id="platformOpeningPreviewWrap" style="width:76px;height:64px;flex:0 0 76px;display:grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;overflow:hidden"><img id="platformOpeningPreview" class="hidden" alt="Mini-aperçu du visuel d’ouverture" style="width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain"><span id="platformOpeningFallback" class="sub" style="font-size:9px;text-align:center;line-height:1.1">Aucune image</span></div><span class="sub" style="font-size:11px">Image sélectionnée</span></div><div id="platformOpeningMessage" class="sub" role="status" style="margin-top:12px"></div><button class="btn primary" id="savePlatformOpening" type="submit">Enregistrer l’image d’ouverture</button></form></div>
 <div class="panel" data-nav-page="create">
 <h2>Créer un établissement</h2><p class="sub">Chaque établissement reçoit automatiquement un identifiant permanent à sa création.</p>
@@ -3140,7 +3140,7 @@ async function renderWebmasterMemory(){
  const globalBar=$("memoryGlobalBar"),remainingBar=$("memoryRemainingBar");
  if(!globalBar||!remainingBar||currentProfile?.role!=="webmaster_admin")return;
  $("memoryGlobalValues").textContent="Lecture de Supabase Storage…";
- $("memoryRemainingValues").textContent="Lecture de Supabase Storage…";
+ $("memoryRemainingValues").textContent="Lecture des quotas des établissements…";
  const data=await loadStorageUsage();
  if(!data||data.success!==true){
   $("memoryGlobalValues").textContent="Données indisponibles";
@@ -3154,24 +3154,29 @@ async function renderWebmasterMemory(){
  }
  const quota=Math.max(0,Number(data.global_quota_bytes)||0);
  const used=Math.max(0,Number(data.global_usage_bytes)||0);
- const remaining=Math.max(0,quota-used);
- const usedPct=quota>0?Math.min(100,used/quota*100):0;
- const remainingPct=quota>0?Math.max(0,100-usedPct):0;
+ const allocated=Math.max(0,Number(data.allocated_quota_bytes)||0);
+ const globalAvailable=Math.max(0,quota-used);
+ const unallocated=Math.max(0,quota-allocated);
+ const globalPct=quota>0?Math.max(0,Math.min(100,globalAvailable/quota*100)):0;
+ const attentionPct=quota>0?Math.max(0,Math.min(100,unallocated/quota*100)):0;
  const fmt=bytes=>formatStorage(bytes);
- $("memoryGlobalPercent").textContent=usedPct.toFixed(1).replace(".",",")+" % utilisés";
- $("memoryRemainingPercent").textContent=remainingPct.toFixed(1).replace(".",",")+" %";
- $("memoryGlobalValues").textContent=fmt(used)+" consommés sur "+fmt(quota);
- $("memoryRemainingValues").textContent=fmt(remaining)+" disponibles sur "+fmt(quota);
- // Les deux jauges représentent la même réserve en sens inverse : consommé augmente, restant diminue.
- // Une seule couleur uniforme indique le niveau global : vert jusqu’à 35 %, jaune de 36 à 79 %, rouge dès 80 %.
- const levelClass=usedPct>=80?"level-red":usedPct>35?"level-yellow":"level-green";
- [globalBar,remainingBar].forEach(bar=>{bar.classList.remove("level-green","level-yellow","level-red");bar.classList.add(levelClass)});
- globalBar.style.transform="scaleX("+Math.max(0,usedPct/100)+")";
- remainingBar.style.transform="scaleX("+Math.max(0,remainingPct/100)+")";
+ const levelClass=pct=>pct<=10?"level-red":pct<=35?"level-yellow":"level-green";
+ $("memoryGlobalPercent").textContent=globalPct.toFixed(1).replace(".",",")+" % disponibles";
+ $("memoryRemainingPercent").textContent=attentionPct.toFixed(1).replace(".",",")+" % non attribués";
+ $("memoryGlobalValues").textContent=fmt(globalAvailable)+" disponibles sur "+fmt(quota)+" · "+fmt(used)+" utilisés";
+ $("memoryRemainingValues").textContent=fmt(unallocated)+" encore disponibles à attribuer sur "+fmt(quota);
+ // Les deux jauges partent pleines et diminuent : l'une suit les fichiers réellement stockés,
+ // l'autre suit la capacité déjà attribuée aux établissements.
+ [globalBar,remainingBar].forEach((bar,index)=>{
+  const pct=index===0?globalPct:attentionPct;
+  bar.classList.remove("level-green","level-yellow","level-red");
+  bar.classList.add(levelClass(pct));
+  bar.style.transform="scaleX("+Math.max(0,pct/100)+")";
+ });
  const capacityAlert=$("memoryCapacityAlert");
- if(capacityAlert)capacityAlert.hidden=usedPct<80;
+ if(capacityAlert)capacityAlert.hidden=globalPct>20;
  $("memoryUpdatedAt").textContent="Mis à jour à "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
- $("memoryStatsNote").textContent=(data.plan_label?"Offre configurée : "+data.plan_label+". ":"")+"Suivi des fichiers Supabase Storage et du quota global configuré. Ce graphique ne mesure pas la taille de la base PostgreSQL.";
+ $("memoryStatsNote").textContent=(data.plan_label?"Offre configurée : "+data.plan_label+". ":"")+"Mémoire globale = capacité non encore consommée par les fichiers. Attention ⚠️ = capacité non encore attribuée aux établissements. Les valeurs proviennent de Supabase Storage et des quotas enregistrés.";
 }
 function formatStorage(bytes){const mb=(Number(bytes)||0)/1048576;return mb>=1024?(mb/1024).toFixed(2)+" Go":mb.toFixed(mb<10?2:1)+" Mo"}
 function storageState(percent){return percent>=90?"critical":percent>=80?"orange":percent>=60?"warning":"normal"}
@@ -3558,7 +3563,8 @@ document.addEventListener("click",event=>{
  void logout();
 },true);
 const sharedLogoutButton=$("drawerLogout");
-if(sharedLogoutButton)sharedLogoutButton.type="button";
+if(sharedLogoutButton){sharedLogoutButton.type="button";sharedLogoutButton.onclick=event=>{event.preventDefault();event.stopPropagation();void logout();};}
+window.logout=logout;
 (async()=>{const {data}=await client.auth.getSession();await loadPlatformOpeningImage();await loadSchools();if(data.session)await renderSession(data.session.user)})().catch(err=>{console.error("Initialisation Web School 241 :",err);show("loginView");error("loginError","Le chargement a rencontré un problème. Actualise la page et réessaie.")});
 </script>
 
