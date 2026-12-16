@@ -2452,13 +2452,14 @@ function renderStorageBucketSegments(barId,legendId,bucketUsage,scalePercent=nul
 }
 
 async function renderSchoolAllocatedMemory(){
- const role=currentProfile?.role,host=$("memberNewBase"),storageGrid=$("schoolStorageMetrics"),summary=$("schoolDashboardSummary");
+ const role=currentProfile?.role,host=$("memberNewBase"),storageGrid=$("schoolStorageMetrics"),storageNote=$("schoolStorageNote"),summary=$("schoolDashboardSummary");
  if(!host)return;
  const isDirector=role==="school_director";
  const isSecretary=role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary();
  const isLeadership=["school_founder","school_director"].includes(role);
  const isSchoolAdmin=isLeadership||isSecretary;
  storageGrid?.classList.toggle("hidden",!isDirector);
+ storageNote?.classList.toggle("hidden",!isDirector);
  if(summary)summary.classList.toggle("hidden",!isSchoolAdmin&&role!=="teacher");
  const welcome=$("schoolMemoryWelcome"),description=$("schoolMemoryDescription");
  if(welcome)welcome.textContent=currentSchoolData?.name||"Accueil de l’établissement";
