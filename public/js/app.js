@@ -1746,6 +1746,10 @@ async function loadPasswordResetRequests(){
   const date=new Date(r.created_at).toLocaleString("fr-FR"),codeRow=(r.password_reset_codes||[]).slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))[0],used=!!codeRow?.used_at,completed=!!codeRow?.completed_at,expired=!!codeRow&&new Date(codeRow.expires_at).getTime()<=Date.now()&&!used,failed=Number(codeRow?.attempts||0)>=5;
   const state=completed?"Mot de passe changé":used?"Code utilisé · mot de passe à définir":failed?"Échec · code bloqué":codeRow?.invalidated_at?"Code invalidé":expired?"Code expiré":codeRow?"Code en attente d’utilisation":"Demande en attente";
   card.innerHTML='<div class="dashhead"><div><h3>'+escapeHtml(r.schools?.name||"Établissement")+'</h3><p>'+escapeHtml(r.requester_name)+' · '+escapeHtml(r.requester_phone||"Sans téléphone")+'</p></div><span class="tag">'+state+'</span></div><p>Demande reçue le '+date+'</p><div class="profile-actions"></div><div class="sub" role="status"></div>';
+  const stateTag=card.querySelector(".tag");
+  if(completed){stateTag.style.color="#14764b";stateTag.style.background="#e7f5ed"}
+  else if(failed||expired||codeRow?.invalidated_at){stateTag.style.color="#b42318";stateTag.style.background="#fef0ef"}
+  else{stateTag.style.color="#8a6500";stateTag.style.background="#fff7db"}
   const actions=card.querySelector(".profile-actions"),msg=card.querySelector('[role="status"]');
   const b=document.createElement("button");b.className="btn primary";b.type="button";b.textContent="Générer un code de 7 minutes";
   b.addEventListener("click",async()=>{
@@ -1760,7 +1764,7 @@ async function loadPasswordResetRequests(){
     const messenger=document.createElement("button");messenger.type="button";messenger.className="btn secondary";messenger.textContent="Ouvrir la messagerie";
     messenger.addEventListener("click",()=>{document.querySelector('#drawerMenu [data-page="messaging-hub"]')?.click();setTimeout(()=>document.getElementById("openPlatformMessaging")?.click(),250);});
     msg.append(label,document.createTextNode(" "),copy,document.createTextNode(" "),messenger);
-    const stateTag=card.querySelector(".tag");if(stateTag)stateTag.textContent="Code en attente d’utilisation";
+    const currentStateTag=card.querySelector(".tag");if(currentStateTag){currentStateTag.textContent="Code en attente d’utilisation";currentStateTag.style.color="#8a6500";currentStateTag.style.background="#fff7db";}
     msg.style.fontWeight="800";msg.style.userSelect="text";b.textContent="Code généré · 7 min";
    }catch(err){msg.textContent="Échec : "+err.message;b.disabled=false;b.textContent="Réessayer";}
   });
