@@ -82,6 +82,22 @@ Deno.serve(async (req: Request) => {
       if (profile.must_change_password !== true) return reply({ success: true });
       const { error: updateError } = await admin.from("profiles").update({ must_change_password: false }).eq("user_id", auth.user.id);
       if (updateError) return reply({ error: "Le changement de mot de passe n'a pas pu être validé." }, 500);
+      const { data: resetCode } = await admin.from("password_reset_codes")
+        .select("id,request_id,school_id,created_by").eq("user_id", auth.user.id)
+        .not("used_at", "is", null).is("completed_at", null)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (resetCode) {
+        const completedAt = new Date().toISOString();
+        const { error: completionError } = await admin.from("password_reset_codes")
+          .update({ completed_at: completedAt }).eq("id", resetCode.id).is("completed_at", null);
+        if (!completionError) {
+          const { error: auditError } = await admin.from("password_reset_audit").insert({
+            request_id: resetCode.request_id, user_id: auth.user.id, school_id: resetCode.school_id,
+            handled_by: resetCode.created_by, action: "password_reset_completed",
+          });
+          if (auditError) console.error("[password-reset-requests] Audit completion:", auditError);
+        } else console.error("[password-reset-requests] Code completion:", completionError);
+      }
       return reply({ success: true });
     }
 
@@ -112,7 +128,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "list") {
       const { data, error } = await admin.from("support_requests")
-        .select("id,school_id,requester_name,requester_email,requester_phone,description,status,created_at,request_type,handled_at,default_password_generated_at,schools(name),password_reset_codes(expires_at,used_at,invalidated_at,attempts,created_at)")
+        .select("id,school_id,requester_name,requester_email,requester_phone,description,status,created_at,request_type,handled_at,default_password_generated_at,schools(name),password_reset_codes(expires_at,used_at,completed_at,invalidated_at,attempts,created_at)")
         .eq("request_type", "password_reset").order("created_at", { ascending: false }).limit(100);
       if (error) return reply({ error: "Impossible de charger les demandes." }, 500);
       return reply({ success: true, requests: data || [] });
