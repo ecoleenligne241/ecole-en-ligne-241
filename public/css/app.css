@@ -3229,3 +3229,29 @@ body.dashboard-fixed .shell,
 body.parent-scroll-mode .shell{
   padding-top:var(--ws-top-height,50px)!important;
 }
+
+
+/* Connexion publique épurée : aucun panneau administratif ni élément secondaire sous le formulaire. */
+body:has(#loginView:not(.hidden)) #webmasterCreateSchoolPanel,
+body:has(#loginView:not(.hidden)) [data-nav-page],
+body:has(#loginView:not(.hidden)) #loginView .note,
+body:has(#loginView:not(.hidden)) #loginView .login-extra,
+body:has(#loginView:not(.hidden)) #installAppBtn{
+ display:none!important;
+}
+body:has(#loginView:not(.hidden)) #loginView{
+ gap:14px!important;
+ padding:0!important;
+}
+body:has(#loginView:not(.hidden)) #loginView .hero p{
+ display:none!important;
+}
+body:has(#loginView:not(.hidden)) #loginView .columns{
+ width:min(100%,420px)!important;
+}
+body:has(#loginView:not(.hidden)) #loginView .login-panel{
+ padding:clamp(16px,3vh,24px)!important;
+}
+body:has(#loginView:not(.hidden)) #loginView #forgotSupportPanel.hidden{
+ display:none!important;
+}
