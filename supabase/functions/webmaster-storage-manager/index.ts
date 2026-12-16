@@ -122,8 +122,8 @@ Deno.serve(async (req: Request) => {
     // Les fondateurs et directeurs ne reçoivent que les chiffres de leur propre établissement.
     // Aucun quota global, aucune consommation des autres écoles et aucun paramètre de plateforme n'est renvoyé.
     if (body.action === "school-storage-usage") {
-      if (!["school_founder", "school_director"].includes(actor.role) || !actor.school_id) {
-        return reply({ error: "Action réservée au fondateur ou au directeur de son établissement." }, 403);
+      if (actor.role !== "school_director" || !actor.school_id) {
+        return reply({ error: "Action réservée au directeur de son établissement." }, 403);
       }
       const { data: school, error: schoolError } = await admin.from("schools")
         .select("id,name,storage_quota_mb").eq("id", actor.school_id).is("deleted_at", null).maybeSingle();
