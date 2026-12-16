@@ -2411,8 +2411,6 @@ function populateMessageRecipients(kind){
  let candidates=schoolMessageContacts.filter(p=>p.user_id!==self);
  if(kind==="direction")candidates=candidates.filter(p=>["school_founder","school_director"].includes(p.role));
  else if(kind==="secretariat")candidates=candidates.filter(p=>p.role==="school_staff"&&/secr[ée]tariat|secr[ée]taire/i.test(p.service_title||""));
- else if(kind==="teachers")candidates=candidates.filter(p=>p.role==="teacher");
- else if(kind==="parents")candidates=candidates.filter(p=>p.role==="parent");
  else if(kind==="all_staff")candidates=candidates.filter(p=>["school_staff"].includes(p.role)&&!/secr[ée]tariat|secr[ée]taire/i.test(p.service_title||""));
  else if(kind==="direct")candidates=schoolMessageContacts.filter(p=>p.user_id!==self);
  candidates.sort((a,b)=>messageContactLabel(a).localeCompare(messageContactLabel(b),"fr"));
