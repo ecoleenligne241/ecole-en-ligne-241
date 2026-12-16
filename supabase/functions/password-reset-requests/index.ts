@@ -96,7 +96,7 @@ Deno.serve(async (req: Request) => {
       const rows = (data || []).filter((p: any) => !term ||
         [p.display_name, p.first_name, p.last_name, p.phone, p.phone_normalized, p.role, p.schools?.name]
           .some((v: any) => String(v || "").toLowerCase().includes(term)));
-      return reply({ success: true, users: rows.slice(0, 250) });
+      return reply({ success: true, users: rows.slice(0, 1000) });
     }
 
     if (action === "list") {
