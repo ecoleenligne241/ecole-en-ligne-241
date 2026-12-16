@@ -258,7 +258,7 @@ function setupQuickNav(view){
   settingsButton.type="button";
   settingsButton.dataset.page="settings";
   settingsButton.textContent="⚙ Paramètres";
-  nav.append(homeButton,mapButton,messagingButton,personnelButton,postButton,settingsButton);
+  const schoolsButton=document.createElement("button");schoolsButton.type="button";schoolsButton.dataset.page="schools";schoolsButton.textContent="Établissements";nav.append(homeButton,mapButton,messagingButton,personnelButton,postButton,schoolsButton,settingsButton);
   const drawer=$("drawerMenu"),installButton=$("installAppBtn");
   if(drawer){drawer.replaceChildren();if(installButton)drawer.appendChild(installButton);drawer.appendChild(nav);}
   const hideWebmasterSections=()=>{
@@ -281,9 +281,9 @@ function setupQuickNav(view){
    messagingButton.classList.toggle("active",page==="messaging-hub");
    personnelButton.classList.toggle("active",page==="personnel");
    postButton.classList.toggle("active",page==="post");
-   settingsButton.classList.toggle("active",page==="settings");
+   settingsButton.classList.toggle("active",page==="settings");schoolsButton.classList.toggle("active",page==="schools");
    const ribbon=$("activeSectionRibbon");
-   const titles={home:"ACCUEIL",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"PERSONNEL",post:"POST",settings:"PARAMÈTRES"};
+   const titles={home:"ACCUEIL",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"PERSONNEL",post:"POST",schools:"ÉTABLISSEMENTS",settings:"PARAMÈTRES"};
    if(ribbon){ribbon.textContent=titles[page]||"";ribbon.classList.toggle("hidden",!titles[page]);}
    if(page==="personnel"){
     const personnel=$("webmasterPersonnelPanel");
@@ -304,6 +304,8 @@ function setupQuickNav(view){
     const postPanel=$("webmasterPostPanel");
     if(postPanel){postPanel.classList.remove("hidden");postPanel.style.removeProperty("display");postPanel.style.setProperty("display","block","important");}
     loadWebmasterPosts();
+   }else if(page==="schools"){
+    openWebmasterDirectory("schools");
    }else if(page==="settings"){
     const settings=$("accountSettingsPanel");
     if(settings){settings.classList.remove("hidden");settings.style.removeProperty("display");settings.style.setProperty("display","block","important");}
@@ -322,7 +324,7 @@ function setupQuickNav(view){
   messagingButton.onclick=()=>showWebmasterPage("messaging-hub");
   personnelButton.onclick=()=>showWebmasterPage("personnel");
   postButton.onclick=()=>showWebmasterPage("post");
-  settingsButton.onclick=()=>showWebmasterPage("settings");
+  settingsButton.onclick=()=>showWebmasterPage("settings");schoolsButton.onclick=()=>showWebmasterPage("schools");
   $("refreshWebmasterPosts")?.addEventListener("click",loadWebmasterPosts);
   $("refreshWebmasterMap")?.addEventListener("click",loadWebmasterSchoolsMap);
   $("globalMessagingShortcut")?.classList.remove("hidden");
