@@ -3536,3 +3536,128 @@ body:has(#loginView:not(.hidden)) #loginView #forgotSupportPanel.hidden{
   #parentSchoolBlogPanel .blog-comment,
   #webmasterGlobalBlogPanel .blog-comment {font-size:13px!important;padding:8px!important}
 }
+
+
+/* Notifications : contraste fort et contenu prioritaire sur les décorations saisonnières. */
+body.dashboard-fixed #notificationPage:not(.hidden){
+  z-index:100006!important;
+  isolation:isolate!important;
+  color:#17251d!important;
+  opacity:1!important;
+  filter:none!important;
+  text-shadow:none!important;
+}
+body.dashboard-fixed #notificationPage .notification-page-head,
+body.dashboard-fixed #notificationPage .notification-page-head *{
+  color:#173d29!important;
+  opacity:1!important;
+  filter:none!important;
+  text-shadow:none!important;
+}
+body.dashboard-fixed #notificationPage .notification-page-head h2{
+  color:#17251d!important;
+  font-size:25px!important;
+  font-weight:850!important;
+  line-height:1.2!important;
+}
+body.dashboard-fixed #notificationPage .notification-page-head .eyebrow{
+  color:#176b45!important;
+  font-size:12px!important;
+  font-weight:850!important;
+  letter-spacing:.12em!important;
+}
+body.dashboard-fixed #notificationPage .notification-page-head .sub{
+  color:#46564c!important;
+  font-size:14px!important;
+  font-weight:550!important;
+  line-height:1.5!important;
+}
+body.dashboard-fixed #notificationPage #notificationItems{
+  position:relative!important;
+  z-index:1!important;
+  isolation:isolate!important;
+  background:transparent!important;
+  color:#17251d!important;
+  opacity:1!important;
+}
+body.dashboard-fixed #notificationPage #notificationItems .notification-row{
+  position:relative!important;
+  z-index:1!important;
+  display:block!important;
+  margin:0 0 12px!important;
+  padding:16px!important;
+  border:1px solid #d7e4da!important;
+  border-radius:16px!important;
+  background:#fff!important;
+  color:#202b24!important;
+  opacity:1!important;
+  filter:none!important;
+  box-shadow:0 3px 12px rgba(20,55,34,.09)!important;
+  text-shadow:none!important;
+  cursor:pointer!important;
+}
+body.dashboard-fixed #notificationPage #notificationItems .notification-row.unread{
+  border-left:5px solid #16834e!important;
+  background:#f0f8f2!important;
+}
+body.dashboard-fixed #notificationPage #notificationItems .notification-row b{
+  display:block!important;
+  margin:0 0 7px!important;
+  color:#173d29!important;
+  font-size:15px!important;
+  font-weight:850!important;
+  line-height:1.4!important;
+  opacity:1!important;
+}
+body.dashboard-fixed #notificationPage #notificationItems .notification-row>div{
+  margin:0 0 9px!important;
+  color:#26372c!important;
+  font-size:14px!important;
+  font-weight:550!important;
+  line-height:1.6!important;
+  overflow-wrap:anywhere!important;
+  opacity:1!important;
+}
+body.dashboard-fixed #notificationPage #notificationItems .notification-row small{
+  display:block!important;
+  margin-top:7px!important;
+  color:#647268!important;
+  font-size:11px!important;
+  font-weight:650!important;
+  opacity:1!important;
+}
+body.dashboard-fixed #notificationPage #notificationItems .notification-row button{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-height:38px!important;
+  margin:10px 0 0!important;
+  padding:8px 13px!important;
+  border:1px solid #cbded0!important;
+  border-radius:22px!important;
+  background:#fff!important;
+  color:#173d29!important;
+  font-size:13px!important;
+  font-weight:800!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+body.dashboard-fixed #notificationPage #notificationItems .sub{
+  color:#46564c!important;
+  font-size:14px!important;
+  font-weight:600!important;
+}
+body.dashboard-fixed #notificationPage #enableBrowserAlerts{
+  position:relative!important;
+  z-index:1!important;
+  color:#173d29!important;
+  background:#fff!important;
+  border:1px solid #cbded0!important;
+  box-shadow:0 2px 8px rgba(20,55,34,.08)!important;
+  font-weight:800!important;
+}
+@media(max-width:640px){
+  body.dashboard-fixed #notificationPage #notificationItems .notification-row{padding:14px!important}
+  body.dashboard-fixed #notificationPage #notificationItems .notification-row b{font-size:14px!important}
+  body.dashboard-fixed #notificationPage #notificationItems .notification-row>div{font-size:14px!important}
+}
