@@ -168,11 +168,17 @@ Deno.serve(async (req: Request) => {
       let scanned;
       try { scanned = await collectStorageUsage(admin, schools || []); }
       catch (storageError) { return reply({ error: "Lecture des fichiers impossible : " + (storageError instanceof Error ? storageError.message : String(storageError)) }, 500); }
+      const { data: databaseUsage, error: databaseUsageError } = await admin.rpc("webmaster_database_usage_bytes");
+      if (databaseUsageError) return reply({ error: "Mesure de la base de données indisponible : " + databaseUsageError.message }, 500);
+      const databaseQuotaBytes = 500 * MB;
+      const databaseUsageBytes = Math.max(0, Number(databaseUsage) || 0);
       const globalQuotaBytes = Number(settings.global_quota_bytes);
       const allocatedQuotaBytes = (schools || []).reduce((sum: number, school: any) => sum + Math.max(0, Number(school.storage_quota_mb) || 0) * MB, 0);
       return reply({
         success: true,
         plan_label: settings.plan_label,
+        database_quota_bytes: databaseQuotaBytes,
+        database_usage_bytes: databaseUsageBytes,
         allocation_mode: settings.allocation_mode || "least_active",
         global_quota_bytes: globalQuotaBytes,
         global_usage_bytes: scanned.globalUsageBytes,
