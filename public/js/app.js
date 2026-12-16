@@ -2425,10 +2425,12 @@ function renderStorageBucketSegments(barId,legendId,bucketUsage,scalePercent=nul
  const total=entries.reduce((sum,item)=>sum+item.bytes,0);
  if(!entries.length){bar.classList.remove("segmented");bar.innerHTML="";bar.style.display="";if(legend)legend.textContent="Répartition par espace indisponible.";return}
  const colors=["#14764b","#e2bd31","#1769a6","#9b59b6","#e76f51","#0f766e","#64748b","#c084fc"];
+ const bucketLabels={"platform-assets":"Identité de la plateforme","profile-avatars":"Photos de profil","school-blog":"Médias du blog","school-logos":"Logos et couvertures des écoles","student-photos":"Photos des élèves"};
+ const label=name=>bucketLabels[name]||name;
  const format=bytes=>bytes>=1073741824?(bytes/1073741824).toLocaleString("fr-FR",{maximumFractionDigits:2})+" Go":bytes>=1048576?(bytes/1048576).toLocaleString("fr-FR",{maximumFractionDigits:2})+" Mo":bytes>=1024?(bytes/1024).toLocaleString("fr-FR",{maximumFractionDigits:1})+" Ko":Math.round(bytes)+" octets";
  bar.classList.add("segmented");bar.style.display="flex";const scale=scalePercent===null?1:Math.max(0,Math.min(100,Number(scalePercent)||0))/100;bar.style.transform="scaleX("+scale+")";
- bar.innerHTML=entries.map((item,index)=>'<span title="'+escapeHtml(item.name)+' · '+format(item.bytes)+' · '+item.files+' fichier(s)'+'" style="width:'+(item.bytes/total*100).toFixed(3)+'%;background:'+colors[index%colors.length]+'"></span>').join("");
- if(legend)legend.innerHTML=entries.map((item,index)=>'<span><i style="background:'+colors[index%colors.length]+'"></i><b>'+escapeHtml(item.name)+'</b> · '+format(item.bytes)+' ('+item.files+')</span>').join("");
+ bar.innerHTML=entries.map((item,index)=>'<span title="'+escapeHtml(label(item.name))+' · '+format(item.bytes)+' · '+item.files+' fichier(s)'+'" style="width:'+(item.bytes/total*100).toFixed(3)+'%;background:'+colors[index%colors.length]+'"></span>').join("");
+ if(legend)legend.innerHTML=entries.map((item,index)=>'<span><i style="background:'+colors[index%colors.length]+'"></i><b>'+escapeHtml(label(item.name))+'</b> · '+format(item.bytes)+' ('+item.files+')</span>').join("");
 }
 
 async function renderSchoolAllocatedMemory(){
