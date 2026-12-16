@@ -1742,6 +1742,32 @@ async function showSchoolEntryIntro(profile,school){
  await new Promise(resolve=>setTimeout(resolve,5000));
  root.classList.add("hidden");
 }
+function getDailyKnowledgeFact(){
+ const facts=[
+  "Gabon — La province de l’Estuaire porte le code G1 ; sa capitale provinciale est Libreville.",
+  "Gabon — Le Haut-Ogooué porte le code G2 ; Franceville en est le chef-lieu.",
+  "Gabon — Le Moyen-Ogooué porte le code G3 ; Lambaréné en est le chef-lieu.",
+  "Gabon — La Ngounié porte le code G4 ; Mouila en est le chef-lieu.",
+  "Gabon — La Nyanga porte le code G5 ; Tchibanga en est le chef-lieu.",
+  "Gabon — L’Ogooué-Ivindo porte le code G6 ; Makokou en est le chef-lieu.",
+  "Gabon — L’Ogooué-Lolo porte le code G7 ; Koulamoutou en est le chef-lieu.",
+  "Gabon — L’Ogooué-Maritime porte le code G8 ; Port-Gentil en est le chef-lieu.",
+  "Gabon — Le Woleu-Ntem porte le code G9 ; Oyem en est le chef-lieu.",
+  "Le Gabon est situé en Afrique centrale et sa capitale est Libreville.",
+  "L’équateur traverse le territoire gabonais.",
+  "La forêt du bassin du Congo est le deuxième grand massif forestier tropical du monde après l’Amazonie.",
+  "Le système solaire compte huit planètes reconnues.",
+  "L’eau pure gèle à 0 °C et bout à environ 100 °C au niveau de la mer.",
+  "La lumière du Soleil met environ huit minutes et vingt secondes à atteindre la Terre.",
+  "Les abeilles communiquent notamment par une danse qui indique la direction et la distance d’une source de nourriture.",
+  "Le cœur humain est un muscle qui propulse le sang dans tout l’organisme.",
+  "Les océans couvrent environ 71 % de la surface de la Terre.",
+  "La biodiversité désigne la variété des êtres vivants, de leurs gènes et de leurs écosystèmes.",
+  "Un adulte humain possède généralement 206 os."
+ ];
+ const now=new Date(),start=new Date(now.getFullYear(),0,0),day=Math.floor((now-start)/86400000);
+ return facts[((day%facts.length)+facts.length)%facts.length];
+}
 async function showWelcome(profile,school){const first=(profile.first_name||((profile.display_name||"").trim().split(/\s+/)[0])||"").trim();const civility=profile.civility||({male:"monsieur",female:"madame",other:"bonjour",undisclosed:"bonjour"})[profile.gender]||"";const greeting=civility?("Bonjour "+(civility==="bonjour"?"":civility+" ")+first+" !"):("Bienvenue"+(first?" "+first:"")+" !");$("welcomeGreeting").textContent=greeting;$("welcomeSchool").textContent=school?.name||"Web School 241";$("welcomeMotto").textContent=school?.motto||"Suivi, rigueur et discipline";$("welcomeParent").classList.add("hidden");if(profile.role==="parent"){
   let links=[];
   try{const {data}=await client.from("student_guardians").select("relationship,students(first_name,last_name)").eq("parent_user_id",currentUser.id).eq("school_id",school?.id||profile.school_id).eq("is_active",true);links=data||[]}catch(err){console.warn("Lien parent-enfant non chargé pour le message de bienvenue",err?.message)}
@@ -1750,7 +1776,7 @@ async function showWelcome(profile,school){const first=(profile.first_name||((pr
   const isMother=/m[eè]re|mother|maman|tutrice|guardian_female/.test(relation)||profile.gender==="female";
   $("welcomeParent").textContent=(isMother?"Maman de ":"Papa de ")+(children.join(", ")||"votre enfant");
   $("welcomeParent").classList.remove("hidden")
-}const logo=school?.logo_url||(profile.role==="webmaster_admin"?(platformLogoUrl||platformOpeningImageUrl):null);$("welcomeLogo").style.borderRadius="50%";$("welcomeLogo").style.objectFit="contain";$("welcomeLogo").alt=school?.name?"Logo de "+school.name:"Logo officiel Web School 241";if(logo){$("welcomeLogo").src=logo;$("welcomeLogo").classList.remove("hidden");$("welcomeLogoFallback").classList.add("hidden")}else{$("welcomeLogo").removeAttribute("src");$("welcomeLogo").classList.add("hidden");$("welcomeLogoFallback").classList.remove("hidden")}const welcomeAvatar=$("welcomeAvatar");if(welcomeAvatar){if(profile.avatar_url){welcomeAvatar.src=profile.avatar_url;welcomeAvatar.classList.remove("hidden")}else{welcomeAvatar.removeAttribute("src");welcomeAvatar.classList.add("hidden")}}const root=$("welcomeScreen");root.classList.remove("hidden","leaving");await new Promise(resolve=>setTimeout(resolve,5000));root.classList.add("leaving");await new Promise(resolve=>setTimeout(resolve,750));root.classList.add("hidden");}
+}const logo=school?.logo_url||(profile.role==="webmaster_admin"?(platformLogoUrl||platformOpeningImageUrl):null);$("welcomeLogo").style.borderRadius="50%";$("welcomeLogo").style.objectFit="contain";$("welcomeLogo").alt=school?.name?"Logo de "+school.name:"Logo officiel Web School 241";if(logo){$("welcomeLogo").src=logo;$("welcomeLogo").classList.remove("hidden");$("welcomeLogoFallback").classList.add("hidden")}else{$("welcomeLogo").removeAttribute("src");$("welcomeLogo").classList.add("hidden");$("welcomeLogoFallback").classList.remove("hidden")}const welcomeAvatar=$("welcomeAvatar");if(welcomeAvatar){if(profile.avatar_url){welcomeAvatar.src=profile.avatar_url;welcomeAvatar.classList.remove("hidden")}else{welcomeAvatar.removeAttribute("src");welcomeAvatar.classList.add("hidden")}}const factNode=$("welcomeKnowledgeFact");if(factNode)factNode.textContent=getDailyKnowledgeFact();const root=$("welcomeScreen");root.classList.remove("hidden","leaving");await new Promise(resolve=>setTimeout(resolve,5000));root.classList.add("leaving");await new Promise(resolve=>setTimeout(resolve,750));root.classList.add("hidden");}
 async function removeWhiteBackground(file){const decoded=await decodeImageForCompression(file);try{const scale=Math.min(1,1200/Math.max(decoded.width,decoded.height));const w=Math.max(1,Math.round(decoded.width*scale)),h=Math.max(1,Math.round(decoded.height*scale));const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)throw new Error("Préparation du logo impossible.");ctx.drawImage(decoded.image,0,0,w,h);const image=ctx.getImageData(0,0,w,h),d=image.data,total=w*h,seen=new Uint8Array(total),queue=new Int32Array(total);let head=0,tail=0;const add=(i)=>{if(i>=0&&i<total&&!seen[i]){const p=i*4;if(d[p]>218&&d[p+1]>218&&d[p+2]>218){seen[i]=1;queue[tail++]=i}}};for(let x=0;x<w;x++){add(x);add((h-1)*w+x)}for(let y=0;y<h;y++){add(y*w);add(y*w+w-1)}while(head<tail){const i=queue[head++],x=i%w,y=(i/w)|0;d[i*4+3]=0;if(x>0)add(i-1);if(x<w-1)add(i+1);if(y>0)add(i-w);if(y<h-1)add(i+w)}ctx.putImageData(image,0,0);for(const quality of [.84,.74,.64,.54]){const blob=await canvasToWebP(canvas,quality);if(blob.size<=850000)return blob}throw new Error("Logo trop lourd après compression. Choisis une autre image.")}finally{decoded.close()}}
 let globalPresenceChannel=null,schoolPresenceChannel=null,webmasterPresenceTotalProfiles=null;
 function updateWebmasterPresenceCounts(){
