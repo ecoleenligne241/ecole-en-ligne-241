@@ -720,7 +720,7 @@ function setupQuickNav(view){
    const sectionButton=nav.querySelector('button[data-page="'+String(page).replace(/["\\]/g,"")+'"]');
    const sectionTitle=sectionButton?.textContent?.trim()||({friends:"Amis",schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",settings:"Paramètres",home:"Accueil",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","parent-password":"Accès parent","messaging-hub":"Messagerie"})[page]||"";
    sectionRibbon.textContent=sectionTitle.toLocaleUpperCase("fr");
-   const ribbonEnabled=wm||role==="school_founder"||role==="school_director"||(role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary());
+   const ribbonEnabled=!!currentProfile; // Gabarit B 241 commun à tous les rôles authentifiés.
    sectionRibbon.classList.toggle("hidden",!ribbonEnabled||!sectionTitle);
   }
 
