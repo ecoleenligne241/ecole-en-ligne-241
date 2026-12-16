@@ -1973,8 +1973,12 @@ async function enterSchoolSession(profile,school){
  void wsSessionTask("Horaires des services",()=>loadSchoolServiceSchedules());
  void wsSessionTask("Identité de l’établissement",()=>subscribeSchoolBranding(school.id));
  if(profile.role==="school_staff"){
-  const {data:assignment,error:assignmentError}=await client.from("staff_assignments").select("position_title").eq("school_id",school.id).eq("user_id",currentUser.id).is("service_schedule_id",null).eq("is_active",true).order("assigned_at",{ascending:false}).limit(1).maybeSingle();
-  if(!assignmentError){currentProfile.position_title=assignment?.position_title||"";$("memberDescription").textContent=(currentProfile.position_title||"Personnel")+" · "+school.name}
+  await wsSessionTask("Affectation du personnel",async()=>{
+   const {data:assignment,error:assignmentError}=await client.from("staff_assignments").select("position_title").eq("school_id",school.id).eq("user_id",currentUser.id).is("service_schedule_id",null).eq("is_active",true).order("assigned_at",{ascending:false}).limit(1).maybeSingle();
+   if(assignmentError)throw assignmentError;
+   currentProfile.position_title=assignment?.position_title||"";
+   $("memberDescription").textContent=(currentProfile.position_title||"Personnel")+" · "+school.name;
+  });
  }
  const canEditSchoolTheme=["school_founder","school_director"].includes(profile.role);
  $("schoolThemeBox")?.classList.toggle("hidden",!canEditSchoolTheme);
