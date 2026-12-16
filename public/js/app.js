@@ -909,8 +909,8 @@ function loadAccountSettings(){
  $("settingsBirthDate").max=new Date().toISOString().slice(0,10);
  $("settings-platform-logo").style.display=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id?"block":"none";
  const isWebmasterAccount=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id;
- $("webmasterPreferences").style.display=isWebmasterAccount?"block":"none";
- if(isWebmasterAccount)loadWebmasterPreferences();$("settingsPlatformLogoPreview").src=platformLogoUrl||platformOpeningImageUrl||"";$("settingsPlatformLogoMessage").textContent="";$("saveSettingsPlatformLogo").disabled=true;
+ $("webmasterPreferences").style.display="block";
+ loadWebmasterPreferences();$("settingsPlatformLogoPreview").src=platformLogoUrl||platformOpeningImageUrl||"";$("settingsPlatformLogoMessage").textContent="";$("saveSettingsPlatformLogo").disabled=true;
  const canManageSchoolBranding=!!currentProfile.school_id&&currentProfile.role!=="parent";$("settings-school-logo").style.display=canManageSchoolBranding?"block":"none";$("settingsSchoolLogoPreview").src=currentSchoolData?.logo_url||"";$("settingsSchoolLogoMessage").textContent="";$("saveSettingsSchoolLogo").disabled=true;
  const isWebmaster=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id;
  $("settingsAvatarPreview").src=currentProfile.avatar_url||"";
@@ -990,8 +990,8 @@ $("accountPersonalForm").addEventListener("submit",async e=>{
  }catch(err){msg.textContent="Enregistrement impossible : "+err.message}finally{btn.disabled=false}
 });
 const webmasterPreferenceDefaults={theme:"system",density:"comfortable",textScale:"100",accent:"#14764b",reduceMotion:false};
-function webmasterPreferenceKey(){return "ws-webmaster-preferences-"+String(currentUser?.id||"anonymous")}
-function readWebmasterPreferences(){try{return {...webmasterPreferenceDefaults,...JSON.parse(localStorage.getItem(webmasterPreferenceKey())||"{}")}}catch(_){return {...webmasterPreferenceDefaults}}}
+function webmasterPreferenceKey(){return "ws-user-preferences-"+String(currentUser?.id||"anonymous")}
+function readWebmasterPreferences(){try{const saved=localStorage.getItem(webmasterPreferenceKey());const legacy=currentProfile?.role==="webmaster_admin"?localStorage.getItem("ws-webmaster-preferences-"+String(currentUser?.id||"anonymous")):null;return {...webmasterPreferenceDefaults,...JSON.parse(saved||legacy||"{}")}}catch(_){return {...webmasterPreferenceDefaults}}}
 function applyWebmasterPreferences(prefs){
  const root=document.documentElement,body=document.body;
  const theme=prefs.theme==="system"?(window.matchMedia?.("(prefers-color-scheme: dark)").matches?"dark":"light"):prefs.theme;
@@ -1009,11 +1009,11 @@ function loadWebmasterPreferences(){
 function collectWebmasterPreferences(){return {theme:$("wsAdminTheme").value,density:$("wsAdminDensity").value,textScale:$("wsAdminTextScale").value,accent:$("wsAdminAccent").value,reduceMotion:$("wsAdminReduceMotion").checked}}
 ["wsAdminTheme","wsAdminDensity","wsAdminTextScale","wsAdminAccent","wsAdminReduceMotion"].forEach(id=>$(id)?.addEventListener("change",()=>applyWebmasterPreferences(collectWebmasterPreferences())));
 $("saveWebmasterPreferences")?.addEventListener("click",()=>{
- if(currentProfile?.role!=="webmaster_admin"||currentProfile?.school_id)return;
+ if(!currentUser?.id||!currentProfile)return;
  const prefs=collectWebmasterPreferences();localStorage.setItem(webmasterPreferenceKey(),JSON.stringify(prefs));applyWebmasterPreferences(prefs);$("webmasterPreferencesMessage").textContent="Préférences enregistrées sur cet appareil.";
 });
 $("resetWebmasterPreferences")?.addEventListener("click",()=>{
- if(currentProfile?.role!=="webmaster_admin"||currentProfile?.school_id)return;
+ if(!currentUser?.id||!currentProfile)return;
  localStorage.removeItem(webmasterPreferenceKey());loadWebmasterPreferences();$("webmasterPreferencesMessage").textContent="Préférences réinitialisées.";
 });
 $("accountPasswordForm").addEventListener("submit",async e=>{
@@ -1908,6 +1908,8 @@ async function renderSession(user){
   return;
  }
  currentProfile=profile;currentSchoolData=null;
+ // Charger les préférences personnelles avant d’afficher l’espace, pour conserver la même interface à chaque connexion.
+ loadWebmasterPreferences();
  void wsSessionTask("Présence globale",()=>startWebSchoolGlobalPresence(user));
  if(profile.must_change_password===true){
   $("activationView")?.querySelector(".eyebrow")&&( $("activationView").querySelector(".eyebrow").textContent="Sécurité du compte");
