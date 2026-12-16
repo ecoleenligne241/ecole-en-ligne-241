@@ -16,13 +16,23 @@ async function collectStorageUsage(admin: any, schools: any[]) {
   const bucketUsage: Record<string, { bytes: number; files: number }> = {};
   const schoolBucketUsage: Record<string, Record<string, { bytes: number; files: number }>> = {};
   const schoolIds = new Set((schools || []).map((school: any) => school.id));
-  const [{ data: profiles }, { data: enrollments }] = await Promise.all([
-    admin.from("profiles").select("user_id,school_id").not("school_id", "is", null),
-    admin.from("student_enrollments").select("student_id,school_id").eq("status", "active")
-  ]);
   const ownerSchoolIds = new Map<string, string>();
-  (profiles || []).forEach((profile: any) => { if (profile.user_id && schoolIds.has(profile.school_id)) ownerSchoolIds.set(profile.user_id, profile.school_id); });
-  (enrollments || []).forEach((enrollment: any) => { if (enrollment.student_id && schoolIds.has(enrollment.school_id) && !ownerSchoolIds.has(enrollment.student_id)) ownerSchoolIds.set(enrollment.student_id, enrollment.school_id); });
+  const profiles: any[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error: profileError } = await admin.from("profiles").select("user_id,school_id").not("school_id", "is", null).range(offset, offset + 999);
+    if (profileError) throw new Error("Attribution des profils impossible : " + profileError.message);
+    profiles.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  const enrollments: any[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error: enrollmentError } = await admin.from("student_enrollments").select("student_id,school_id,enrolled_at").eq("status", "active").order("enrolled_at", { ascending: false }).range(offset, offset + 999);
+    if (enrollmentError) throw new Error("Attribution des élèves impossible : " + enrollmentError.message);
+    enrollments.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  profiles.forEach((profile: any) => { if (profile.user_id && schoolIds.has(profile.school_id)) ownerSchoolIds.set(profile.user_id, profile.school_id); });
+  enrollments.forEach((enrollment: any) => { if (enrollment.student_id && schoolIds.has(enrollment.school_id) && !ownerSchoolIds.has(enrollment.student_id)) ownerSchoolIds.set(enrollment.student_id, enrollment.school_id); });
   let globalUsageBytes = 0;
   let globalFileCount = 0;
 
