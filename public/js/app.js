@@ -67,17 +67,17 @@ function setupSchoolPersonnelControls(){
  const buttons=[["schoolPersonnelAddButton","add"],["schoolPersonnelRemoveButton","remove"],["schoolPersonnelAssignButton","assign"]];
  const setMode=mode=>buttons.forEach(([id,key])=>$(id).setAttribute("aria-pressed",String(mode===key)));
  const invoke=async body=>{const {data,error}=await client.functions.invoke("create-school-member",{body});if(error||data?.error)throw new Error(data?.error||error?.message||"Opération impossible.");return data};
- const loadClasses=async()=>{const {data,error}=await client.from("classrooms").select("id,name,grade_level,capacity").eq("school_id",currentProfile.school_id).order("name");if(error)throw error;return data||[]};
+ const loadClasses=async()=>{const {data,error}=await client.from("classrooms").select("id,name,grade_level,capacity,individual_seat_count,bench_table_count,seats_per_bench,seating_configured").eq("school_id",currentProfile.school_id).order("name");if(error)throw error;const classes=data||[];if(!classes.length)return classes;const {data:enrollments,error:enrollmentError}=await client.from("student_enrollments").select("classroom_id").eq("school_id",currentProfile.school_id).eq("academic_year",currentAcademicYear()).eq("status","active").in("classroom_id",classes.map(c=>c.id));if(enrollmentError)throw enrollmentError;const counts=new Map();(enrollments||[]).forEach(row=>counts.set(row.classroom_id,(counts.get(row.classroom_id)||0)+1));return classes.map(c=>{const configured=!!c.seating_configured||Number(c.capacity||0)>0;const capacity=configured?(c.seating_configured?Number(c.individual_seat_count||0)+Number(c.bench_table_count||0)*Number(c.seats_per_bench||0):Number(c.capacity||0)):0;return {...c,capacity_configured:capacity>0,capacity,enrolled_count:counts.get(c.id)||0,available_places:capacity>0?Math.max(0,capacity-(counts.get(c.id)||0)):null}})};
  const openModal=(title,content,onReady)=>{const modal=document.createElement("div");modal.className="personnel-agent-modal";modal.innerHTML='<section class="personnel-agent-dialog" role="dialog" aria-modal="true"><button type="button" class="personnel-agent-close" aria-label="Fermer">×</button><div class="eyebrow">PERSONNEL DE L’ÉTABLISSEMENT</div><h3>'+title+'</h3><form id="schoolPersonnelModalForm">'+content+'<p class="personnel-agent-message" id="schoolPersonnelModalMessage" role="status"></p><div class="personnel-agent-buttons"><button type="button" class="btn secondary" id="schoolPersonnelCancel">Annuler</button><button type="submit" class="btn primary" id="schoolPersonnelSubmit">Enregistrer</button></div></form></section>';document.body.append(modal);const close=()=>modal.remove();modal.querySelector(".personnel-agent-close").onclick=close;$("schoolPersonnelCancel").onclick=close;modal.addEventListener("click",e=>{if(e.target===modal)close()});onReady?.(modal,close);return modal};
  const field=(label,id,type="text",required=true,placeholder="")=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" '+(required?"required":"")+' placeholder="'+placeholder+'"></div>';
- const classOptions=classes=>'<option value="">Choisir une classe…</option>'+classes.map(c=>'<option value="'+escapeHtml(c.id)+'">'+escapeHtml(c.name)+'</option>').join("");
+ const classOptions=(classes,forEnrollment=false)=>'<option value="">Choisir une classe…</option>'+classes.map(c=>{const label=forEnrollment?(c.capacity_configured?c.name+" · "+c.enrolled_count+"/"+c.capacity+" · "+c.available_places+" place(s) libre(s)":c.name+" · capacité non configurée"):c.name;const disabled=forEnrollment&&(!c.capacity_configured||c.available_places<=0);return '<option value="'+escapeHtml(c.id)+'" '+(disabled?"disabled":"")+'>'+escapeHtml(label)+(disabled&&c.capacity_configured?" · complète":"")+'</option>'}).join("");
  const add=async()=>{
   const modal=openModal("Ajouter",'<div class="field"><label for="spKind">Que souhaites-tu ajouter ?</label><select id="spKind">'+(secretary()?'<option value="student">Élève</option>':'<option value="member">Membre du personnel</option><option value="student">Élève</option><option value="class">Salle de classe</option>')+'</select></div><div id="spFields"></div>');
   const kind=$("spKind"),fields=$("spFields"),form=$("schoolPersonnelModalForm"),message=$("schoolPersonnelModalMessage"),submit=$("schoolPersonnelSubmit");
   let classes=[];try{classes=await loadClasses()}catch(e){message.textContent="Classes indisponibles : "+e.message}
   const render=()=>{
    if(kind.value==="class"){fields.innerHTML=field("Nom de la classe *","spClassName")+field("Niveau scolaire","spGrade", "text",false)+field("Capacité *","spCapacity","number",true,"30");}
-   else if(kind.value==="student"){fields.innerHTML=field("Prénom de l’élève *","spFirst")+field("Nom de l’élève *","spLast")+field("Date de naissance","spBirth","date",false)+'<div class="field"><label for="spGender">Sexe</label><select id="spGender"><option value="">Non précisé</option><option value="male">Masculin</option><option value="female">Féminin</option></select></div><div class="field"><label for="spClass">Classe *</label><select id="spClass" required>'+classOptions(classes)+'</select></div><h4>Coordonnées du parent — compte Parent.E automatique</h4>'+field("Prénom du parent *","spParentFirst")+field("Nom du parent *","spParentLast")+field("Téléphone du parent *","spParentPhone","tel",true,"+241…")+field("E-mail du parent","spParentEmail","email",false)+'<div class="field"><label for="spRelationship">Lien avec l’enfant</label><select id="spRelationship"><option value="parent">Parent</option><option value="mother">Mère</option><option value="father">Père</option><option value="guardian">Tuteur / Tutrice</option></select></div>';}
+   else if(kind.value==="student"){fields.innerHTML=field("Prénom de l’élève *","spFirst")+field("Nom de l’élève *","spLast")+field("Date de naissance","spBirth","date",false)+'<div class="field"><label for="spGender">Sexe</label><select id="spGender"><option value="">Non précisé</option><option value="male">Masculin</option><option value="female">Féminin</option></select></div><div class="field"><label for="spClass">Classe *</label><select id="spClass" required>'+classOptions(classes,true)+'</select></div><p class="sub">Les classes complètes ou dont la capacité n’est pas configurée ne peuvent pas recevoir de nouvel élève.</p><h4>Coordonnées du parent — compte Parent.E automatique</h4>'+field("Prénom du parent *","spParentFirst")+field("Nom du parent *","spParentLast")+field("Téléphone du parent *","spParentPhone","tel",true,"+241…")+field("E-mail du parent","spParentEmail","email",false)+'<div class="field"><label for="spRelationship">Lien avec l’enfant</label><select id="spRelationship"><option value="parent">Parent</option><option value="mother">Mère</option><option value="father">Père</option><option value="guardian">Tuteur / Tutrice</option></select></div>';}
    else{fields.innerHTML='<div class="field"><label for="spRole">Fonction *</label><select id="spRole"><option value="school_staff" data-title="Secrétaire">Secrétaire</option><option value="school_staff" data-title="Coordination pédagogique">Coordinateur / Coordinatrice</option><option value="school_staff" data-title="Personnel administratif">Personnel administratif</option><option value="school_staff" data-title="Adjoint">Adjoint</option><option value="school_staff" data-title="Autre">Autre</option><option value="teacher" data-title="Enseignant">Enseignant</option>'+(role()==="school_founder"?'<option value="school_director" data-title="Directeur d’établissement">Directeur</option>':"")+'</select></div><div id="spCustomTitleWrap" class="field hidden"><label for="spTitle">Préciser le poste *</label><input id="spTitle" maxlength="80" placeholder="Nom du poste personnalisé"></div>'+field("Prénom *","spFirst")+field("Nom *","spLast")+field("Téléphone","spPhone","tel",false)+field("Adresse e-mail *","spEmail","email")+field("Mot de passe provisoire * (12 caractères minimum)","spPassword","password")+field("Date de prise de poste *","spDate","date",true,new Date().toISOString().slice(0,10))+'<div class="field"><label for="spClass">Classe (obligatoire pour un enseignant)</label><select id="spClass">'+classOptions(classes)+'</select></div>';const updateTitle=()=>{const opt=$("spRole").selectedOptions[0],wrap=$("spCustomTitleWrap");wrap.classList.toggle("hidden",opt?.dataset.title!=="Autre")};$("spRole").onchange=updateTitle;updateTitle();}
   };
   kind.onchange=render;render();
@@ -781,9 +781,10 @@ function openNotifications(){dashboardReturnView=currentProfile?.role==="webmast
 function closeDrawer(){$("appDrawer").classList.remove("open");$("drawerBackdrop").classList.add("hidden");window.wsFx?.drawerClose?.()}
 $("drawerAvatarEdit")?.addEventListener("click",()=>{$("profileAvatarInput")?.click();});
 $("drawerCoverEdit")?.addEventListener("click",()=>{
+ if(!["school_founder","school_director"].includes(currentProfile?.role))return;
  const settingsButton=document.querySelector('#drawerMenu [data-page="settings"]');
- if(settingsButton){settingsButton.click();setTimeout(()=>$("settingsCoverFile")?.click(),220);}
- else $("settingsCoverFile")?.click();
+ if(settingsButton){settingsButton.click();setTimeout(()=>$("settingsSchoolCoverFile")?.click(),220);}
+ else $("settingsSchoolCoverFile")?.click();
 });
 const drawerNameColors=["#17324d","#3b245c","#263238","#4a2525","#164b3b","#f2c94c","#21a366","#2787d8","#e76f51","#9b59b6"];
 function applyDrawerNameColor(){const el=$("drawerName");if(!el||!currentUser?.id)return;let index=Number(localStorage.getItem("ws-drawer-name-color-"+currentUser.id)||0);if(!Number.isInteger(index)||index<0||index>=drawerNameColors.length)index=0;el.style.color=drawerNameColors[index];el.dataset.colorIndex=String(index)}
@@ -802,9 +803,10 @@ function applyNavbarIdentity(){
  else{$("drawerAvatar").removeAttribute("src");$("drawerAvatar").classList.add("hidden");$("drawerAvatarFallback").classList.remove("hidden")}
  const cover=$("drawerCover");
  if(cover){
-  const image=(isWebmaster?currentProfile.cover_url:currentSchoolData?.cover_url)||"";
-  cover.style.backgroundImage=image?"linear-gradient(115deg,rgba(12,32,48,.38),rgba(12,32,48,.12)),url('"+image.replace(/['\\()]/g,"")+"')":"linear-gradient(115deg,#14764b,#1769a6)";
+  const image=currentSchoolData?.cover_url||"";
+  cover.style.backgroundImage=image?"linear-gradient(115deg,rgba(12,32,48,.38),rgba(12,32,48,.12)),url('"+image.replace(/['\\()]/g,"")+"')":(isWebmaster?"none":"linear-gradient(115deg,#14764b,#1769a6)");
   cover.style.backgroundSize="cover";cover.style.backgroundPosition="center";
+  const coverEdit=$("drawerCoverEdit");if(coverEdit){coverEdit.hidden=isWebmaster||!["school_founder","school_director"].includes(currentProfile.role);coverEdit.style.display=coverEdit.hidden?"none":"";}
  }
 }
 function setupDrawerProfile(){
@@ -869,15 +871,15 @@ function loadAccountSettings(){
  $("settings-school-logo").style.display=currentProfile.role==="school_founder"&&!!currentProfile.school_id?"block":"none";$("settingsSchoolLogoPreview").src=currentSchoolData?.logo_url||"";$("settingsSchoolLogoMessage").textContent="";$("saveSettingsSchoolLogo").disabled=true;
  const isWebmaster=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id;
  $("settingsAvatarPreview").src=currentProfile.avatar_url||"";
- $("settingsCoverPreview").src=currentProfile.cover_url||"";
- $("settingsPersonalCoverOption").style.display=isWebmaster?"block":"none";
- $("settingsInheritedSchoolCover").style.display=isWebmaster?"none":"block";
+ $("settingsCoverPreview").removeAttribute("src");
+ $("settingsPersonalCoverOption").style.display="none";
+ $("settingsInheritedSchoolCover").style.display=currentSchoolData?.id?"block":"none";
  $("settingsInheritedSchoolCoverPreview").src=currentSchoolData?.cover_url||"";
  $("settingsInheritedSchoolCoverMessage").textContent=currentSchoolData?.cover_url?"Cette couverture est celle de ton établissement. Elle s’affiche automatiquement sur ton profil.":"Ton établissement n’a pas encore défini de photo de couverture.";
  $("settingsLastName").readOnly=true;
  $("settingsLastName").setAttribute("aria-readonly","true");
  const canEditSchoolCover=["school_founder","school_director"].includes(currentProfile.role)&&!!currentProfile.school_id;$("settings-school-cover").style.display=canEditSchoolCover?"block":"none";$("settingsSchoolCoverPreview").src=currentSchoolData?.cover_url||"";$("settingsSchoolCoverMessage").textContent="";$("saveSchoolCover").disabled=true;
- $("settingsAvatarMessage").textContent="";$("settingsCoverMessage").textContent="";
+ $("settingsAvatarMessage").textContent="";$("settingsCoverMessage").textContent="La couverture personnelle a été supprimée. La couverture appartient à l’établissement.";
  $("saveSettingsAvatar").disabled=true;$("saveSettingsCover").disabled=true;
  $("settingsFirstName").value=currentProfile.first_name||"";
  $("settingsLastName").value=currentProfile.last_name||"";
@@ -894,7 +896,7 @@ function loadAccountSettings(){
 let preparedSchoolCover=null;
 $("settingsSchoolCoverFile")?.addEventListener("change",async()=>{const file=$("settingsSchoolCoverFile").files[0],msg=$("settingsSchoolCoverMessage"),btn=$("saveSchoolCover");preparedSchoolCover=null;btn.disabled=true;if(!file){$("settingsSchoolCoverPreview").src=currentSchoolData?.cover_url||"";return}try{const bar=$("schoolCoverProgressBar"),progress=$("schoolCoverProgressText");bar.style.width="0%";progress.textContent="Conversion WebP : 0 %";preparedSchoolCover=await compressPhoto(file,1500,1000000,p=>{bar.style.width=p+"%";progress.textContent="Conversion WebP : "+p+" %"});bar.style.width="100%";progress.textContent="Conversion terminée à 100 %."; $("settingsSchoolCoverPreview").src=URL.createObjectURL(preparedSchoolCover);msg.textContent="Tu peux maintenant enregistrer la couverture.";btn.disabled=false}catch(err){msg.textContent="Préparation impossible : "+err.message}});
 $("saveSchoolCover")?.addEventListener("click",async()=>{const btn=$("saveSchoolCover"),msg=$("settingsSchoolCoverMessage");if(!preparedSchoolCover||!currentProfile?.school_id||!["school_founder","school_director"].includes(currentProfile.role))return;btn.disabled=true;msg.textContent="Enregistrement et synchronisation…";let path=null;try{const stamp=Date.now();path=currentProfile.school_id+"/cover-"+stamp+".webp";const bucket=client.storage.from("school-logos");const {error:upError}=await bucket.upload(path,preparedSchoolCover,{contentType:"image/webp",upsert:false});if(upError)throw upError;const url=bucket.getPublicUrl(path).data.publicUrl+"?v="+stamp;const {data,error}=await client.from("schools").update({cover_url:url,updated_at:new Date().toISOString()}).eq("id",currentProfile.school_id).select("id,cover_url").single();if(error)throw error;currentSchoolData={...currentSchoolData,...data};setupDrawerProfile();$("settingsSchoolCoverPreview").src=url;msg.textContent="Couverture de l’établissement mise à jour pour tous les membres.";preparedSchoolCover=null;$("settingsSchoolCoverFile").value=""}catch(err){if(path)await client.storage.from("school-logos").remove([path]);msg.textContent="Mise à jour impossible : "+err.message}finally{btn.disabled=false}});
-let preparedSettingsAvatar=null,preparedSettingsCover=null,preparedPlatformLogo=null,preparedSchoolLogo=null;
+let preparedSettingsAvatar=null,preparedPlatformLogo=null,preparedSchoolLogo=null;
 $("settingsPlatformLogoFile")?.addEventListener("change",async()=>{const file=$("settingsPlatformLogoFile").files[0],btn=$("saveSettingsPlatformLogo"),msg=$("settingsPlatformLogoMessage");preparedPlatformLogo=null;btn.disabled=true;if(!file){$("settingsPlatformLogoPreview").src=platformLogoUrl||platformOpeningImageUrl||"";return}try{preparedPlatformLogo=await compressPhoto(file,900,900000);$("settingsPlatformLogoPreview").src=URL.createObjectURL(preparedPlatformLogo);msg.textContent="Aperçu prêt. Enregistre pour appliquer le logo.";btn.disabled=false}catch(err){msg.textContent="Préparation impossible : "+err.message}});
 $("saveSettingsPlatformLogo")?.addEventListener("click",async()=>{const btn=$("saveSettingsPlatformLogo"),msg=$("settingsPlatformLogoMessage");if(!preparedPlatformLogo||currentProfile?.role!=="webmaster_admin"||currentProfile?.school_id)return;btn.disabled=true;msg.textContent="Enregistrement du logo de la plateforme…";try{const bucket=client.storage.from("platform-assets"),{error}=await bucket.upload("webmaster-logo.webp",preparedPlatformLogo,{contentType:"image/webp",upsert:true});if(error)throw error;for(const size of [192,512]){const iconBlob=await compressPhoto(preparedPlatformLogo,size,Math.min(450000,size*size)),iconPath="webmaster-app-icon-"+size+".webp";const {error:iconError}=await bucket.upload(iconPath,iconBlob,{contentType:"image/webp",upsert:true});if(iconError)throw iconError}platformLogoUrl=bucket.getPublicUrl("webmaster-logo.webp").data.publicUrl+"?v="+Date.now();applyWebmasterAppIdentity(platformLogoUrl);setupDrawerProfile();$("settingsPlatformLogoPreview").src=platformLogoUrl;msg.textContent="Logo de Web School 241 enregistré. La photo de profil et l’image d’ouverture restent inchangées.";preparedPlatformLogo=null;$("settingsPlatformLogoFile").value=""}catch(err){msg.textContent="Enregistrement impossible : "+err.message}finally{btn.disabled=false}});
 $("settingsSchoolLogoFile")?.addEventListener("change",async()=>{const file=$("settingsSchoolLogoFile").files[0],btn=$("saveSettingsSchoolLogo"),msg=$("settingsSchoolLogoMessage");preparedSchoolLogo=null;btn.disabled=true;if(!file){$("settingsSchoolLogoPreview").src=currentSchoolData?.logo_url||"";return}try{preparedSchoolLogo=await compressPhoto(file,900,900000);$("settingsSchoolLogoPreview").src=URL.createObjectURL(preparedSchoolLogo);msg.textContent="Aperçu prêt. Enregistre pour appliquer le logo de l’établissement.";btn.disabled=false}catch(err){msg.textContent="Préparation impossible : "+err.message}});
@@ -910,22 +912,6 @@ $("saveSettingsAvatar").addEventListener("click",async()=>{
  btn.disabled=true;msg.textContent="Enregistrement de la photo de profil…";
  try{await uploadAvatar(file,preparedSettingsAvatar);$("settingsAvatarPreview").src=currentProfile.avatar_url;msg.textContent="Photo de profil enregistrée.";preparedSettingsAvatar=null;$("settingsAvatarFile").value=""}
  catch(err){msg.textContent="Enregistrement impossible : "+err.message}finally{btn.disabled=false}
-});
-$("settingsCoverFile").addEventListener("change",async()=>{
- const file=$("settingsCoverFile").files[0],msg=$("settingsCoverMessage"),btn=$("saveSettingsCover");preparedSettingsCover=null;btn.disabled=true;
- if(!file){$("settingsCoverPreview").src=currentProfile?.cover_url||"";return}
- try{preparedSettingsCover=await compressPhoto(file,1500,900000);$("settingsCoverPreview").src=URL.createObjectURL(preparedSettingsCover);msg.textContent="Aperçu prêt. Enregistre pour appliquer ta couverture.";btn.disabled=false}catch(err){msg.textContent="Impossible de préparer la couverture : "+err.message}
-});
-$("saveSettingsCover").addEventListener("click",async()=>{
- const btn=$("saveSettingsCover"),msg=$("settingsCoverMessage");if(!preparedSettingsCover)return;
- btn.disabled=true;msg.textContent="Enregistrement de la couverture…";
- try{
-  const stamp=Date.now(),path=currentUser.id+"/cover-"+stamp+".webp",bucket=client.storage.from("profile-avatars");
-  const {error:upError}=await bucket.upload(path,preparedSettingsCover,{contentType:"image/webp",upsert:false});if(upError)throw upError;
-  const url=bucket.getPublicUrl(path).data.publicUrl+"?v="+stamp;
-  const {error:dbError}=await client.from("profiles").update({cover_url:url,updated_at:new Date().toISOString()}).eq("user_id",currentUser.id);if(dbError)throw dbError;
-  currentProfile.cover_url=url;$("settingsCoverPreview").src=url;setupDrawerProfile();msg.textContent="Photo de couverture enregistrée et affichée sur ton profil.";preparedSettingsCover=null;$("settingsCoverFile").value="";
- }catch(err){msg.textContent="Enregistrement impossible : "+err.message}finally{btn.disabled=false}
 });
 $("accountPersonalForm").addEventListener("submit",async e=>{
  e.preventDefault();const msg=$("settingsPersonalMessage"),btn=e.submitter||e.currentTarget.querySelector('button[type="submit"]');
@@ -1329,19 +1315,19 @@ async function loadClassroomPlaces(){
  const schoolId=currentProfile?.school_id,box=$("classroomPlacesList"),teacherSelect=$("placeClassTeacher"),msg=$("classroomPlaceMessage");
  if(!schoolId||!["school_founder","school_director"].includes(currentProfile?.role)){box.innerHTML='<div class="empty">Accès réservé au fondateur et au directeur.</div>';return}
  box.innerHTML='<div class="empty">Chargement des classes et des effectifs…</div>';
- const [classesRes,teachersRes]=await Promise.all([client.from("classrooms").select("id,name,grade_level,capacity,individual_seat_count,bench_table_count").eq("school_id",schoolId).order("name"),client.from("profiles").select("user_id,display_name,first_name,last_name").eq("school_id",schoolId).eq("role","teacher").order("display_name")]);
+ const [classesRes,teachersRes]=await Promise.all([client.from("classrooms").select("id,name,grade_level,capacity,individual_seat_count,bench_table_count,seats_per_bench,seating_configured").eq("school_id",schoolId).order("name"),client.from("profiles").select("user_id,display_name,first_name,last_name").eq("school_id",schoolId).eq("role","teacher").order("display_name")]);
  teacherSelect.innerHTML=teachersRes.error?'<option value="">Enseignants indisponibles</option>':'<option value="">Affecter plus tard</option>'+(teachersRes.data||[]).map(t=>'<option value="'+escapeHtml(t.user_id)+'">'+escapeHtml(t.display_name||[t.first_name,t.last_name].filter(Boolean).join(" "))+'</option>').join("");
  if(classesRes.error){box.innerHTML='<div class="empty">Chargement impossible : '+escapeHtml(classesRes.error.message)+'</div>';return}
  const classes=classesRes.data||[];if(!classes.length){box.innerHTML='<div class="empty">Aucune salle créée pour le moment.</div>';return}
  const ids=classes.map(c=>c.id),[enrollRes,assignRes]=await Promise.all([client.from("student_enrollments").select("classroom_id").eq("school_id",schoolId).eq("academic_year",currentAcademicYear()).in("status",["active","suspended"]).in("classroom_id",ids),client.from("classroom_teachers").select("classroom_id,teacher_user_id").eq("school_id",schoolId).in("classroom_id",ids)]);
  const teacherIds=[...new Set((assignRes.data||[]).map(x=>x.teacher_user_id))],profileRes=teacherIds.length?await client.from("profiles").select("user_id,display_name,first_name,last_name").in("user_id",teacherIds):{data:[]},teacherMap=new Map((profileRes.data||[]).map(p=>[p.user_id,p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")])),counts=new Map(),assigned=new Map();
  (enrollRes.data||[]).forEach(e=>counts.set(e.classroom_id,(counts.get(e.classroom_id)||0)+1));(assignRes.data||[]).forEach(a=>{if(!assigned.has(a.classroom_id))assigned.set(a.classroom_id,[]);assigned.get(a.classroom_id).push(teacherMap.get(a.teacher_user_id)||"Enseignant")});
- box.innerHTML=classes.map(c=>{const used=counts.get(c.id)||0,capacity=Number(c.capacity)||0,free=Math.max(0,capacity-used),pct=capacity?Math.min(100,Math.round(used/capacity*100)):100;return '<div class="rolebox" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3>'+escapeHtml(c.name)+'</h3><p class="sub">'+escapeHtml(c.grade_level||"Niveau non précisé")+' · '+escapeHtml((assigned.get(c.id)||[]).join(", ")||"Aucun enseignant affecté")+'</p></div><strong>'+free+' place(s) libre(s)</strong></div><p class="sub">'+used+' élève(s) inscrit(s) sur '+capacity+' places · '+Number(c.individual_seat_count||0)+' place(s) individuelles · '+Number(c.bench_table_count||0)+' table(s)-banc</p><div style="height:8px;background:#e9efeb;border-radius:20px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+(free?'#14764b':'#b45309')+'"></div></div></div>'}).join("");
+ box.innerHTML=classes.map(c=>{const used=counts.get(c.id)||0,capacity=c.seating_configured?Number(c.individual_seat_count||0)+Number(c.bench_table_count||0)*Number(c.seats_per_bench||0):Number(c.capacity)||0,free=Math.max(0,capacity-used),pct=capacity?Math.min(100,Math.round(used/capacity*100)):0;return '<div class="rolebox" style="margin:10px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3>'+escapeHtml(c.name)+'</h3><p class="sub">'+escapeHtml(c.grade_level||"Niveau non précisé")+' · '+escapeHtml((assigned.get(c.id)||[]).join(", ")||"Aucun enseignant affecté")+'</p></div><strong>'+free+' place(s) libre(s)</strong></div><p class="sub">'+used+' élève(s) inscrit(s) sur '+capacity+' places · '+Number(c.individual_seat_count||0)+' place(s) individuelles · '+Number(c.bench_table_count||0)+' table(s)-banc</p><div style="height:8px;background:#e9efeb;border-radius:20px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+(free?'#14764b':'#b45309')+'"></div></div></div>'}).join("");
  if(enrollRes.error)msg.textContent="Attention : le comptage des élèves n’a pas pu être actualisé.";
 }
 $("placeIndividualSeats")?.addEventListener("input",updatePlaceCapacityPreview);$("placeBenchTables")?.addEventListener("input",updatePlaceCapacityPreview);
 function updatePlaceCapacityPreview(){const a=Number($("placeIndividualSeats")?.value)||0,b=Number($("placeBenchTables")?.value)||0,total=a+b*2;$("placeCapacityPreview").textContent="Capacité physique : "+total+" places ("+a+" places individuelles + "+b+" tables-bancs × 2)."+(total<1||total>100?" La capacité doit être comprise entre 1 et 100.":"")}
-$("classroomCreateForm")?.addEventListener("submit",async e=>{e.preventDefault();const msg=$("classroomPlaceMessage"),btn=$("saveClassroomPlace"),schoolId=currentProfile?.school_id;if(!schoolId||!["school_founder","school_director"].includes(currentProfile?.role)){msg.textContent="Action non autorisée.";return}const individual=Number($("placeIndividualSeats").value)||0,benches=Number($("placeBenchTables").value)||0,total=individual+benches*2;if(total<1||total>100){msg.textContent="La capacité totale doit être comprise entre 1 et 100 places.";return}btn.disabled=true;msg.textContent="Enregistrement de la salle et du mobilier…";try{const {data:room,error}=await client.from("classrooms").insert({school_id:schoolId,name:$("placeClassName").value.trim(),grade_level:$("placeGradeLevel").value.trim(),individual_seat_count:individual,bench_table_count:benches,seats_per_bench:2,capacity:total}).select("id").single();if(error)throw error;const teacherId=$("placeClassTeacher").value;if(teacherId){const {error:assignError}=await client.from("classroom_teachers").insert({school_id:schoolId,classroom_id:room.id,teacher_user_id:teacherId});if(assignError)throw assignError}msg.textContent="Salle créée. "+total+" places physiques enregistrées.";e.target.reset();$("placeIndividualSeats").value="30";$("placeBenchTables").value="0";updatePlaceCapacityPreview();await loadClassroomPlaces()}catch(err){msg.textContent="Création impossible : "+err.message}finally{btn.disabled=false}});
+$("classroomCreateForm")?.addEventListener("submit",async e=>{e.preventDefault();const msg=$("classroomPlaceMessage"),btn=$("saveClassroomPlace"),schoolId=currentProfile?.school_id;if(!schoolId||!["school_founder","school_director"].includes(currentProfile?.role)){msg.textContent="Action non autorisée.";return}const individual=Number($("placeIndividualSeats").value)||0,benches=Number($("placeBenchTables").value)||0,total=individual+benches*2;if(total<1||total>100){msg.textContent="La capacité totale doit être comprise entre 1 et 100 places.";return}btn.disabled=true;msg.textContent="Enregistrement de la salle et du mobilier…";try{const {data:room,error}=await client.from("classrooms").insert({school_id:schoolId,name:$("placeClassName").value.trim(),grade_level:$("placeGradeLevel").value.trim(),individual_seat_count:individual,bench_table_count:benches,seats_per_bench:2,seating_configured:true,capacity:total}).select("id").single();if(error)throw error;const teacherId=$("placeClassTeacher").value;if(teacherId){const {error:assignError}=await client.from("classroom_teachers").insert({school_id:schoolId,classroom_id:room.id,teacher_user_id:teacherId});if(assignError)throw assignError}msg.textContent="Salle créée. "+total+" places physiques enregistrées.";e.target.reset();$("placeIndividualSeats").value="30";$("placeBenchTables").value="0";updatePlaceCapacityPreview();await loadClassroomPlaces()}catch(err){msg.textContent="Création impossible : "+err.message}finally{btn.disabled=false}});
 $("refreshClassroomPlaces")?.addEventListener("click",loadClassroomPlaces);
 async function loadClasses(){
  $("classesList").innerHTML='<div class="empty">Chargement des classes et des effectifs…</div>';
@@ -1721,7 +1707,7 @@ async function showWelcome(profile,school){const first=(profile.first_name||((pr
   const isMother=/m[eè]re|mother|maman|tutrice|guardian_female/.test(relation)||profile.gender==="female";
   $("welcomeParent").textContent=(isMother?"Maman de ":"Papa de ")+(children.join(", ")||"votre enfant");
   $("welcomeParent").classList.remove("hidden")
-}const logo=profile.avatar_url||platformOpeningImageUrl||school?.logo_url;$("welcomeLogo").style.borderRadius="50%";$("welcomeLogo").style.objectFit="cover";$("welcomeLogo").alt=profile.avatar_url?"Photo de profil de "+(profile.display_name||"l’utilisateur"):"Logo de "+(school?.name||"Web School 241");if(logo){$("welcomeLogo").src=logo;$("welcomeLogo").classList.remove("hidden");$("welcomeLogoFallback").classList.add("hidden")}else{$("welcomeLogo").removeAttribute("src");$("welcomeLogo").classList.add("hidden");$("welcomeLogoFallback").classList.remove("hidden")}const root=$("welcomeScreen");root.classList.remove("hidden","leaving");await new Promise(resolve=>setTimeout(resolve,5000));root.classList.add("leaving");await new Promise(resolve=>setTimeout(resolve,750));root.classList.add("hidden");}
+}const logo=school?.logo_url||(profile.role==="webmaster_admin"?platformOpeningImageUrl:null);$("welcomeLogo").style.borderRadius="50%";$("welcomeLogo").style.objectFit="contain";$("welcomeLogo").alt=school?.name?"Logo de "+school.name:"Logo officiel Web School 241";if(logo){$("welcomeLogo").src=logo;$("welcomeLogo").classList.remove("hidden");$("welcomeLogoFallback").classList.add("hidden")}else{$("welcomeLogo").removeAttribute("src");$("welcomeLogo").classList.add("hidden");$("welcomeLogoFallback").classList.remove("hidden")}const welcomeAvatar=$("welcomeAvatar");if(welcomeAvatar){if(profile.avatar_url){welcomeAvatar.src=profile.avatar_url;welcomeAvatar.classList.remove("hidden")}else{welcomeAvatar.removeAttribute("src");welcomeAvatar.classList.add("hidden")}}const root=$("welcomeScreen");root.classList.remove("hidden","leaving");await new Promise(resolve=>setTimeout(resolve,5000));root.classList.add("leaving");await new Promise(resolve=>setTimeout(resolve,750));root.classList.add("hidden");}
 async function removeWhiteBackground(file){const decoded=await decodeImageForCompression(file);try{const scale=Math.min(1,1200/Math.max(decoded.width,decoded.height));const w=Math.max(1,Math.round(decoded.width*scale)),h=Math.max(1,Math.round(decoded.height*scale));const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)throw new Error("Préparation du logo impossible.");ctx.drawImage(decoded.image,0,0,w,h);const image=ctx.getImageData(0,0,w,h),d=image.data,total=w*h,seen=new Uint8Array(total),queue=new Int32Array(total);let head=0,tail=0;const add=(i)=>{if(i>=0&&i<total&&!seen[i]){const p=i*4;if(d[p]>218&&d[p+1]>218&&d[p+2]>218){seen[i]=1;queue[tail++]=i}}};for(let x=0;x<w;x++){add(x);add((h-1)*w+x)}for(let y=0;y<h;y++){add(y*w);add(y*w+w-1)}while(head<tail){const i=queue[head++],x=i%w,y=(i/w)|0;d[i*4+3]=0;if(x>0)add(i-1);if(x<w-1)add(i+1);if(y>0)add(i-w);if(y<h-1)add(i+w)}ctx.putImageData(image,0,0);for(const quality of [.84,.74,.64,.54]){const blob=await canvasToWebP(canvas,quality);if(blob.size<=850000)return blob}throw new Error("Logo trop lourd après compression. Choisis une autre image.")}finally{decoded.close()}}
 let globalPresenceChannel=null,schoolPresenceChannel=null,webmasterPresenceTotalProfiles=null;
 function updateWebmasterPresenceCounts(){
@@ -1812,9 +1798,7 @@ async function renderSession(user){
  currentProfile=profile;currentSchoolData=null;
  startWebSchoolGlobalPresence(user);
  if(profile.must_change_password===true){$("activationView").querySelector(".eyebrow").textContent="Sécurité du compte";$("activationView").querySelector("h1").textContent="Crée ton nouveau mot de passe";$("activationView").querySelector("p").textContent="Le mot de passe par défaut est temporaire. Choisis maintenant ton mot de passe personnel pour continuer.";show("activationView");return}
- if(profile.role==="webmaster_admin"&&!profile.school_id&&profile.avatar_url){
-  try{const avatarResponse=await fetch(profile.avatar_url,{cache:"no-store"});if(!avatarResponse.ok)throw new Error("Photo de profil inaccessible");const avatarBlob=await avatarResponse.blob();for(const size of [192,512]){const iconBlob=await compressPhoto(new File([avatarBlob],"webmaster.webp",{type:avatarBlob.type||"image/webp"}),size,Math.min(450000,size*size));const {error:iconError}=await client.storage.from("platform-assets").upload("webmaster-app-icon-"+size+".webp",iconBlob,{contentType:"image/webp",upsert:true});if(iconError)throw iconError}const {error:syncError}=await client.from("platform_settings").update({opening_image_url:profile.avatar_url,updated_by:user.id,updated_at:new Date().toISOString()}).eq("id",true);if(syncError)throw syncError;platformOpeningImageUrl=profile.avatar_url;applyWebmasterAppIdentity(profile.avatar_url)}catch(syncErr){console.warn("Synchronisation de l’identité Webmaster au chargement :",syncErr.message)}
- }
+
  if(new URLSearchParams(window.location.search).get("activate")==="1"){show("activationView");return}
  if(profile.role==="webmaster_admin"&&!profile.school_id){
   await syncAssistantAvailability();
@@ -2436,44 +2420,75 @@ $("refreshPlatformMessaging")?.addEventListener("click",loadPlatformMessaging);
 
 
 async function renderSchoolAllocatedMemory(){
- const role=currentProfile?.role,host=$("memberNewBase");
+ const role=currentProfile?.role,host=$("memberNewBase"),storageGrid=$("schoolStorageMetrics"),summary=$("schoolDashboardSummary");
  if(!host)return;
+ const isDirector=role==="school_director";
+ const isSecretary=role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary();
+ const isLeadership=["school_founder","school_director"].includes(role);
+ const isSchoolAdmin=isLeadership||isSecretary;
+ storageGrid?.classList.toggle("hidden",!isDirector);
+ if(summary)summary.classList.toggle("hidden",!isSchoolAdmin&&role!=="teacher");
  const welcome=$("schoolMemoryWelcome"),description=$("schoolMemoryDescription");
- if(!["school_founder","school_director"].includes(role)){
-  if(welcome)welcome.textContent="Bienvenue";
-  if(description)description.textContent="Votre espace personnel Web School 241.";
-  ["schoolMemoryUsedPercent","schoolMemoryRemainingPercent"].forEach(id=>{if($(id))$(id).textContent="—"});
-  ["schoolMemoryUsedCapacity","schoolMemoryRemainingCapacity"].forEach(id=>{if($(id))$(id).textContent="Cette rubrique est réservée au fondateur et au directeur."});
-  ["schoolMemoryUsedBar","schoolMemoryRemainingBar"].forEach(id=>{if($(id))$(id).style.transform="scaleX(0)"});
-  return;
- }
- const setText=(id,value)=>{if($(id))$(id).textContent=value};
- const setBar=(id,pct,kind)=>{const bar=$(id);if(!bar)return;bar.style.transform="scaleX("+Math.max(0,Math.min(100,pct))/100+")";bar.classList.remove("level-green","level-yellow","level-red");bar.classList.add(kind)};
  if(welcome)welcome.textContent=currentSchoolData?.name||"Accueil de l’établissement";
- if(description)description.textContent="Capacité de stockage réservée à votre établissement.";
- setText("schoolMemoryUsedCapacity","Mesure du stockage en cours…");
- setText("schoolMemoryRemainingCapacity","Mesure du stockage en cours…");
+ if(description)description.textContent=isDirector?"Vue d’ensemble administrative et capacité de stockage de votre établissement.":isSchoolAdmin?"Vue d’ensemble chiffrée de l’administration de votre établissement.":role==="teacher"?"Indicateurs de votre ou vos classes uniquement.":"Votre espace personnel Web School 241.";
+ if(!isDirector){
+  ["schoolMemoryUsedPercent","schoolMemoryRemainingPercent"].forEach(id=>{if($(id))$(id).textContent="—"});
+  ["schoolMemoryUsedCapacity","schoolMemoryRemainingCapacity"].forEach(id=>{if($(id))$(id).textContent="Le suivi du stockage est réservé au directeur de l’établissement."});
+  ["schoolMemoryUsedBar","schoolMemoryRemainingBar"].forEach(id=>{if($(id))$(id).style.transform="scaleX(0)"});
+ }
+ if(!isSchoolAdmin&&role!=="teacher")return;
+ const target=$("schoolDashboardSummary");
+ if(!target)return;
+ target.innerHTML='<div class="empty">Actualisation des indicateurs…</div>';
  try{
-  const {data,error}=await client.functions.invoke("webmaster-storage-manager",{body:{action:"school-storage-usage"}});
-  if(error||data?.error||data?.success!==true)throw new Error(data?.error||error?.message||"Mesure indisponible.");
-  const quota=Math.max(0,Number(data.quota_bytes)||0),used=Math.max(0,Number(data.used_bytes)||0),remaining=Math.max(0,Number(data.remaining_bytes)||0);
-  const format=bytes=>{if(bytes>=1073741824)return (bytes/1073741824).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" Go";if(bytes>=1048576)return (bytes/1048576).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" Mo";if(bytes>=1024)return (bytes/1024).toLocaleString("fr-FR",{maximumFractionDigits:1})+" Ko";return Math.round(bytes)+" octets"};
-  const usedPct=quota?Math.min(100,used/quota*100):0,remainingPct=quota?Math.max(0,remaining/quota*100):0;
-  setText("schoolMemoryUsedPercent",usedPct.toLocaleString("fr-FR",{maximumFractionDigits:2})+" %");
-  setText("schoolMemoryRemainingPercent",remainingPct.toLocaleString("fr-FR",{maximumFractionDigits:2})+" %");
-  setText("schoolMemoryUsedCapacity","Utilisé : "+format(used)+" / "+format(quota)+" · "+Number(data.file_count||0).toLocaleString("fr-FR")+" fichier(s)");
-  setText("schoolMemoryRemainingCapacity","Disponible : "+format(remaining)+" sur "+format(quota));
-  const level=usedPct>=90?"level-red":usedPct>=80?"level-yellow":"level-green";
-  setBar("schoolMemoryUsedBar",usedPct,level);
-  setBar("schoolMemoryRemainingBar",remainingPct,remainingPct<=10?"level-red":remainingPct<=40?"level-yellow":"level-green");
+  const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"school-dashboard-summary"}});
+  if(error||data?.error||data?.success!==true)throw new Error(data?.error||error?.message||"Indicateurs indisponibles.");
+  const number=n=>Number(n||0).toLocaleString("fr-FR");
+  const bar=(value,max)=>'<div class="school-summary-track"><span style="width:'+Math.max(0,Math.min(100,max?Number(value)/max*100:0))+'%"></span></div>';
+  if(data.role==="teacher"){
+   const classes=data.classes||[];
+   target.innerHTML='<div class="school-summary-heading"><h3>Mes classes</h3><span>Année '+escapeHtml(data.academic_year||"")+'</span></div>'+(classes.length?classes.map(cl=>{
+    const capacity=cl.capacity_configured?number(cl.capacity):"Non configurée";
+    const count=Number(cl.student_count||0),cap=Number(cl.capacity||0),pct=cl.capacity_configured&&cap?Math.min(100,count/cap*100):0;
+    return '<article class="school-summary-class"><div class="school-summary-class-head"><div><strong>'+escapeHtml(cl.name)+'</strong><small>'+escapeHtml(cl.grade_level||"Niveau non précisé")+'</small></div><b>'+number(count)+' élève(s)</b></div><div class="school-summary-track"><span style="width:'+pct+'%"></span></div><div class="school-summary-facts"><span>Filles <b>'+number(cl.girls_count)+'</b></span><span>Garçons <b>'+number(cl.boys_count)+'</b></span><span>Capacité <b>'+capacity+'</b></span><span>Places libres <b>'+(cl.capacity_configured?number(cl.places_remaining):"—")+'</b></span></div><p class="school-summary-note">'+number(cl.individual_seat_count)+' place(s) individuelle(s) · '+number(cl.bench_table_count)+' table(s)-banc × '+number(cl.seats_per_bench)+' place(s)</p></article>';
+   }).join(""):'<div class="empty">'+escapeHtml(data.message||"Aucune classe ne vous est affectée.")+'</div>');
+   return;
+  }
+  const max=Math.max(1,Number(data.classroom_count||0),Number(data.student_count||0),Number(data.staff_count||0),Number(data.biscuit_stock||0),Number(data.total_capacity||0));
+  const metrics=[
+   ["Salles de classe",number(data.classroom_count),""],
+   ["Élèves inscrits",number(data.student_count),number(data.girls_count)+" filles · "+number(data.boys_count)+" garçons"],
+   ["Personnel",number(data.staff_count),"Comptes actifs de l’établissement"],
+   ["Biscuits disponibles",data.biscuit_item_count?number(data.biscuit_stock)+" "+escapeHtml(data.biscuit_unit||"unité"):"Non renseigné","Stock cantine déclaré"],
+   ["Capacité des salles",number(data.total_capacity),number(data.configured_classroom_count)+" salle(s) configurée(s)"],
+   ["Places disponibles",number(data.available_places),number(data.unconfigured_classroom_count)+" salle(s) sans capacité configurée"]
+  ];
+  target.innerHTML='<div class="school-summary-heading"><h3>Vue générale de l’administration</h3><span>Année '+escapeHtml(data.academic_year||"")+'</span></div><div class="school-summary-grid">'+metrics.map(item=>'<article class="school-summary-metric"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small>'+bar(Number(item[1])||0,max)+'</article>').join("")+'</div><div class="school-summary-inventory"><div><strong>Mobilier et autres ressources</strong><span>'+(data.resource_count?number(data.resource_count)+" référence(s) en stock":"Inventaire non renseigné")+'</span></div><div class="school-summary-resource-list">'+((data.resources||[]).length?data.resources.map(item=>'<span><b>'+escapeHtml(item.name)+'</b><small>'+number(item.quantity)+' '+escapeHtml(item.unit)+'</small></span>').join(""):'<p class="empty">Les quantités apparaîtront dès que l’inventaire sera renseigné.</p>')+'</div><p class="school-summary-note">Les indicateurs sont agrégés : aucun nom ni aucune photo d’élève ou de membre du personnel n’est affiché ici.</p></div>';
  }catch(error){
-  setText("schoolMemoryUsedPercent","—");setText("schoolMemoryRemainingPercent","—");
-  setText("schoolMemoryUsedCapacity","Mesure indisponible : "+error.message);
-  setText("schoolMemoryRemainingCapacity","Le quota attribué n’a pas pu être vérifié.");
-  setBar("schoolMemoryUsedBar",0,"level-green");setBar("schoolMemoryRemainingBar",0,"level-green");
+  target.innerHTML='<div class="empty">Indicateurs indisponibles : '+escapeHtml(error.message||"Erreur de chargement.")+'</div>';
+ }
+ if(isDirector){
+  const setText=(id,value)=>{if($(id))$(id).textContent=value};
+  const setBar=(id,pct,kind)=>{const barNode=$(id);if(!barNode)return;barNode.style.transform="scaleX("+Math.max(0,Math.min(100,pct))/100+")";barNode.classList.remove("level-green","level-yellow","level-red");barNode.classList.add(kind)};
+  try{
+   const {data,error}=await client.functions.invoke("webmaster-storage-manager",{body:{action:"school-storage-usage"}});
+   if(error||data?.error||data?.success!==true)throw new Error(data?.error||error?.message||"Mesure indisponible.");
+   const quota=Math.max(0,Number(data.quota_bytes)||0),used=Math.max(0,Number(data.used_bytes)||0),remaining=Math.max(0,Number(data.remaining_bytes)||0);
+   const format=bytes=>bytes>=1073741824?(bytes/1073741824).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" Go":bytes>=1048576?(bytes/1048576).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" Mo":bytes>=1024?(bytes/1024).toLocaleString("fr-FR",{maximumFractionDigits:1})+" Ko":Math.round(bytes)+" octets";
+   const usedPct=quota?Math.min(100,used/quota*100):0,remainingPct=quota?Math.max(0,remaining/quota*100):0;
+   setText("schoolMemoryUsedPercent",usedPct.toLocaleString("fr-FR",{maximumFractionDigits:2})+" %");
+   setText("schoolMemoryRemainingPercent",remainingPct.toLocaleString("fr-FR",{maximumFractionDigits:2})+" %");
+   setText("schoolMemoryUsedCapacity","Utilisé : "+format(used)+" / "+format(quota)+" · "+Number(data.file_count||0).toLocaleString("fr-FR")+" fichier(s)");
+   setText("schoolMemoryRemainingCapacity","Disponible : "+format(remaining)+" sur "+format(quota));
+   setBar("schoolMemoryUsedBar",usedPct,usedPct>=90?"level-red":usedPct>=80?"level-yellow":"level-green");
+   setBar("schoolMemoryRemainingBar",remainingPct,remainingPct<=10?"level-red":remainingPct<=40?"level-yellow":"level-green");
+  }catch(error){
+   setText("schoolMemoryUsedPercent","—");setText("schoolMemoryRemainingPercent","—");
+   setText("schoolMemoryUsedCapacity","Mesure indisponible : "+error.message);
+   setText("schoolMemoryRemainingCapacity","Le quota attribué n’a pas pu être vérifié.");
+  }
  }
 }
-
 async function loadStorageUsage(){
  try{
   const {data,error:fnError}=await client.functions.invoke("webmaster-storage-manager",{body:{action:"storage-usage"}});
