@@ -37,8 +37,9 @@ const $=id=>document.getElementById(id);
 // Le formulaire de connexion est branché immédiatement, avant les autres modules de l’interface.
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();clearError("loginError");
- const identifier=$("identifier").value.trim(),password=$("password").value,button=$("loginButton");
- if(!identifier||!password){error("loginError","Renseigne ton identifiant et ton mot de passe.");return}
+ const identifier=$("identifier").value.trim(),password=$("password").value,temporaryMode=!!$("useTemporaryCode")?.checked,button=$("loginButton");
+ if(!identifier||!password){error("loginError","Renseigne ton identifiant et ton mot de passe ou ton code temporaire.");return}
+ if(temporaryMode&&identifier.includes("@")){error("loginError","Le code temporaire s'utilise avec ton numéro de téléphone.");return}
  button.disabled=true;button.textContent="Connexion…";
  let authenticated=false;
  try{
@@ -48,7 +49,7 @@ $("loginForm").addEventListener("submit",async e=>{
    if(result.error)throw result.error;
    authData=result.data;
   }else{
-   const {data:phoneData,error:phoneError}=await client.functions.invoke("login-with-phone",{body:{phone:identifier,password}});
+   const {data:phoneData,error:phoneError}=await client.functions.invoke("login-with-phone",{body:{phone:identifier,password:temporaryMode?"":password,temporary_code:temporaryMode?password:""}});
    if(phoneError)throw phoneError;
    if(phoneData?.error)throw new Error(phoneData.error);
    if(!phoneData?.access_token||!phoneData?.refresh_token)throw new Error("Identifiants incorrects.");
@@ -1710,6 +1711,28 @@ $("releaseAllStudents")?.addEventListener("click",async()=>{const mode=currentSc
 async function attBulk(ill){const rows=attendanceRows.filter(x=>x.record?.arrival_status==="absent"&&(!ill||/malad|sant/i.test(x.record?.absence_reason||"")));let count=0;for(const x of rows)for(const u of await attParents(x.student_id,x.school_id)){const {error}=await client.from("notifications").insert({user_id:u,school_id:x.school_id,notification_type:"attendance_question",title:ill?"Prise de nouvelles":"Question concernant une absence",message:ill?"Comment va votre enfant ? Nous espérons qu’il se rétablit bien.":"Pourquoi votre enfant n'est-il pas arrivé à l’établissement aujourd’hui ?",reference_id:x.record.id});if(!error)count++}$("attendanceStatus").textContent=count+" message(s) envoyé(s)."}
 $("messageAbsentGeneric")?.addEventListener("click",()=>attBulk(false));$("messageAbsentIllness")?.addEventListener("click",()=>attBulk(true));
 
+async function loadWebmasterUserDirectory(search=""){
+ const host=$("webmasterUserDirectoryRows"),status=$("webmasterUserDirectoryStatus");if(!host)return;
+ host.innerHTML='<div class="empty">Chargement de l’annuaire…</div>';
+ const {data,error}=await client.functions.invoke("password-reset-requests",{body:{action:"directory",search}});
+ if(error||data?.error){host.innerHTML='<div class="error show">'+escapeHtml(data?.error||error.message)+'</div>';return}
+ const users=data.users||[];if(status)status.textContent=users.length+" compte(s) correspondant(s).";
+ if(!users.length){host.innerHTML='<div class="empty">Aucun utilisateur trouvé.</div>';return}
+ host.innerHTML="";
+ users.forEach(user=>{
+  const row=document.createElement("article");row.className="personnel-agent-row";
+  const name=[user.first_name,user.last_name].filter(Boolean).join(" ")||user.display_name||"Utilisateur";
+  const school=user.schools?.name||"Administration globale";
+  row.innerHTML='<div class="personnel-agent-main"><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(user.role||"")+' · '+escapeHtml(school)+'</small><small>'+escapeHtml(user.phone||"Téléphone non renseigné")+'</small></div><button type="button" class="btn secondary">Voir le profil</button>';
+  row.querySelector("button").addEventListener("click",()=>{
+   const detail=document.createElement("div");detail.className="rolebox";
+   detail.innerHTML='<h3>'+escapeHtml(name)+'</h3><p><b>Fonction :</b> '+escapeHtml(user.role||"Non renseignée")+'</p><p><b>Établissement :</b> '+escapeHtml(school)+'</p><p><b>Téléphone :</b> '+escapeHtml(user.phone||"Non renseigné")+'</p><p><b>Compte créé :</b> '+(user.created_at?new Date(user.created_at).toLocaleDateString("fr-FR"):"Non renseigné")+'</p>';
+   const old=host.querySelector(".webmaster-directory-profile");old?.remove();detail.classList.add("webmaster-directory-profile");row.after(detail);
+  });
+  host.append(row);
+ });
+}
+$("webmasterUserDirectorySearch")?.addEventListener("input",()=>{clearTimeout(window.__ws241DirectorySearch);window.__ws241DirectorySearch=setTimeout(()=>loadWebmasterUserDirectory($("webmasterUserDirectorySearch").value.trim()),250)});
 async function loadPasswordResetRequests(){
  const box=$("passwordResetRequestsList");if(!box)return;box.innerHTML='<div class="empty">Chargement des demandes…</div>';
  const {data,error:fnError}=await client.functions.invoke("password-reset-requests",{body:{action:"list"}});
@@ -1718,17 +1741,22 @@ async function loadPasswordResetRequests(){
  box.innerHTML="";
  rows.forEach(r=>{
   const card=document.createElement("div");card.className="rolebox";
-  const date=new Date(r.created_at).toLocaleString("fr-FR"),done=!!r.default_password_generated_at;
-  card.innerHTML='<div class="dashhead"><div><h3>'+escapeHtml(r.schools?.name||"Établissement")+'</h3><p>'+escapeHtml(r.requester_name)+' · '+escapeHtml(r.requester_phone||"Sans téléphone")+'</p></div><span class="tag">'+(done?"Mot de passe généré":"En attente")+'</span></div><p>Demande reçue le '+date+'</p><div class="profile-actions"></div><div class="sub" role="status"></div>';
+  const date=new Date(r.created_at).toLocaleString("fr-FR"),codeRow=(r.password_reset_codes||[])[0],used=!!codeRow?.used_at,expired=!!codeRow&&new Date(codeRow.expires_at).getTime()<=Date.now()&&!used,failed=Number(codeRow?.attempts||0)>=5;
+  const state=used?"Connexion réussie":failed?"Échec · code bloqué":expired?"Code expiré":codeRow?"Code en attente d’utilisation":"Demande en attente";
+  card.innerHTML='<div class="dashhead"><div><h3>'+escapeHtml(r.schools?.name||"Établissement")+'</h3><p>'+escapeHtml(r.requester_name)+' · '+escapeHtml(r.requester_phone||"Sans téléphone")+'</p></div><span class="tag">'+state+'</span></div><p>Demande reçue le '+date+'</p><div class="profile-actions"></div><div class="sub" role="status"></div>';
   const actions=card.querySelector(".profile-actions"),msg=card.querySelector('[role="status"]');
-  const b=document.createElement("button");b.className="btn primary";b.type="button";b.textContent="Générer un mot de passe par défaut";
+  const b=document.createElement("button");b.className="btn primary";b.type="button";b.textContent="Générer un code de 7 minutes";
   b.addEventListener("click",async()=>{
-   if(!confirm("Générer un nouveau mot de passe temporaire pour "+r.requester_name+" ? L'ancien mot de passe ne fonctionnera plus."))return;
+   if(!confirm("Générer un nouveau code temporaire pour "+r.requester_name+" ? Tout ancien code sera invalidé."))return;
    b.disabled=true;b.textContent="Génération…";
-   try{const {data:result,error}=await client.functions.invoke("password-reset-requests",{body:{action:"generate-default-password",request_id:r.id}});
+   try{const {data:result,error}=await client.functions.invoke("password-reset-requests",{body:{action:"generate-temporary-code",request_id:r.id}});
     if(error||result?.error)throw new Error(result?.error||error.message);
-    msg.textContent=result.message+" : "+result.default_password+" — communique ce code uniquement à la personne concernée.";
-    msg.style.fontWeight="800";msg.style.userSelect="text";b.textContent="Mot de passe généré";
+    msg.innerHTML="";
+    const label=document.createElement("strong");label.textContent=result.temporary_code+" · valable jusqu’à "+new Date(result.expires_at).toLocaleTimeString("fr-FR");label.style.userSelect="text";
+    const copy=document.createElement("button");copy.type="button";copy.className="btn secondary";copy.textContent="Copier le code";
+    copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(result.temporary_code);copy.textContent="Code copié";}catch(_){msg.textContent="Sélectionne le code affiché pour le copier."; }});
+    msg.append(label,document.createTextNode(" "),copy);
+    msg.style.fontWeight="800";msg.style.userSelect="text";b.textContent="Code généré · 7 min";
    }catch(err){msg.textContent="Échec : "+err.message;b.disabled=false;b.textContent="Réessayer";}
   });
   actions.append(b);box.append(card);
@@ -1747,6 +1775,8 @@ async function loadSupportRequests(){
  (buttons[r.status]||[]).forEach(pair=>{const b=document.createElement("button");b.className="btn primary";b.type="button";b.textContent=pair[0];b.addEventListener("click",()=>setSupportStatus(r.id,pair[1],msg));actions.append(b)});box.append(card);
  });
 }
+$("useTemporaryCode")?.addEventListener("change",e=>{const enabled=e.target.checked,label=$("passwordFieldLabel"),input=$("password");if(label)label.textContent=enabled?"Code temporaire":"Mot de passe";if(input){input.placeholder=enabled?"Saisis le code transmis par l’auditeur":"Votre mot de passe ou code temporaire";input.autocomplete=enabled?"one-time-code":"current-password";input.autocapitalize="characters";}});
+$("refreshWebmasterUserDirectory")?.addEventListener("click",()=>loadWebmasterUserDirectory($("webmasterUserDirectorySearch")?.value||""));
 async function loadWebmasterNotifications(){await refreshNotificationBell();return;
  if(!currentUser)return;const box=$("webmasterNotifications");const {data,error:err}=await client.from("notifications").select("id,title,message,created_at,read_at").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(8);
  if(err){box.textContent="Les notifications ne sont pas disponibles pour le moment.";return}
