@@ -122,7 +122,17 @@ Deno.serve(async (req: Request) => {
     // Seul le directeur reçoit les chiffres de stockage de son établissement.
     // Aucun quota global, aucune consommation des autres écoles et aucun paramètre de plateforme n'est renvoyé.
     if (body.action === "school-storage-usage") {
-      if (actor.role !== "school_director" || !actor.school_id) {
+      let isSchoolDirector = actor.role === "school_director";
+      if (actor.role === "school_founder") {
+        const { data: assignments, error: assignmentError } = await admin.from("staff_assignments")
+          .select("position_code,position_title").eq("school_id", actor.school_id)
+          .eq("user_id", actor.user_id).eq("is_active", true).is("service_schedule_id", null);
+        if (assignmentError) return reply({ error: "Vérification du poste de direction impossible." }, 500);
+        isSchoolDirector = (assignments || []).some((item: any) =>
+          item.position_code === "school_director" || /directeur/i.test(String(item.position_title || ""))
+        );
+      }
+      if (!isSchoolDirector || !actor.school_id) {
         return reply({ error: "Action réservée au directeur de son établissement." }, 403);
       }
       const { data: school, error: schoolError } = await admin.from("schools")
