@@ -948,7 +948,7 @@ function loadAccountSettings(){
  $("settingsLastName").previousElementSibling.textContent=isAgentAccount?"Nom":"Nom (non modifiable)";
  ["settingsGender","settingsCivility","settingsBirthDate"].forEach(id=>{const field=$(id)?.closest(".field");if(field)field.style.display=isAgentAccount?"none":"";});
  $("settingsFirstName").closest(".field").querySelector("label").textContent=isAgentAccount?"Prénom":"Prénom(s)";
- $("settingsLastName").setAttribute("aria-readonly","true");
+ if(isAgentAccount)$("settingsLastName").removeAttribute("aria-readonly");else $("settingsLastName").setAttribute("aria-readonly","true");
  const canEditSchoolCover=!!currentProfile.school_id&&currentProfile.role!=="parent"&&!isAgentAccount;$("settings-school-cover").style.display=canEditSchoolCover?"block":"none";$("settingsSchoolCoverPreview").src=currentSchoolData?.cover_url||"";$("settingsSchoolCoverMessage").textContent="";$("saveSchoolCover").disabled=true;
  $("settingsAvatarMessage").textContent="";$("settingsPersonalCoverMessage").textContent="";
  $("saveSettingsAvatar").disabled=true;$("saveSettingsCover").disabled=true;
