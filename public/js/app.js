@@ -2083,7 +2083,7 @@ async function loadWebmasterGlobalBlog(){
   const {data:posts,error}=await client.from("blog_posts").select("id,school_id,author_id,caption,image_path,document_path,link_url,created_at").gte("created_at",cutoff).order("created_at",{ascending:false}).limit(500);
   if(error)throw error;
   if(!posts?.length){host.innerHTML='<div class="empty">Aucune publication dans les sept derniers jours.</div>';status.textContent="0 publication";return}
-  const schoolIds=[...new Set(posts.map(p=>p.school_id))],userIds=[...new Set(posts.map(p=>p.author_id))],postIds=posts.map(p=>p.id);
+  const schoolIds=[...new Set(posts.map(p=>p.school_id))],postIds=posts.map(p=>p.id);
   const [schools,likes,comments]=await Promise.all([
    client.from("schools").select("id,name").in("id",schoolIds),
    client.from("blog_likes").select("post_id,user_id").in("post_id",postIds),
