@@ -3742,3 +3742,49 @@ body.webmaster-dashboard .top .brand-copy>#topAccountLabel{
   color:#526258!important;
   -webkit-text-fill-color:#526258!important;
 }
+
+
+/* Hiérarchie festive finale : neige fine au-dessus du contenu, décor bas au premier plan. */
+#ws-season-layer{
+  position:fixed!important;
+  top:var(--ws-top-height,62px)!important;
+  right:0!important;
+  bottom:0!important;
+  left:0!important;
+  z-index:100006!important;
+  overflow:hidden!important;
+  pointer-events:none!important;
+  isolation:isolate!important;
+}
+#ws-season-layer .ws-snow{
+  position:absolute!important;
+  z-index:100007!important;
+  pointer-events:none!important;
+  opacity:.58!important;
+  filter:drop-shadow(0 1px 1px rgba(75,112,139,.22))!important;
+}
+#ws-season-layer .ws-snow:nth-child(3n){
+  opacity:.42!important;
+}
+#ws-festive-stage{
+  position:fixed!important;
+  z-index:100009!important;
+  left:0!important;
+  right:0!important;
+  bottom:0!important;
+  pointer-events:none!important;
+  isolation:isolate!important;
+  background:rgba(255,255,255,.97)!important;
+  transform:translateY(5px)!important;
+}
+#ws-festive-stage>*{
+  position:relative;
+  z-index:1;
+}
+#ws-festive-stage #ws-snow-ground,
+#ws-festive-stage #ws-festive-tree,
+#ws-festive-stage .ws-santa,
+#ws-festive-stage .ws-sleigh,
+#ws-festive-stage .ws-copyright{
+  z-index:2!important;
+}
