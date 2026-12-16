@@ -40,7 +40,7 @@ Deno.serve(async (req: Request) => {
         .select("user_id,phone_normalized,must_change_password,school_id").eq("phone_normalized", normalized).maybeSingle();
       if (lookupError || !profile?.user_id) return badLogin();
       const { data: rows, error: codeLookupError } = await admin.from("password_reset_codes")
-        .select("id,user_id,request_id,school_id,code_hash,expires_at,claimed_at,used_at,invalidated_at,attempts")
+        .select("id,user_id,request_id,school_id,created_by,code_hash,expires_at,claimed_at,used_at,invalidated_at,attempts")
         .eq("user_id", profile.user_id).is("used_at", null).is("invalidated_at", null)
         .order("created_at", { ascending: false }).limit(1);
       if (codeLookupError || !rows?.length) return badLogin();
@@ -93,7 +93,7 @@ Deno.serve(async (req: Request) => {
       if (usedError) return reply({ error: "La validation du code n'a pas pu être finalisée. Contacte le Webmaster." }, 503);
       await admin.from("password_reset_audit").insert({
         request_id: row.request_id, user_id: userId, school_id: row.school_id,
-        handled_by: null, action: "temporary_code_used",
+        handled_by: row.created_by, action: "temporary_code_used",
       });
       return reply({
         access_token: verified.session.access_token, refresh_token: verified.session.refresh_token,
