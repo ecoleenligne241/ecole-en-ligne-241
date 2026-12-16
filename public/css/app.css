@@ -3956,3 +3956,31 @@ body.parent-scroll-mode main textarea::placeholder{
 /* La neige reste au premier plan, mais discrète pour ne jamais laver les textes. */
 #ws-season-layer .ws-snow{opacity:.30!important}
 #ws-season-layer .ws-snow:nth-child(3n){opacity:.22!important}
+
+
+/* Marqueur cartographique Web School 241 : icône bâtiment pour chaque établissement. */
+.ws-school-marker-icon{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:40px!important;
+  height:44px!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.ws-school-marker-icon span{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:38px!important;
+  height:38px!important;
+  border:2px solid #fff!important;
+  border-radius:12px 12px 12px 3px!important;
+  background:#176b45!important;
+  box-shadow:0 2px 7px rgba(0,0,0,.38)!important;
+  font-family:"Apple Color Emoji","Segoe UI Emoji",sans-serif!important;
+  font-size:25px!important;
+  line-height:1!important;
+  transform:rotate(-3deg)!important;
+}
