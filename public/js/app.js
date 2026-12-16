@@ -1728,13 +1728,16 @@ async function loadSchools(){const {data,error:err}=await client.from("schools")
 async function showSchoolEntryIntro(profile,school){
  const root=$("schoolEntryIntro"),cover=$("schoolEntryCover"),logo=$("schoolEntryLogo"),name=$("schoolEntryName");
  if(!root||!school)return;
- const schoolLogo=school.logo_url||$("platformOpeningSplashImage")?.src||"./app-icon.svg";
- // Le fond flouté reprend exactement le logo de l’établissement affiché au premier plan.
- cover.style.backgroundImage='url("'+String(schoolLogo).replace(/["\\]/g,"\\cover.style.backgroundImage=school.cover_url?'url("'+String(school.cover_url).replace(/["\\]/g,"\\$&")+'")':"linear-gradient(135deg,#14764b,#e0bd32,#1769a6)";
- logo.src=school.logo_url||$("platformOpeningSplashImage")?.src||"";")+'")';
- logo.src=schoolLogo;
- logo.alt="Logo de "+(school.name||"l’établissement");
- name.textContent=school.name||"Votre établissement";
+ const schoolLogo=school.logo_url||"./app-icon.svg";
+ // Le même logo est présenté au premier plan et en arrière-plan flouté.
+ if(cover){
+  cover.style.backgroundImage="url('"+schoolLogo.replace(/['"\\\\]/g,"\\\\$&")+"')";
+  cover.style.backgroundSize="cover";
+  cover.style.backgroundPosition="center";
+  cover.style.filter="blur(18px)";
+ }
+ if(logo){logo.src=schoolLogo;logo.alt="Logo de "+(school.name||"l’établissement");}
+ if(name)name.textContent=school.name||"Votre établissement";
  root.classList.remove("hidden");
  await new Promise(resolve=>setTimeout(resolve,5000));
  root.classList.add("hidden");
