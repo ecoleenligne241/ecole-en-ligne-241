@@ -93,9 +93,20 @@ Deno.serve(async (req: Request) => {
         .select("user_id,display_name,first_name,last_name,phone,phone_normalized,role,school_id,avatar_url,created_at,schools(name)")
         .order("display_name", { ascending: true }).limit(1000);
       if (error) return reply({ error: "Impossible de charger l'annuaire." }, 500);
-      const rows = (data || []).filter((p: any) => !term ||
-        [p.display_name, p.first_name, p.last_name, p.phone, p.phone_normalized, p.role, p.schools?.name]
-          .some((v: any) => String(v || "").toLowerCase().includes(term)));
+      const ids = (data || []).map((p: any) => p.user_id);
+      const { data: assignments } = ids.length
+        ? await admin.from("staff_assignments").select("user_id,position_title,position_code")
+            .in("user_id", ids).eq("is_active", true).is("ended_at", null)
+        : { data: [] };
+      const titles = new Map<string, string>();
+      for (const assignment of assignments || []) {
+        const title = String(assignment.position_title || assignment.position_code || "").trim();
+        if (title) titles.set(assignment.user_id, [...(titles.has(assignment.user_id) ? [titles.get(assignment.user_id)] : []), title].filter(Boolean).join(" · "));
+      }
+      const rows = (data || []).map((p: any) => ({ ...p, position_title: titles.get(p.user_id) || "" }))
+        .filter((p: any) => !term ||
+          [p.display_name, p.first_name, p.last_name, p.phone, p.phone_normalized, p.role, p.position_title, p.schools?.name]
+            .some((v: any) => String(v || "").toLowerCase().includes(term)));
       return reply({ success: true, users: rows.slice(0, 1000) });
     }
 
