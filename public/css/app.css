@@ -3271,3 +3271,9 @@ body:has(#loginView:not(.hidden)) #loginView #forgotSupportPanel.hidden{
 .ws-friend-presence-dot{width:9px;height:9px;border-radius:50%;background:#1baf65;flex:0 0 9px}
 .ws-friend-online-label{font-size:.75rem;color:#16814d}
 @media(max-width:560px){.ws-friend-row{flex-wrap:wrap}.ws-friend-actions{width:100%;justify-content:flex-start}}
+
+.memory-description{margin:8px 0 0;color:var(--muted,#66786e);font-size:10px;line-height:1.45}
+.memory-explainer{display:flex;flex-direction:column;justify-content:center;background:#f8fbf9}
+.school-memory-grid{margin-top:12px}
+.school-memory-note{margin-top:10px!important;font-size:11px!important;line-height:1.45!important}
+@media(max-width:520px){.memory-description{font-size:9px}.memory-explainer{min-height:112px}}
