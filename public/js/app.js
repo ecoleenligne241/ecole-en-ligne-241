@@ -2297,10 +2297,24 @@ async function loadWebmasterGlobalBlog(){
    const commentMarkup=(commentRows[p.id]||[]).slice(-5).map(comment=>{const person=people[comment.user_id],commentName=person?.display_name||[person?.first_name,person?.last_name].filter(Boolean).join(" ")||"Membre";return '<div class="blog-comment"><span><b>'+escapeHtml(commentName)+'</b> : '+escapeHtml(comment.body)+'</span></div>'}).join("");
    const likerNames=(likeNames[p.id]||[]).slice(0,8).map(escapeHtml).join(", ");
    const card=document.createElement("article");card.className="blog-card";
-   card.innerHTML='<div class="blog-card-head"><div class="blog-author-identity"><div class="blog-author-name-line"><b>'+escapeHtml(name)+'</b><time class="blog-author-date">'+escapeHtml(blogPublicationDate(p.created_at))+'</time></div><span class="blog-author-function">'+escapeHtml(authorPosition)+' · '+escapeHtml(schoolMap[p.school_id]||"Établissement")+'</span></div></div><p>'+escapeHtml(p.caption||"").replace(/\\n/g,"<br>")+'</p>'+(p.image_path&&signed?.signedUrl?'<img class="blog-card-photo" src="'+escapeHtml(signed.signedUrl)+'" alt="Publication du blog" loading="lazy">':p.document_path&&signed?.signedUrl?'<a class="blog-document-link" href="'+escapeHtml(signed.signedUrl)+'" target="_blank" rel="noopener">Ouvrir le document</a>':p.link_url?'<a class="blog-published-link" href="'+escapeHtml(p.link_url)+'" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>':"")+'<div class="blog-actions"><span>♥ '+(likeNames[p.id]||[]).length+' J’aime</span><span>'+escapeHtml(likerNames||"Aucun like")+'</span><span>Commentaires : '+(commentRows[p.id]||[]).length+'</span></div><div class="blog-comments">'+commentMarkup+'</div>';
+   const webmasterCanDelete=currentProfile?.role==="webmaster_admin"&&!currentProfile?.school_id;
+   card.innerHTML='<div class="blog-card-head"><div class="blog-author-identity"><div class="blog-author-name-line"><b>'+escapeHtml(name)+'</b><time class="blog-author-date">'+escapeHtml(blogPublicationDate(p.created_at))+'</time></div><span class="blog-author-function">'+escapeHtml(authorPosition)+' · '+escapeHtml(schoolMap[p.school_id]||"Établissement")+'</span></div>'+(webmasterCanDelete?'<button type="button" class="btn danger" data-global-post-delete="'+escapeHtml(p.id)+'" aria-label="Supprimer cette publication">Supprimer</button>':'')+'</div><p>'+escapeHtml(p.caption||"").replace(/\\n/g,"<br>")+'</p>'+(p.image_path&&signed?.signedUrl?'<img class="blog-card-photo" src="'+escapeHtml(signed.signedUrl)+'" alt="Publication du blog" loading="lazy">':p.document_path&&signed?.signedUrl?'<a class="blog-document-link" href="'+escapeHtml(signed.signedUrl)+'" target="_blank" rel="noopener">Ouvrir le document</a>':p.link_url?'<a class="blog-published-link" href="'+escapeHtml(p.link_url)+'" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>':"")+'<div class="blog-actions"><span>♥ '+(likeNames[p.id]||[]).length+' J’aime</span><span>'+escapeHtml(likerNames||"Aucun like")+'</span><span>Commentaires : '+(commentRows[p.id]||[]).length+'</span></div><div class="blog-comments">'+commentMarkup+'</div>';
+   if(webmasterCanDelete){
+    card.querySelector("[data-global-post-delete]")?.addEventListener("click",async()=>{
+     if(!confirm("Supprimer définitivement cette publication du blog de l’établissement ?"))return;
+     const button=card.querySelector("[data-global-post-delete]");if(button)button.disabled=true;
+     try{
+      const {error:deleteError}=await client.from("blog_posts").delete().eq("id",p.id).eq("school_id",p.school_id);
+      if(deleteError)throw deleteError;
+      const paths=[p.image_path,p.document_path].filter(Boolean);
+      if(paths.length){const {error:storageError}=await client.storage.from("school-blog").remove(paths);if(storageError)console.warn("Publication supprimée, mais fichier à nettoyer dans le stockage :",storageError.message)}
+      await loadWebmasterGlobalBlog();
+     }catch(error){if(button)button.disabled=false;alert("Suppression impossible : "+error.message)}
+    });
+   }
    host.appendChild(card);
   }
-  status.textContent=posts.length+" publication(s) · "+schoolIds.length+" établissement(s) · affichage global en lecture seule.";
+  status.textContent=posts.length+" publication(s) · "+schoolIds.length+" établissement(s) · suppression disponible pour le Webmaster.";
  }catch(error){host.innerHTML='<div class="empty">Consultation globale impossible : '+escapeHtml(error.message)+'</div>';status.textContent="Vérifie les autorisations du blog Webmaster."}
 }
 
