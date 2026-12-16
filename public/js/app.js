@@ -258,7 +258,7 @@ function setupQuickNav(view){
   settingsButton.type="button";
   settingsButton.dataset.page="settings";
   settingsButton.textContent="⚙ Paramètres";
-  const schoolsButton=document.createElement("button");schoolsButton.type="button";schoolsButton.dataset.page="schools";schoolsButton.textContent="Établissements";nav.append(homeButton,mapButton,messagingButton,personnelButton,postButton,schoolsButton,settingsButton);
+  const schoolsButton=document.createElement("button");schoolsButton.type="button";schoolsButton.dataset.page="schools";schoolsButton.textContent="Établissements";const friendsButton=document.createElement("button");friendsButton.type="button";friendsButton.dataset.page="friends-global";friendsButton.textContent="Amis";const blogsButton=document.createElement("button");blogsButton.type="button";blogsButton.dataset.page="blogs-global";blogsButton.textContent="Blogs";nav.append(homeButton,mapButton,messagingButton,personnelButton,postButton,schoolsButton,friendsButton,blogsButton,settingsButton);
   const drawer=$("drawerMenu"),installButton=$("installAppBtn");
   if(drawer){drawer.replaceChildren();if(installButton)drawer.appendChild(installButton);drawer.appendChild(nav);}
   const hideWebmasterSections=()=>{
@@ -269,7 +269,7 @@ function setupQuickNav(view){
    if(home){home.classList.add("hidden");home.style.setProperty("display","none","important");}
    const personnel=$("webmasterPersonnelPanel");
    if(personnel){personnel.classList.add("hidden");personnel.style.setProperty("display","none","important");}
-   ["messagingHubPanel","platformMessagingPanel","schoolMessagingPanel","accountSettingsPanel","webmasterMapPanel","webmasterPostPanel"].forEach(id=>{
+   ["messagingHubPanel","platformMessagingPanel","schoolMessagingPanel","accountSettingsPanel","webmasterMapPanel","webmasterPostPanel","webmasterFriendsPanel","webmasterGlobalBlogPanel"].forEach(id=>{
     const panel=$(id);if(panel){panel.classList.add("hidden");panel.style.setProperty("display","none","important");}
    });
   };
@@ -281,9 +281,9 @@ function setupQuickNav(view){
    messagingButton.classList.toggle("active",page==="messaging-hub");
    personnelButton.classList.toggle("active",page==="personnel");
    postButton.classList.toggle("active",page==="post");
-   settingsButton.classList.toggle("active",page==="settings");schoolsButton.classList.toggle("active",page==="schools");
+   settingsButton.classList.toggle("active",page==="settings");schoolsButton.classList.toggle("active",page==="schools");friendsButton.classList.toggle("active",page==="friends-global");blogsButton.classList.toggle("active",page==="blogs-global");
    const ribbon=$("activeSectionRibbon");
-   const titles={home:"ACCUEIL",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"PERSONNEL",post:"POST",schools:"ÉTABLISSEMENTS",settings:"PARAMÈTRES"};
+   const titles={home:"ACCUEIL",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"PERSONNEL",post:"POST",schools:"ÉTABLISSEMENTS","friends-global":"AMIS","blogs-global":"BLOGS",settings:"PARAMÈTRES"};
    if(ribbon){ribbon.textContent=titles[page]||"";ribbon.classList.toggle("hidden",!titles[page]);}
    if(page==="personnel"){
     const personnel=$("webmasterPersonnelPanel");
@@ -304,6 +304,10 @@ function setupQuickNav(view){
     const postPanel=$("webmasterPostPanel");
     if(postPanel){postPanel.classList.remove("hidden");postPanel.style.removeProperty("display");postPanel.style.setProperty("display","block","important");}
     loadWebmasterPosts();
+   }else if(page==="friends-global"){
+    const panel=$("webmasterFriendsPanel");if(panel){panel.classList.remove("hidden");panel.style.removeProperty("display");panel.style.setProperty("display","block","important");}loadFriendsWorkspace("webmasterFriends");
+   }else if(page==="blogs-global"){
+    const panel=$("webmasterGlobalBlogPanel");if(panel){panel.classList.remove("hidden");panel.style.removeProperty("display");panel.style.setProperty("display","block","important");}loadWebmasterGlobalBlog();
    }else if(page==="schools"){
     openWebmasterDirectory("schools");
    }else if(page==="settings"){
@@ -324,7 +328,7 @@ function setupQuickNav(view){
   messagingButton.onclick=()=>showWebmasterPage("messaging-hub");
   personnelButton.onclick=()=>showWebmasterPage("personnel");
   postButton.onclick=()=>showWebmasterPage("post");
-  settingsButton.onclick=()=>showWebmasterPage("settings");schoolsButton.onclick=()=>showWebmasterPage("schools");
+  settingsButton.onclick=()=>showWebmasterPage("settings");schoolsButton.onclick=()=>showWebmasterPage("schools");friendsButton.onclick=()=>showWebmasterPage("friends-global");blogsButton.onclick=()=>showWebmasterPage("blogs-global");
   $("refreshWebmasterPosts")?.addEventListener("click",loadWebmasterPosts);
   $("refreshWebmasterMap")?.addEventListener("click",loadWebmasterSchoolsMap);
   $("globalMessagingShortcut")?.classList.remove("hidden");
@@ -604,6 +608,8 @@ function setupQuickNav(view){
   if(!personnelButton){personnelButton=document.createElement("button");personnelButton.type="button";personnelButton.dataset.page="admin";nav.appendChild(personnelButton)}
   personnelButton.textContent="Personnel";
  }
+ // Le répertoire Amis est accessible à tous les comptes authentifiés.
+ if(!wm&&!nav.querySelector('button[data-page="friends"]')){const b=document.createElement("button");b.type="button";b.dataset.page="friends";b.textContent="Amis";nav.appendChild(b);}
  // Le Webmaster dispose également d’une entrée Messagerie dans son menu latéral.
  if(wm&&!nav.querySelector('button[data-page="messaging-hub"]')){const messageButton=document.createElement("button");messageButton.type="button";messageButton.dataset.page="messaging-hub";messageButton.textContent="Messagerie";nav.appendChild(messageButton);}
  // Nettoyage des doublons et ordre stable du menu latéral.
@@ -624,7 +630,7 @@ function setupQuickNav(view){
  }).forEach(button=>nav.appendChild(button));
  // Menu plat : chaque rubrique est un bouton unique, sans accordéon ni sous-menu.
  const pageButtons=[...nav.querySelectorAll("button[data-page]")];
- const shortLabels={schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",settings:"Paramètres",home:"Accueil",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","parent-password":"Accès parent"};
+ const shortLabels={schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",settings:"Paramètres",home:"Accueil",friends:"Amis",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","parent-password":"Accès parent"};
  pageButtons.forEach(button=>{const key=button.dataset.page;if(shortLabels[key])button.textContent=shortLabels[key]});
  nav.replaceChildren();
  pageButtons.forEach(button=>nav.appendChild(button));
@@ -660,7 +666,7 @@ function setupQuickNav(view){
   const sectionRibbon=$("activeSectionRibbon");
   if(sectionRibbon){
    const sectionButton=nav.querySelector('button[data-page="'+String(page).replace(/["\\]/g,"")+'"]');
-   const sectionTitle=sectionButton?.textContent?.trim()||({schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",settings:"Paramètres",home:"Accueil",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","parent-password":"Accès parent","messaging-hub":"Messagerie"})[page]||"";
+   const sectionTitle=sectionButton?.textContent?.trim()||({friends:"Amis",schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",settings:"Paramètres",home:"Accueil",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","parent-password":"Accès parent","messaging-hub":"Messagerie"})[page]||"";
    sectionRibbon.textContent=sectionTitle.toLocaleUpperCase("fr");
    const ribbonEnabled=wm||role==="school_founder"||role==="school_director"||(role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary());
    sectionRibbon.classList.toggle("hidden",!ribbonEnabled||!sectionTitle);
@@ -674,7 +680,7 @@ function setupQuickNav(view){
   if(jspPanel){if(page==="jsp"){jspPanel.classList.remove("hidden");jspPanel.style.setProperty("display","block","important");jspPanel.style.setProperty("visibility","visible","important");jspPanel.style.setProperty("opacity","1","important");}else{jspPanel.classList.add("hidden");jspPanel.style.removeProperty("display");jspPanel.style.removeProperty("visibility");jspPanel.style.removeProperty("opacity");}}
   closeDrawer();
   if(page==="settings")loadAccountSettings();if(page==="services")loadManagedServices();if(page==="admin"){if(wm)loadAdminSchoolOptions();else{setupSchoolPersonnelControls();loadSchoolPersonnelPanel();if(["school_founder","school_director"].includes(role))loadAdminClassOptions();}}
-  if(page==="blog")loadSchoolBlog();
+  if(page==="blog")loadSchoolBlog();if(page==="friends")loadFriendsWorkspace("friends");
    if(page==="accounting-school")loadSchoolCashbook();
   if(page==="messaging-hub"&&pendingSharedPostId){setTimeout(()=>{const status=$("messageStartStatus");if(status)status.textContent="La photo est prête à être partagée. Choisissez un destinataire, puis envoyez-la dans la conversation."},0)}
   if(role==="parent"&&page!=="parent-school"){document.documentElement.style.setProperty("--g","#14764b");document.documentElement.style.setProperty("--gd","#0d5637");document.documentElement.style.setProperty("--y","#f3c623")}
