@@ -700,7 +700,7 @@ function setupQuickNav(view){
  if(jspPanel&&mainRoot&&jspPanel.parentElement!==mainRoot)mainRoot.insertBefore(jspPanel,$("studentWorkspace")||null);
  /* Les panneaux administratifs doivent être des enfants directs de main : certaines anciennes sections les enfermaient dans studentWorkspace/webmasterGlobalStats, ce qui les rendait invisibles malgré le clic du menu. */
  ["canteenWorkspace","schoolContractPanel","accountSettingsPanel","schoolBrandingPanel","adminManagementPanel"].forEach(id=>{const node=$(id);if(node&&mainRoot&&node.parentElement!==mainRoot)mainRoot.appendChild(node)});
- const items=wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("schoolMessagingPanel"),$("messagingHubPanel")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("messagingHubPanel")];
+ const items=role==="commercial_agent"?[$("commercialAgentPortal"),$("accountSettingsPanel"),$("messagingHubPanel"),$("platformMessagingPanel")].filter(Boolean):wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("schoolMessagingPanel"),$("messagingHubPanel")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("messagingHubPanel")];
  const set=(page,navOptions={})=>{
   const previousPage=window.__wsCurrentPage||null;
   const route={ws241:true,view:wm?"webmasterView":"memberView",page};
@@ -841,9 +841,10 @@ function applyNavbarIdentity(){
  if(!currentProfile)return;
  const isWebmaster=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id;
  const brandName=$("brandName"),topLabel=$("topAccountLabel");
- if(brandName)brandName.textContent=isWebmaster?"WEBMASTER":(currentSchoolData?.name||"ÉTABLISSEMENT");
+ if(brandName)brandName.textContent=isWebmaster?"WEBMASTER":(currentProfile.role==="commercial_agent"?"WEB SCHOOL 241":(currentSchoolData?.name||"ÉTABLISSEMENT"));
  if(topLabel){topLabel.textContent="WEB SCHOOL 241";topLabel.style.opacity=".4";}
- const logoUrl=isWebmaster?(platformLogoUrl||platformOpeningImageUrl):(currentSchoolData?.logo_url||"");
+ const isCommercialAgent=currentProfile.role==="commercial_agent";
+ const logoUrl=(isWebmaster||isCommercialAgent)?(platformLogoUrl||platformOpeningImageUrl):(currentSchoolData?.logo_url||"");
  if(typeof applyBrandLogo==="function")applyBrandLogo(logoUrl);
  const avatarUrl=currentProfile.avatar_url;
  if(avatarUrl){$("drawerAvatar").src=avatarUrl;$("drawerAvatar").classList.remove("hidden");$("drawerAvatarFallback").classList.add("hidden")}
@@ -2014,21 +2015,28 @@ async function renderCommercialAgentPortal(profile,user){
   return;
  }
  const agent=data.agent||{},assignments=Array.isArray(data.assignments)?data.assignments:[];
- let panel=document.getElementById("commercialAgentPortal");
- if(!panel){panel=document.createElement("section");panel.id="commercialAgentPortal";panel.className="panel";panel.style.cssText="max-width:760px;margin:24px auto;padding:22px;border-radius:20px;background:rgba(255,255,255,.96);color:#183044;";document.body.append(panel)}
+ agentPlatformCoverUrl=data.platform_cover_url||"";
  const fullName=[agent.first_name,agent.last_name].filter(Boolean).join(" ")||profile.display_name||"Agent";
  const statusLabel=agent.account_status==="active"&&agent.contract_status==="accepted"?"Compte actif":agent.account_status==="pending_contract"?"Contrat en attente":agent.account_status==="paused"?"Compte en pause":"Statut à vérifier";
- const assignmentsHtml=assignments.length?assignments.map(item=>'<li style="padding:9px 0;border-bottom:1px solid #e8edf0"><strong>'+escapeHtml(item.school?.name||"Établissement")+'</strong><div style="font-size:13px;color:#637482">'+escapeHtml(item.assignment_reason||"Mission d’assistance")+'</div></li>').join(""):'<li style="padding:10px 0;color:#637482">Aucun établissement ne vous est actuellement affecté. Le Webmaster pourra vous attribuer une mission.</li>';
- panel.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><div class="eyebrow">Espace agent · Web School 241</div><h2 style="margin:5px 0">'+escapeHtml(fullName)+'</h2><p style="margin:0;color:#637482">Connexion réussie · '+escapeHtml(agent.matricule||agent.agent_code||"Matricule en attente")+'</p></div><button type="button" class="btn secondary" id="commercialAgentSignOut">Déconnexion</button></div><div style="margin:18px 0;padding:14px;border-radius:14px;background:#f2f7f5"><strong>'+escapeHtml(statusLabel)+'</strong><p style="margin:7px 0 0;color:#536875">'+(agent.contract_status==="pending"?"Votre contrat d’agent est encore en attente de signature. Contactez le Webmaster pour en prendre connaissance et finaliser votre activation.":agent.account_status==="active"?"Votre compte agent est activé. Retrouvez ci-dessous vos missions attribuées.":"Votre compte nécessite une vérification par le Webmaster.")+'</p></div><h3>Mes affectations</h3><ul style="list-style:none;padding:0;margin:0">'+assignmentsHtml+'</ul><p id="commercialAgentPortalMessage" role="status" style="margin-top:16px;color:#637482">Vous êtes connecté à votre espace agent. Cet espace est distinct de l’administration d’un établissement.</p>';
- document.querySelectorAll("#loginView,#schoolChoiceView,#activationView,#webmasterView,#memberView,#notificationPage,#parentPublicView").forEach(node=>node.classList.add("hidden"));
- panel.classList.remove("hidden");
- document.body.classList.remove("webmaster-dashboard","member-dashboard","dashboard-fixed","parent-scroll-mode");
- document.getElementById("commercialAgentSignOut")?.addEventListener("click",async()=>{
-  const button=document.getElementById("commercialAgentSignOut");button.disabled=true;
-  const {error:signOutError}=await client.auth.signOut();
-  if(signOutError){button.disabled=false;document.getElementById("commercialAgentPortalMessage").textContent="Déconnexion impossible : "+signOutError.message;return}
-  panel.classList.add("hidden");currentUser=null;currentProfile=null;agentPlatformCoverUrl=null;agentBrandingLoadPromise=null;show("loginView");
- });
+ const assignmentsHtml=assignments.length?assignments.map(item=>'<article class="detailitem"><strong>'+escapeHtml(item.school?.name||"Établissement")+'</strong><div class="sub">'+escapeHtml(item.assignment_reason||"Mission d’assistance")+'</div></article>').join(""):'<div class="empty">Aucun établissement ne vous est actuellement affecté. Le Webmaster pourra vous attribuer une mission.</div>';
+ $("memberTitle").textContent="Bienvenue, "+fullName;
+ $("memberDescription").textContent="Espace agent commercial · "+(agent.matricule||agent.agent_code||"Matricule en attente");
+ let panel=$("commercialAgentPortal");
+ if(!panel){
+  panel=document.createElement("section");
+  panel.id="commercialAgentPortal";
+  panel.className="panel";
+  panel.dataset.navPage="home";
+  $("memberView")?.append(panel);
+ }
+ panel.className="panel";
+ panel.dataset.navPage="home";
+ panel.innerHTML='<div class="dashhead"><div><div class="eyebrow">Espace agent · Web School 241</div><h2>Mon activité</h2><p class="sub">Retrouvez votre statut et les établissements qui vous sont confiés.</p></div></div><div class="memory-grid memory-grid-four"><article class="memory-card"><div class="memory-card-head"><strong>Mon statut</strong></div><strong>'+escapeHtml(statusLabel)+'</strong></article><article class="memory-card"><div class="memory-card-head"><strong>Mon matricule</strong></div><strong>'+escapeHtml(agent.matricule||agent.agent_code||"En attente")+'</strong></article><article class="memory-card"><div class="memory-card-head"><strong>Mes affectations</strong></div><strong>'+assignments.length+'</strong></article></div><section class="rolebox" style="margin-top:14px"><h3>Mes missions et affectations</h3><div id="commercialAgentAssignments">'+assignmentsHtml+'</div></section><p id="commercialAgentPortalMessage" class="sub" role="status" aria-live="polite">'+(agent.contract_status==="pending"?"Votre contrat est en attente de signature. Contactez le Webmaster pour finaliser votre activation.":agent.account_status==="active"?"Votre compte agent est activé.":"Votre compte nécessite une vérification par le Webmaster.")+'</p>';
+ show("memberView");
+ setupQuickNav("memberView");
+ $("globalMessagingShortcut")?.classList.remove("hidden");
+ if($("globalMessagingShortcut"))$("globalMessagingShortcut").onclick=()=>$("memberNav")?.querySelector('[data-page="messaging-hub"]')?.click();
+ setupDrawerProfile();
 }
 async function renderSession(user){
  if(!user?.id)throw new Error("Compte authentifié introuvable.");
