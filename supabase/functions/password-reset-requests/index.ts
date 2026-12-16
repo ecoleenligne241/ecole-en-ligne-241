@@ -133,10 +133,6 @@ Deno.serve(async (req: Request) => {
         .eq("user_id", profile.user_id).is("used_at", null).is("invalidated_at", null);
       if (invalidateError) return reply({ error: "Impossible d'invalider l'ancien code." }, 500);
 
-      const { error: profileError } = await admin.from("profiles")
-        .update({ must_change_password: true }).eq("user_id", profile.user_id);
-      if (profileError) return reply({ error: "Impossible d'activer le changement obligatoire du mot de passe." }, 500);
-
       const { error: insertError } = await admin.from("password_reset_codes").insert({
         request_id: requestId, user_id: profile.user_id, school_id: request.school_id,
         phone_normalized: normalized, code_hash: codeHash, created_by: auth.user.id,
