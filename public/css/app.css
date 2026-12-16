@@ -3788,3 +3788,77 @@ body.webmaster-dashboard .top .brand-copy>#topAccountLabel{
 #ws-festive-stage .ws-copyright{
   z-index:2!important;
 }
+
+
+/* Fiche établissement Webmaster : texte net, opaque et contrasté à 100 %. */
+body.dashboard-fixed #schoolProfilePanel,
+body.dashboard-fixed #schoolProfilePanel *{
+  opacity:1!important;
+  filter:none!important;
+  -webkit-filter:none!important;
+  text-shadow:none!important;
+  -webkit-text-fill-color:initial;
+}
+body.dashboard-fixed #schoolProfilePanel{
+  color:#17251d!important;
+  background:#fff!important;
+}
+body.dashboard-fixed #schoolProfilePanel .dashhead,
+body.dashboard-fixed #schoolProfilePanel .profile-head,
+body.dashboard-fixed #schoolProfilePanel .profile-info,
+body.dashboard-fixed #schoolProfilePanel .profile-metrics,
+body.dashboard-fixed #schoolProfilePanel .detailgrid,
+body.dashboard-fixed #schoolProfilePanel .rolebox,
+body.dashboard-fixed #schoolProfilePanel #schoolStoragePanel{
+  opacity:1!important;
+  filter:none!important;
+  background-color:#fff!important;
+}
+body.dashboard-fixed #schoolProfilePanel h2,
+body.dashboard-fixed #schoolProfilePanel h3,
+body.dashboard-fixed #schoolProfilePanel h4,
+body.dashboard-fixed #schoolProfilePanel .profile-head h3,
+body.dashboard-fixed #schoolProfilePanel .sectionhead h3{
+  color:#123d28!important;
+  font-weight:850!important;
+  opacity:1!important;
+  -webkit-text-fill-color:#123d28!important;
+}
+body.dashboard-fixed #schoolProfilePanel p,
+body.dashboard-fixed #schoolProfilePanel label,
+body.dashboard-fixed #schoolProfilePanel .sub,
+body.dashboard-fixed #schoolProfilePanel .eyebrow,
+body.dashboard-fixed #schoolProfilePanel .profile-info small,
+body.dashboard-fixed #schoolProfilePanel .profile-metric small,
+body.dashboard-fixed #schoolProfilePanel .detailitem small,
+body.dashboard-fixed #schoolProfilePanel .rolebox p,
+body.dashboard-fixed #schoolProfilePanel .field label{
+  color:#3f5146!important;
+  font-weight:650!important;
+  opacity:1!important;
+  -webkit-text-fill-color:#3f5146!important;
+}
+body.dashboard-fixed #schoolProfilePanel .profile-info strong,
+body.dashboard-fixed #schoolProfilePanel .profile-metric strong,
+body.dashboard-fixed #schoolProfilePanel .detailitem b,
+body.dashboard-fixed #schoolProfilePanel .rolebox strong{
+  color:#17251d!important;
+  font-weight:800!important;
+  opacity:1!important;
+  -webkit-text-fill-color:#17251d!important;
+}
+body.dashboard-fixed #schoolProfilePanel .profile-info>div,
+body.dashboard-fixed #schoolProfilePanel .profile-metric,
+body.dashboard-fixed #schoolProfilePanel .detailitem,
+body.dashboard-fixed #schoolProfilePanel .rolebox{
+  background:#f7faf8!important;
+  border-color:#d5e1d8!important;
+}
+body.dashboard-fixed #schoolProfilePanel input,
+body.dashboard-fixed #schoolProfilePanel select,
+body.dashboard-fixed #schoolProfilePanel textarea{
+  color:#17251d!important;
+  background:#fff!important;
+  opacity:1!important;
+  -webkit-text-fill-color:#17251d!important;
+}
