@@ -1,0 +1,54 @@
+/* Web School 241 — découverte des neuf provinces du Gabon.
+   Photo de fond : « Musée africain de Gunsbach-Masques du Gabon.jpg »,
+   Ji-Elle, Wikimedia Commons, CC BY-SA 4.0. Le visuel est décoratif et
+   ne prétend pas attribuer un masque à une province précise. */
+#welcomeScreen.province-education-ready::before{
+ content:"";position:absolute;inset:-8px;z-index:0;pointer-events:none;
+ background-image:
+  linear-gradient(135deg,rgba(255,255,255,.76),rgba(255,255,255,.56)),
+  url("https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Mus%C3%A9e_africain_de_Gunsbach-Masques_du_Gabon.jpg/1280px-Mus%C3%A9e_africain_de_Gunsbach-Masques_du_Gabon.jpg");
+ background-position:center,center 44%;background-size:cover;background-repeat:no-repeat;
+ filter:blur(1.2px) saturate(.78);opacity:.36;transform:scale(1.015);
+}
+#welcomeScreen.province-education-ready .welcome-card{
+ width:min(590px,100%);background:rgba(255,255,255,.91);
+ backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.welcome-province-discovery{
+ position:relative;display:grid;gap:3px;width:100%;box-sizing:border-box;
+ margin:18px auto 0;padding:14px 12px 12px;border-radius:17px;
+ border:1px solid rgba(20,118,75,.18);
+ background:linear-gradient(135deg,rgba(255,255,255,.94),rgba(246,250,247,.88));
+ box-shadow:0 8px 24px rgba(28,73,48,.08);overflow:hidden;
+}
+.welcome-province-label{
+ color:#14764b;font-size:10px;line-height:1.3;font-weight:900;
+ letter-spacing:.16em;text-transform:uppercase;
+}
+.welcome-province-title{
+ display:block;width:100%;margin:2px 0 0;color:#183e2d;
+ font-size:clamp(25px,6vw,36px);line-height:1.08;font-weight:950;
+ letter-spacing:.015em;text-align:center;overflow-wrap:anywhere;
+}
+.welcome-province-capital{
+ display:block;width:100%;margin:3px 0 0;color:#315b78;
+ font-size:clamp(15px,3.8vw,19px);line-height:1.25;font-weight:800;
+ text-align:center;overflow-wrap:anywhere;
+}
+.welcome-province-caption{
+ margin-top:5px;color:#66756c;font-size:10px;line-height:1.35;
+ text-align:center;
+}
+.welcome-province-credit{
+ display:block;margin-top:7px;color:#748078;font-size:9px;
+ line-height:1.35;text-align:center;text-decoration:underline;
+}
+.welcome-province-credit:focus-visible{outline:2px solid #14764b;outline-offset:3px}
+@media(max-width:420px){
+ #welcomeScreen.province-education-ready{padding:14px}
+ #welcomeScreen.province-education-ready .welcome-card{padding:23px 16px 20px}
+ .welcome-province-discovery{margin-top:13px;padding:12px 9px 10px}
+}
+@media(prefers-reduced-motion:reduce){
+ #welcomeScreen.province-education-ready::before{filter:none}
+}
