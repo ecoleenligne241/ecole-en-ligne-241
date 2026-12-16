@@ -1964,6 +1964,7 @@ async function renderSession(user){
    ["Liste des établissements",()=>refreshSchools()],
    ["Demandes d’assistance",()=>loadSupportRequests()],
    ["Demandes de réinitialisation",()=>loadPasswordResetRequests()],
+   ["Annuaire global des utilisateurs",()=>loadWebmasterUserDirectory()],
    ["Notifications Webmaster",()=>loadWebmasterNotifications()],
    ["Présence et messagerie d’assistance",()=>{subscribeWebmasterSupport();subscribeWebmasterNotifications()}],
    ["Tableau des élèves",()=>loadStudentDashboard(null)]
