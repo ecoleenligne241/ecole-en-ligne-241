@@ -802,7 +802,7 @@ function applyNavbarIdentity(){
  else{$("drawerAvatar").removeAttribute("src");$("drawerAvatar").classList.add("hidden");$("drawerAvatarFallback").classList.remove("hidden")}
  const cover=$("drawerCover");
  if(cover){
-  const image=currentProfile.personal_cover_url||currentSchoolData?.cover_url||"";
+  const image=currentProfile.cover_url||currentSchoolData?.cover_url||"";
   cover.style.backgroundImage=image?"linear-gradient(115deg,rgba(12,32,48,.38),rgba(12,32,48,.12)),url('"+image.replace(/['\\()]/g,"")+"')":(isWebmaster?"none":"linear-gradient(115deg,#14764b,#1769a6)");
   cover.style.backgroundSize="cover";cover.style.backgroundPosition="center";
   const coverEdit=$("drawerCoverEdit");if(coverEdit){coverEdit.hidden=false;coverEdit.style.display="";coverEdit.setAttribute("aria-label","Modifier ma photo de couverture personnelle");coverEdit.title="Modifier ma couverture personnelle";}
@@ -865,9 +865,9 @@ async function uploadPersonalCover(file,preparedBlob=null){
  const {error:upError}=await bucket.upload(path,blob,{contentType:"image/webp",upsert:false});
  if(upError)throw upError;
  const url=bucket.getPublicUrl(path).data.publicUrl+"?v="+stamp;
- const {error:dbError}=await client.from("profiles").update({personal_cover_url:url}).eq("user_id",currentUser.id);
+ const {error:dbError}=await client.from("profiles").update({cover_url:url}).eq("user_id",currentUser.id);
  if(dbError){await bucket.remove([path]);throw dbError}
- currentProfile.personal_cover_url=url;setupDrawerProfile();
+ currentProfile.cover_url=url;setupDrawerProfile();
  return url;
 }
 
@@ -882,7 +882,7 @@ function loadAccountSettings(){
  const isWebmaster=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id;
  $("settingsAvatarPreview").src=currentProfile.avatar_url||"";
  $("settingsPersonalCoverOption").style.display="block";
- $("settingsCoverPreview").src=currentProfile.personal_cover_url||"";
+ $("settingsCoverPreview").src=currentProfile.cover_url||"";
  $("settingsCoverPreview").hidden=false;
  $("settingsPersonalCoverMessage").textContent="";
  $("saveSettingsCover").disabled=true;
@@ -910,7 +910,7 @@ let preparedPersonalCover=null;
 $("settingsPersonalCoverFile")?.addEventListener("change",async()=>{
  const file=$("settingsPersonalCoverFile").files[0],msg=$("settingsPersonalCoverMessage"),btn=$("saveSettingsCover");
  preparedPersonalCover=null;btn.disabled=true;
- if(!file){$("settingsCoverPreview").src=currentProfile?.personal_cover_url||"";return}
+ if(!file){$("settingsCoverPreview").src=currentProfile?.cover_url||"";return}
  try{preparedPersonalCover=await compressPhoto(file,1500,1000000);$("settingsCoverPreview").src=URL.createObjectURL(preparedPersonalCover);msg.textContent="Aperçu prêt. Enregistre pour appliquer ta couverture personnelle.";btn.disabled=false}
  catch(err){msg.textContent="Préparation impossible : "+err.message}
 });
@@ -918,7 +918,7 @@ $("saveSettingsCover")?.addEventListener("click",async()=>{
  const btn=$("saveSettingsCover"),msg=$("settingsPersonalCoverMessage"),file=$("settingsPersonalCoverFile").files[0];
  if(!file||!preparedPersonalCover)return;
  btn.disabled=true;msg.textContent="Enregistrement de la couverture personnelle…";
- try{await uploadPersonalCover(file,preparedPersonalCover);$("settingsCoverPreview").src=currentProfile.personal_cover_url;msg.textContent="Couverture personnelle enregistrée. Elle est indépendante de ta photo de profil et de la couverture de l’établissement.";preparedPersonalCover=null;$("settingsPersonalCoverFile").value=""}
+ try{await uploadPersonalCover(file,preparedPersonalCover);$("settingsCoverPreview").src=currentProfile.cover_url;msg.textContent="Couverture personnelle enregistrée. Elle est indépendante de ta photo de profil et de la couverture de l’établissement.";preparedPersonalCover=null;$("settingsPersonalCoverFile").value=""}
  catch(err){msg.textContent="Enregistrement impossible : "+err.message}
  finally{btn.disabled=false}
 });
@@ -1830,7 +1830,7 @@ async function syncAssistantAvailability(){
 }
 async function renderSession(user){
  currentUser=user;
- const {data:profile,error:profileError}=await client.from("profiles").select("user_id,display_name,first_name,last_name,gender,civility,birth_date,phone,phone_normalized,role,school_id,avatar_url,personal_cover_url,must_change_password").eq("user_id",user.id).maybeSingle();
+ const {data:profile,error:profileError}=await client.from("profiles").select("user_id,display_name,first_name,last_name,gender,civility,birth_date,phone,phone_normalized,role,school_id,avatar_url,cover_url,must_change_password").eq("user_id",user.id).maybeSingle();
  if(profileError||!profile){show("loginView");error("loginError","Votre compte est authentifié, mais son profil Web School 241 est introuvable. Contactez le Webmaster.");return}
  currentProfile=profile;currentSchoolData=null;
  startWebSchoolGlobalPresence(user);
