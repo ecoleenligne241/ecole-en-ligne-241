@@ -2419,6 +2419,18 @@ $("platformRecipientConfirm")?.addEventListener("click",()=>{const recipients=[.
 $("refreshPlatformMessaging")?.addEventListener("click",loadPlatformMessaging);
 
 
+function renderStorageBucketSegments(barId,legendId,bucketUsage){
+ const bar=$((barId)),legend=$((legendId));if(!bar)return;
+ const entries=Object.entries(bucketUsage||{}).map(([name,value])=>({name,bytes:Math.max(0,Number(value?.bytes)||0),files:Math.max(0,Number(value?.files)||0)})).filter(item=>item.bytes>0).sort((a,b)=>b.bytes-a.bytes);
+ const total=entries.reduce((sum,item)=>sum+item.bytes,0);
+ if(!entries.length){bar.classList.remove("segmented");bar.innerHTML="";if(legend)legend.textContent="Répartition par espace indisponible.";return}
+ const colors=["#14764b","#e2bd31","#1769a6","#9b59b6","#e76f51","#0f766e","#64748b","#c084fc"];
+ const format=bytes=>bytes>=1073741824?(bytes/1073741824).toLocaleString("fr-FR",{maximumFractionDigits:2})+" Go":bytes>=1048576?(bytes/1048576).toLocaleString("fr-FR",{maximumFractionDigits:2})+" Mo":bytes>=1024?(bytes/1024).toLocaleString("fr-FR",{maximumFractionDigits:1})+" Ko":Math.round(bytes)+" octets";
+ bar.classList.add("segmented");bar.style.display="flex";bar.style.transform="scaleX(1)";
+ bar.innerHTML=entries.map((item,index)=>'<span title="'+escapeHtml(item.name)+' · '+format(item.bytes)+' · '+item.files+' fichier(s)'+'" style="width:'+(item.bytes/total*100).toFixed(3)+'%;background:'+colors[index%colors.length]+'"></span>').join("");
+ if(legend)legend.innerHTML=entries.map((item,index)=>'<span><i style="background:'+colors[index%colors.length]+'"></i><b>'+escapeHtml(item.name)+'</b> · '+format(item.bytes)+' ('+item.files+')</span>').join("");
+}
+
 async function renderSchoolAllocatedMemory(){
  const role=currentProfile?.role,host=$("memberNewBase"),storageGrid=$("schoolStorageMetrics"),summary=$("schoolDashboardSummary");
  if(!host)return;
@@ -2454,14 +2466,16 @@ async function renderSchoolAllocatedMemory(){
    }).join(""):'<div class="empty">'+escapeHtml(data.message||"Aucune classe ne vous est affectée.")+'</div>');
    return;
   }
-  const max=Math.max(1,Number(data.classroom_count||0),Number(data.student_count||0),Number(data.staff_count||0),Number(data.biscuit_stock||0),Number(data.total_capacity||0));
+  const max=Math.max(1,Number(data.classroom_count||0),Number(data.student_count||0),Number(data.staff_count||0),Number(data.biscuit_stock||0),Number(data.total_capacity||0),Number(data.total_bench_tables||0),Number(data.total_individual_seats||0));
   const metrics=[
    ["Salles de classe",number(data.classroom_count),""],
    ["Élèves inscrits",number(data.student_count),number(data.girls_count)+" filles · "+number(data.boys_count)+" garçons"],
    ["Personnel",number(data.staff_count),"Comptes actifs de l’établissement"],
    ["Biscuits disponibles",data.biscuit_item_count?number(data.biscuit_stock)+" "+escapeHtml(data.biscuit_unit||"unité"):"Non renseigné","Stock cantine déclaré"],
    ["Capacité des salles",number(data.total_capacity),number(data.configured_classroom_count)+" salle(s) configurée(s)"],
-   ["Places disponibles",number(data.available_places),number(data.unconfigured_classroom_count)+" salle(s) sans capacité configurée"]
+   ["Places disponibles",number(data.available_places),number(data.unconfigured_classroom_count)+" salle(s) sans capacité configurée"],
+   ["Tables-bancs",number(data.total_bench_tables),"Mobilier déclaré dans les salles"],
+   ["Places individuelles",number(data.total_individual_seats),"Tables et chaises configurées"]
   ];
   target.innerHTML='<div class="school-summary-heading"><h3>Vue générale de l’administration</h3><span>Année '+escapeHtml(data.academic_year||"")+'</span></div><div class="school-summary-grid">'+metrics.map(item=>'<article class="school-summary-metric"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small>'+bar(Number(item[1])||0,max)+'</article>').join("")+'</div><div class="school-summary-inventory"><div><strong>Mobilier et autres ressources</strong><span>'+(data.resource_count?number(data.resource_count)+" référence(s) en stock":"Inventaire non renseigné")+'</span></div><div class="school-summary-resource-list">'+((data.resources||[]).length?data.resources.map(item=>'<span><b>'+escapeHtml(item.name)+'</b><small>'+number(item.quantity)+' '+escapeHtml(item.unit)+'</small></span>').join(""):'<p class="empty">Les quantités apparaîtront dès que l’inventaire sera renseigné.</p>')+'</div><p class="school-summary-note">Les indicateurs sont agrégés : aucun nom ni aucune photo d’élève ou de membre du personnel n’est affiché ici.</p></div>';
  }catch(error){
@@ -2482,6 +2496,7 @@ async function renderSchoolAllocatedMemory(){
    setText("schoolMemoryRemainingCapacity","Disponible : "+format(remaining)+" sur "+format(quota));
    setBar("schoolMemoryUsedBar",usedPct,usedPct>=90?"level-red":usedPct>=80?"level-yellow":"level-green");
    setBar("schoolMemoryRemainingBar",remainingPct,remainingPct<=10?"level-red":remainingPct<=40?"level-yellow":"level-green");
+   renderStorageBucketSegments("schoolMemoryUsedBar","schoolMemoryBucketLegend",data.bucket_usage);
   }catch(error){
    setText("schoolMemoryUsedPercent","—");setText("schoolMemoryRemainingPercent","—");
    setText("schoolMemoryUsedCapacity","Mesure indisponible : "+error.message);
@@ -2542,6 +2557,7 @@ async function renderWebmasterMemory(){
  const filesUsedPct=filesQuota?Math.min(100,filesUsed/filesQuota*100):0;
  setGauge("memoryDatabaseGlobalBar","memoryDatabaseGlobalPercent",dbUsedPct,"global");
  setGauge("memoryFilesGlobalBar","memoryFilesGlobalPercent",filesUsedPct,"global");
+ renderStorageBucketSegments("memoryFilesGlobalBar","memoryFilesBucketLegend",data.bucket_usage);
 }
 
 const webmasterDirectoryConfig={schools:{title:"Écoles"},agents:{title:"Agents"},staff:{title:"Personnel"},students:{title:"Élèves"},parents:{title:"Parent.E",empty:"Aucun parent enregistré."},"platform-opening":{title:"Image de démarrage"}};
