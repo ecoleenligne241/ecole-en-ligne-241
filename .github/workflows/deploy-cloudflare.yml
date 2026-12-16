@@ -93,6 +93,13 @@ jobs:
         with:
           node-version: 22
 
+      - name: Validate browser JavaScript syntax
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node --check public/js/app.js
+          echo "Browser JavaScript syntax is valid."
+
       - name: Validate Worker configuration
         shell: bash
         run: |
