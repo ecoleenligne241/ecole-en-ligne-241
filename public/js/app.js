@@ -2419,14 +2419,14 @@ $("platformRecipientConfirm")?.addEventListener("click",()=>{const recipients=[.
 $("refreshPlatformMessaging")?.addEventListener("click",loadPlatformMessaging);
 
 
-function renderStorageBucketSegments(barId,legendId,bucketUsage){
- const bar=$((barId)),legend=$((legendId));if(!bar)return;
+function renderStorageBucketSegments(barId,legendId,bucketUsage,scalePercent=null){
+ const bar=$(barId),legend=$(legendId);if(!bar)return;
  const entries=Object.entries(bucketUsage||{}).map(([name,value])=>({name,bytes:Math.max(0,Number(value?.bytes)||0),files:Math.max(0,Number(value?.files)||0)})).filter(item=>item.bytes>0).sort((a,b)=>b.bytes-a.bytes);
  const total=entries.reduce((sum,item)=>sum+item.bytes,0);
- if(!entries.length){bar.classList.remove("segmented");bar.innerHTML="";if(legend)legend.textContent="Répartition par espace indisponible.";return}
+ if(!entries.length){bar.classList.remove("segmented");bar.innerHTML="";bar.style.display="";if(legend)legend.textContent="Répartition par espace indisponible.";return}
  const colors=["#14764b","#e2bd31","#1769a6","#9b59b6","#e76f51","#0f766e","#64748b","#c084fc"];
  const format=bytes=>bytes>=1073741824?(bytes/1073741824).toLocaleString("fr-FR",{maximumFractionDigits:2})+" Go":bytes>=1048576?(bytes/1048576).toLocaleString("fr-FR",{maximumFractionDigits:2})+" Mo":bytes>=1024?(bytes/1024).toLocaleString("fr-FR",{maximumFractionDigits:1})+" Ko":Math.round(bytes)+" octets";
- bar.classList.add("segmented");bar.style.display="flex";bar.style.transform="scaleX(1)";
+ bar.classList.add("segmented");bar.style.display="flex";const scale=scalePercent===null?1:Math.max(0,Math.min(100,Number(scalePercent)||0))/100;bar.style.transform="scaleX("+scale+")";
  bar.innerHTML=entries.map((item,index)=>'<span title="'+escapeHtml(item.name)+' · '+format(item.bytes)+' · '+item.files+' fichier(s)'+'" style="width:'+(item.bytes/total*100).toFixed(3)+'%;background:'+colors[index%colors.length]+'"></span>').join("");
  if(legend)legend.innerHTML=entries.map((item,index)=>'<span><i style="background:'+colors[index%colors.length]+'"></i><b>'+escapeHtml(item.name)+'</b> · '+format(item.bytes)+' ('+item.files+')</span>').join("");
 }
@@ -2496,7 +2496,7 @@ async function renderSchoolAllocatedMemory(){
    setText("schoolMemoryRemainingCapacity","Disponible : "+format(remaining)+" sur "+format(quota));
    setBar("schoolMemoryUsedBar",usedPct,usedPct>=90?"level-red":usedPct>=80?"level-yellow":"level-green");
    setBar("schoolMemoryRemainingBar",remainingPct,remainingPct<=10?"level-red":remainingPct<=40?"level-yellow":"level-green");
-   renderStorageBucketSegments("schoolMemoryUsedBar","schoolMemoryBucketLegend",data.bucket_usage);
+   renderStorageBucketSegments("schoolMemoryUsedBar","schoolMemoryBucketLegend",data.bucket_usage,usedPct);
   }catch(error){
    setText("schoolMemoryUsedPercent","—");setText("schoolMemoryRemainingPercent","—");
    setText("schoolMemoryUsedCapacity","Mesure indisponible : "+error.message);
