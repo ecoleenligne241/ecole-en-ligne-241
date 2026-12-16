@@ -321,6 +321,8 @@ function setupQuickNav(view){
    if(page==="personnel"){
     const personnel=$("webmasterPersonnelPanel");
     if(personnel){personnel.classList.remove("hidden");personnel.style.setProperty("display","block","important");}
+    loadWebmasterSchoolStaffDirectory();
+    loadPersonnelAgents();
    }else if(page==="messaging-hub"){
     const inbox=$("messagingHubPanel");
     if(inbox){inbox.classList.remove("hidden");inbox.style.removeProperty("display");inbox.style.setProperty("display","flex","important");}
@@ -362,6 +364,7 @@ function setupQuickNav(view){
   personnelButton.onclick=()=>showWebmasterPage("personnel");
   postButton.onclick=()=>showWebmasterPage("post");
   settingsButton.onclick=()=>showWebmasterPage("settings");schoolsButton.onclick=()=>showWebmasterPage("schools");friendsButton.onclick=()=>showWebmasterPage("friends-global");blogsButton.onclick=()=>showWebmasterPage("blogs-global");
+  $("refreshWebmasterSchoolStaff")?.addEventListener("click",loadWebmasterSchoolStaffDirectory);
   $("refreshWebmasterPosts")?.addEventListener("click",loadWebmasterPosts);
   $("refreshWebmasterMap")?.addEventListener("click",loadWebmasterSchoolsMap);
   $("globalMessagingShortcut")?.classList.remove("hidden");
@@ -2682,6 +2685,50 @@ async function renderSchoolAllocatedMemory(){
   }
  }
 }
+async function loadWebmasterSchoolStaffDirectory(){
+ const host=$("webmasterSchoolStaffRows"),status=$("webmasterSchoolStaffStatus"),search=$("webmasterSchoolStaffSearch");
+ if(!host||currentProfile?.role!=="webmaster_admin")return;
+ host.innerHTML='<div class="empty">Chargement des comptes des établissements…</div>';
+ if(status)status.textContent="Lecture des comptes administrateurs et de leurs établissements…";
+ try{
+  const {data:profiles,error}=await client.from("profiles")
+   .select("user_id,display_name,first_name,last_name,role,gender,civility,phone,avatar_url,school_id,created_at")
+   .in("role",["school_founder","school_director","school_staff","teacher"])
+   .order("role",{ascending:true}).order("last_name",{ascending:true}).limit(2000);
+  if(error)throw error;
+  const schoolIds=[...new Set((profiles||[]).map(p=>p.school_id).filter(Boolean))];
+  let schoolMap=new Map();
+  if(schoolIds.length){
+   const {data:schools,error:schoolError}=await client.from("schools").select("id,name,status").in("id",schoolIds);
+   if(schoolError)throw schoolError;
+   schoolMap=new Map((schools||[]).map(s=>[s.id,s]));
+  }
+  webmasterSchoolStaffCache=(profiles||[]).map(p=>{
+   const school=schoolMap.get(p.school_id);
+   return {...p,school_name:school?.name||"Établissement non renseigné",school_status:school?.status||""};
+  });
+  const render=()=>{
+   const term=String(search?.value||"").trim().toLocaleLowerCase("fr");
+   const rows=webmasterSchoolStaffCache.filter(p=>[p.display_name,p.first_name,p.last_name,p.phone,p.role,p.school_name].some(v=>String(v||"").toLocaleLowerCase("fr").includes(term)));
+   host.innerHTML=rows.length?rows.map(p=>{
+    const name=p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Compte sans nom";
+    const role=roleName(p.role,p.gender||p.civility)||p.role;
+    return '<article class="personnel-agent-row">'+
+     (p.avatar_url?'<img src="'+escapeHtml(p.avatar_url)+'" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover">':'<span class="admin-staff-list-avatar">'+escapeHtml(name.split(/\\s+/).map(x=>x[0]||"").slice(0,2).join("").toUpperCase())+'</span>')+
+     '<div class="personnel-agent-main"><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(role)+' · '+escapeHtml(p.school_name)+'</small><small>'+escapeHtml(p.phone||"Téléphone non renseigné")+'</small></div>'+
+     '<span class="personnel-agent-status">'+escapeHtml(p.role==="school_founder"?"Fondatrice":p.role==="school_director"?"Directeur":p.role==="teacher"?"Enseignant":"Personnel")+'</span></article>';
+   }).join(""):'<div class="empty">'+(term?"Aucun compte ne correspond à cette recherche.":"Aucun compte de personnel d’établissement enregistré.")+'</div>';
+   if(status)status.textContent=rows.length+" compte(s) affiché(s) · "+webmasterSchoolStaffCache.length+" compte(s) rattaché(s) à un établissement.";
+  };
+  if(search&&search.dataset.bound!=="true"){search.dataset.bound="true";search.addEventListener("input",render)}
+  render();
+ }catch(error){
+  host.innerHTML='<div class="empty">Impossible de charger le personnel des établissements : '+escapeHtml(error?.message||"Erreur inconnue")+'</div>';
+  if(status)status.textContent="Vérifie les autorisations de lecture des profils et des établissements.";
+  console.error("Personnel global Webmaster",error);
+ }
+}
+let webmasterSchoolStaffCache=[];
 async function loadStorageUsage(){
  try{
   const {data,error:fnError}=await client.functions.invoke("webmaster-storage-manager",{body:{action:"storage-usage"}});
@@ -2701,7 +2748,7 @@ async function renderWebmasterMemory(){
   bar.classList.remove("level-green","level-yellow","level-red");
   if(kind==="global"){
    bar.classList.add("level-green");
-   bar.style.transform="scaleX(1)";
+   bar.style.transform="scaleX("+value/100+")";
   }else{
    bar.classList.add(value<=10?"level-red":value<=40?"level-yellow":"level-green");
    bar.style.transform="scaleX("+value/100+")";
