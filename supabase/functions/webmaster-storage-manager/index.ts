@@ -90,8 +90,36 @@ Deno.serve(async (req: Request) => {
     const { data: authData, error: authError } = await admin.auth.getUser(token);
     if (authError || !authData.user) return reply({ error: "Session invalide." }, 401);
     const { data: actor } = await admin.from("profiles").select("user_id,role,school_id").eq("user_id", authData.user.id).maybeSingle();
-    if (!actor || actor.role !== "webmaster_admin" || actor.school_id !== null) return reply({ error: "Action réservée au Webmaster global." }, 403);
+    if (!actor) return reply({ error: "Profil introuvable." }, 403);
     const body = await req.json();
+
+    // Les fondateurs et directeurs ne reçoivent que les chiffres de leur propre établissement.
+    // Aucun quota global, aucune consommation des autres écoles et aucun paramètre de plateforme n'est renvoyé.
+    if (body.action === "school-storage-usage") {
+      if (!["school_founder", "school_director"].includes(actor.role) || !actor.school_id) {
+        return reply({ error: "Action réservée au fondateur ou au directeur de son établissement." }, 403);
+      }
+      const { data: school, error: schoolError } = await admin.from("schools")
+        .select("id,name,storage_quota_mb").eq("id", actor.school_id).is("deleted_at", null).maybeSingle();
+      if (schoolError || !school) return reply({ error: "Établissement introuvable." }, 404);
+      let scanned;
+      try { scanned = await collectStorageUsage(admin, [school]); }
+      catch (storageError) { return reply({ error: "Mesure du stockage impossible : " + (storageError instanceof Error ? storageError.message : String(storageError)) }, 500); }
+      const quotaBytes = Math.max(0, Number(school.storage_quota_mb) || 0) * MB;
+      const usedBytes = Number(scanned.usage[school.id]?.bytes || 0);
+      return reply({
+        success: true,
+        school_name: school.name,
+        quota_bytes: quotaBytes,
+        used_bytes: usedBytes,
+        remaining_bytes: Math.max(0, quotaBytes - usedBytes),
+        file_count: Number(scanned.usage[school.id]?.files || 0)
+      });
+    }
+
+    if (actor.role !== "webmaster_admin" || actor.school_id !== null) {
+      return reply({ error: "Action réservée au Webmaster global." }, 403);
+    }
 
     if (body.action === "storage-usage") {
       const { data: schools, error: schoolsError } = await admin.from("schools")
