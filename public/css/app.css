@@ -3661,3 +3661,84 @@ body.dashboard-fixed #notificationPage #enableBrowserAlerts{
   body.dashboard-fixed #notificationPage #notificationItems .notification-row b{font-size:14px!important}
   body.dashboard-fixed #notificationPage #notificationItems .notification-row>div{font-size:14px!important}
 }
+
+
+/* Correctif global de lisibilité : décor saisonnier derrière les pages, jamais devant les textes. */
+#ws-season-layer{
+  position:fixed!important;
+  top:var(--ws-top-height,62px)!important;
+  right:0!important;
+  bottom:0!important;
+  left:0!important;
+  z-index:1!important;
+  pointer-events:none!important;
+  isolation:isolate!important;
+}
+#ws-season-layer .ws-snow{
+  z-index:1!important;
+  pointer-events:none!important;
+}
+body.dashboard-fixed main,
+body.parent-scroll-mode main{
+  position:relative!important;
+  z-index:2!important;
+}
+body.dashboard-fixed main>section:not(.hidden),
+body.parent-scroll-mode main>section:not(.hidden),
+body.dashboard-fixed main>.panel:not(.hidden),
+body.parent-scroll-mode main>.panel:not(.hidden){
+  position:relative;
+  z-index:2;
+}
+body.dashboard-fixed main :where(h1,h2,h3,h4,p,label,span,strong,b,small,li,dt,dd,td,th,time,.sub,.eyebrow,.muted,.detailitem,.profile-info,.profile-metric),
+body.parent-scroll-mode main :where(h1,h2,h3,h4,p,label,span,strong,b,small,li,dt,dd,td,th,time,.sub,.eyebrow,.muted,.detailitem,.profile-info,.profile-metric){
+  opacity:1!important;
+  -webkit-text-fill-color:currentColor;
+  text-shadow:none;
+}
+body.dashboard-fixed main .sub,
+body.parent-scroll-mode main .sub,
+body.dashboard-fixed main .muted,
+body.parent-scroll-mode main .muted,
+body.dashboard-fixed main .detailitem small,
+body.parent-scroll-mode main .detailitem small,
+body.dashboard-fixed main .profile-info small,
+body.parent-scroll-mode main .profile-info small,
+body.dashboard-fixed main .profile-metric small,
+body.parent-scroll-mode main .profile-metric small,
+body.dashboard-fixed main .metric span,
+body.parent-scroll-mode main .metric span{
+  color:#526258!important;
+  opacity:1!important;
+  font-weight:600!important;
+}
+body.dashboard-fixed main .detailitem b,
+body.parent-scroll-mode main .detailitem b,
+body.dashboard-fixed main .profile-info strong,
+body.parent-scroll-mode main .profile-info strong,
+body.dashboard-fixed main .profile-metric strong,
+body.parent-scroll-mode main .profile-metric strong{
+  color:#17251d!important;
+  opacity:1!important;
+  font-weight:750!important;
+}
+body.dashboard-fixed main .panel,
+body.parent-scroll-mode main .panel,
+body.dashboard-fixed main .rolebox,
+body.parent-scroll-mode main .rolebox,
+body.dashboard-fixed main .detailitem,
+body.parent-scroll-mode main .detailitem,
+body.dashboard-fixed main .profile-info>div,
+body.parent-scroll-mode main .profile-info>div,
+body.dashboard-fixed main .profile-metric,
+body.parent-scroll-mode main .profile-metric{
+  opacity:1!important;
+  filter:none!important;
+  -webkit-filter:none!important;
+}
+.top .brand-copy>small,
+body.webmaster-dashboard .top .brand-copy>#topAccountLabel{
+  opacity:1!important;
+  color:#526258!important;
+  -webkit-text-fill-color:#526258!important;
+}
