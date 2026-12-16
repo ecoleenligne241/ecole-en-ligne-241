@@ -7,6 +7,16 @@ const corsHeaders = {
 };
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+const fetchAllRows = async (buildQuery: (from: number, to: number) => any) => {
+  const rows: any[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await buildQuery(offset, offset + 999);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return rows;
+};
 const roleTitles: Record<string,string> = {
   school_director: "Directeur d’établissement",
   school_staff: "Personnel administratif",
@@ -113,12 +123,15 @@ Deno.serve(async (req: Request) => {
         if (assignmentError) return reply({ error: "Affectations de classe indisponibles : " + assignmentError.message }, 500);
         const classIds = [...new Set((assignments || []).map((x: any) => x.classroom_id).filter(Boolean))];
         if (!classIds.length) return reply({ success: true, role: "teacher", academic_year: year, classes: [], message: "Aucune classe ne vous est actuellement affectée." });
-        const [{ data: rooms, error: roomsError }, { data: enrollments, error: enrollmentsError }] = await Promise.all([
-          admin.from("classrooms").select("id,name,grade_level,capacity,individual_seat_count,bench_table_count,seats_per_bench,seating_configured").eq("school_id", schoolId).in("id", classIds).order("name"),
-          admin.from("student_enrollments").select("classroom_id,students(gender)").eq("school_id", schoolId).eq("academic_year", year).eq("status", "active").in("classroom_id", classIds)
-        ]);
-        if (roomsError || enrollmentsError) return reply({ error: "Données de votre classe indisponibles : " + (roomsError?.message || enrollmentsError?.message) }, 500);
-        const rows = enrollments || [];
+        let rooms: any[] = [], rows: any[] = [];
+        try {
+          [rooms, rows] = await Promise.all([
+            fetchAllRows((from, to) => admin.from("classrooms").select("id,name,grade_level,capacity,individual_seat_count,bench_table_count,seats_per_bench,seating_configured").eq("school_id", schoolId).in("id", classIds).order("name").range(from, to)),
+            fetchAllRows((from, to) => admin.from("student_enrollments").select("classroom_id,students(gender)").eq("school_id", schoolId).eq("academic_year", year).eq("status", "active").in("classroom_id", classIds).range(from, to))
+          ]);
+        } catch (queryError) {
+          return reply({ error: "Données de votre classe indisponibles : " + (queryError instanceof Error ? queryError.message : String(queryError)) }, 500);
+        }
         const classes = (rooms || []).map((room: any) => {
           const pupils = rows.filter((row: any) => row.classroom_id === room.id);
           const girls = pupils.filter((row: any) => row.students?.gender === "female").length;
@@ -131,14 +144,19 @@ Deno.serve(async (req: Request) => {
         });
         return reply({ success: true, role: "teacher", academic_year: year, classes });
       }
-      const [{ data: rooms, error: roomsError }, { data: enrollments, error: enrollmentsError }, { count: staffCount, error: staffError }, { data: inventory, error: inventoryError }] = await Promise.all([
-        admin.from("classrooms").select("id,capacity,individual_seat_count,bench_table_count,seats_per_bench,seating_configured").eq("school_id", schoolId),
-        admin.from("student_enrollments").select("classroom_id,students(gender)").eq("school_id", schoolId).eq("academic_year", year).eq("status", "active"),
-        admin.from("profiles").select("user_id", { count: "exact", head: true }).eq("school_id", schoolId).in("role", ["school_founder","school_director","school_staff","teacher"]),
-        admin.from("school_inventory_items").select("item_name,unit,quantity_purchased,quantity_sold").eq("school_id", schoolId)
-      ]);
-      if (roomsError || enrollmentsError || staffError || inventoryError) return reply({ error: "Indicateurs administratifs indisponibles : " + (roomsError?.message || enrollmentsError?.message || staffError?.message || inventoryError?.message) }, 500);
-      const roomRows = rooms || [], pupilRows = enrollments || [];
+      let roomRows: any[] = [], pupilRows: any[] = [], inventory: any[] = [], staffCount: number | null = 0;
+      try {
+        const [rooms, enrollments, staffResult, stock] = await Promise.all([
+          fetchAllRows((from, to) => admin.from("classrooms").select("id,capacity,individual_seat_count,bench_table_count,seats_per_bench,seating_configured").eq("school_id", schoolId).range(from, to)),
+          fetchAllRows((from, to) => admin.from("student_enrollments").select("classroom_id,students(gender)").eq("school_id", schoolId).eq("academic_year", year).eq("status", "active").range(from, to)),
+          admin.from("profiles").select("user_id", { count: "exact", head: true }).eq("school_id", schoolId).in("role", ["school_founder","school_director","school_staff","teacher"]),
+          fetchAllRows((from, to) => admin.from("school_inventory_items").select("item_name,unit,quantity_purchased,quantity_sold").eq("school_id", schoolId).range(from, to))
+        ]);
+        if (staffResult.error) throw staffResult.error;
+        roomRows = rooms; pupilRows = enrollments; inventory = stock; staffCount = staffResult.count || 0;
+      } catch (queryError) {
+        return reply({ error: "Indicateurs administratifs indisponibles : " + (queryError instanceof Error ? queryError.message : String(queryError)) }, 500);
+      }
       const girls = pupilRows.filter((row: any) => row.students?.gender === "female").length;
       const boys = pupilRows.filter((row: any) => row.students?.gender === "male").length;
       const roomStats = roomRows.map((room: any) => {
