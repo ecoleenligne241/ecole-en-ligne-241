@@ -1743,8 +1743,8 @@ async function loadPasswordResetRequests(){
  box.innerHTML="";
  rows.forEach(r=>{
   const card=document.createElement("div");card.className="rolebox";
-  const date=new Date(r.created_at).toLocaleString("fr-FR"),codeRow=(r.password_reset_codes||[]).slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))[0],used=!!codeRow?.used_at,expired=!!codeRow&&new Date(codeRow.expires_at).getTime()<=Date.now()&&!used,failed=Number(codeRow?.attempts||0)>=5;
-  const state=used?"Connexion réussie":failed?"Échec · code bloqué":codeRow?.invalidated_at?"Code invalidé":expired?"Code expiré":codeRow?"Code en attente d’utilisation":"Demande en attente";
+  const date=new Date(r.created_at).toLocaleString("fr-FR"),codeRow=(r.password_reset_codes||[]).slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))[0],used=!!codeRow?.used_at,completed=!!codeRow?.completed_at,expired=!!codeRow&&new Date(codeRow.expires_at).getTime()<=Date.now()&&!used,failed=Number(codeRow?.attempts||0)>=5;
+  const state=completed?"Mot de passe changé":used?"Code utilisé · mot de passe à définir":failed?"Échec · code bloqué":codeRow?.invalidated_at?"Code invalidé":expired?"Code expiré":codeRow?"Code en attente d’utilisation":"Demande en attente";
   card.innerHTML='<div class="dashhead"><div><h3>'+escapeHtml(r.schools?.name||"Établissement")+'</h3><p>'+escapeHtml(r.requester_name)+' · '+escapeHtml(r.requester_phone||"Sans téléphone")+'</p></div><span class="tag">'+state+'</span></div><p>Demande reçue le '+date+'</p><div class="profile-actions"></div><div class="sub" role="status"></div>';
   const actions=card.querySelector(".profile-actions"),msg=card.querySelector('[role="status"]');
   const b=document.createElement("button");b.className="btn primary";b.type="button";b.textContent="Générer un code de 7 minutes";
