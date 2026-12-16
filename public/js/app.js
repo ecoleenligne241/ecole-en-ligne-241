@@ -1741,8 +1741,8 @@ async function loadPasswordResetRequests(){
  box.innerHTML="";
  rows.forEach(r=>{
   const card=document.createElement("div");card.className="rolebox";
-  const date=new Date(r.created_at).toLocaleString("fr-FR"),codeRow=(r.password_reset_codes||[])[0],used=!!codeRow?.used_at,expired=!!codeRow&&new Date(codeRow.expires_at).getTime()<=Date.now()&&!used,failed=Number(codeRow?.attempts||0)>=5;
-  const state=used?"Connexion réussie":failed?"Échec · code bloqué":expired?"Code expiré":codeRow?"Code en attente d’utilisation":"Demande en attente";
+  const date=new Date(r.created_at).toLocaleString("fr-FR"),codeRow=(r.password_reset_codes||[]).slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))[0],used=!!codeRow?.used_at,expired=!!codeRow&&new Date(codeRow.expires_at).getTime()<=Date.now()&&!used,failed=Number(codeRow?.attempts||0)>=5;
+  const state=used?"Connexion réussie":failed?"Échec · code bloqué":codeRow?.invalidated_at?"Code invalidé":expired?"Code expiré":codeRow?"Code en attente d’utilisation":"Demande en attente";
   card.innerHTML='<div class="dashhead"><div><h3>'+escapeHtml(r.schools?.name||"Établissement")+'</h3><p>'+escapeHtml(r.requester_name)+' · '+escapeHtml(r.requester_phone||"Sans téléphone")+'</p></div><span class="tag">'+state+'</span></div><p>Demande reçue le '+date+'</p><div class="profile-actions"></div><div class="sub" role="status"></div>';
   const actions=card.querySelector(".profile-actions"),msg=card.querySelector('[role="status"]');
   const b=document.createElement("button");b.className="btn primary";b.type="button";b.textContent="Générer un code de 7 minutes";
@@ -1755,7 +1755,10 @@ async function loadPasswordResetRequests(){
     const label=document.createElement("strong");label.textContent=result.temporary_code+" · valable jusqu’à "+new Date(result.expires_at).toLocaleTimeString("fr-FR");label.style.userSelect="text";
     const copy=document.createElement("button");copy.type="button";copy.className="btn secondary";copy.textContent="Copier le code";
     copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(result.temporary_code);copy.textContent="Code copié";}catch(_){msg.textContent="Sélectionne le code affiché pour le copier."; }});
-    msg.append(label,document.createTextNode(" "),copy);
+    const messenger=document.createElement("button");messenger.type="button";messenger.className="btn secondary";messenger.textContent="Ouvrir la messagerie";
+    messenger.addEventListener("click",()=>{document.querySelector('#drawerMenu [data-page="messaging-hub"]')?.click();setTimeout(()=>document.getElementById("openPlatformMessaging")?.click(),250);});
+    msg.append(label,document.createTextNode(" "),copy,document.createTextNode(" "),messenger);
+    const stateTag=card.querySelector(".tag");if(stateTag)stateTag.textContent="Code en attente d’utilisation";
     msg.style.fontWeight="800";msg.style.userSelect="text";b.textContent="Code généré · 7 min";
    }catch(err){msg.textContent="Échec : "+err.message;b.disabled=false;b.textContent="Réessayer";}
   });
