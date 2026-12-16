@@ -70,7 +70,7 @@ $("loginForm").addEventListener("submit",async e=>{
   }
  }finally{button.disabled=false;button.textContent="Se connecter"}
 });
-let currentUser=null,currentProfile=null,currentSchoolData=null,openedSchoolProfileId=null,capturedSchoolGps=null,webmasterSupportChannel=null,memberNotificationChannel=null,schoolBrandingChannel=null,platformOpeningImageUrl=null,platformLogoUrl=null;window.__ws241IsWebmaster=()=>currentProfile?.role==="webmaster_admin";
+let agentPlatformCoverUrl=null,agentBrandingLoadPromise=null;\nlet currentUser=null,currentProfile=null,currentSchoolData=null,openedSchoolProfileId=null,capturedSchoolGps=null,webmasterSupportChannel=null,memberNotificationChannel=null,schoolBrandingChannel=null,platformOpeningImageUrl=null,platformLogoUrl=null;window.__ws241IsWebmaster=()=>currentProfile?.role==="webmaster_admin";
 let parentViewMode=false;let blogPeopleCache=[];let activeBlogPhoto=null;let pendingSharedPostId=null;let activeSchoolConversationId=null;let messagingLiveChannel=null;
 function show(view){if(nativeRefreshButton)nativeRefreshButton.classList.toggle("hidden",view!=="loginView"&&!isInstalledApp());if(view==="loginView"){const baby=$("loginBabyImage"),openingBaby=$("platformOpeningSplashImage");if(baby){const logoForLogin=platformLogoUrl||"./app-icon.svg";baby.src=logoForLogin;baby.classList.remove("hidden")}const logo=$("brandLogo"),fallback=$("brandLogoFallback"),platformLogo=platformLogoUrl||"./app-icon.svg";if(logo&&platformLogo){logo.onerror=()=>{logo.onerror=null;logo.classList.add("hidden");fallback?.classList.remove("hidden")};logo.src=platformLogo;logo.classList.remove("hidden");fallback?.classList.add("hidden");$("brandName").textContent="WEB SCHOOL 241";$("topAccountLabel").textContent="WEB SCHOOL 241"}}["loginView","schoolChoiceView","activationView","webmasterView","memberView","notificationPage","parentPublicView"].forEach(id=>$(id)?.classList.toggle("hidden",id!==view));if(currentProfile&&["webmasterView","memberView","notificationPage","parentPublicView"].includes(view))applyNavbarIdentity();$("canteenWorkspace")?.classList.add("hidden");$("studentWorkspace").classList.toggle("hidden",view!=="memberView"||(currentProfile&&currentProfile.role==="parent"));$("parentJspPanel")?.classList.add("hidden");$("notificationPanel")?.classList.add("hidden");document.body.classList.toggle("webmaster-dashboard",!!(currentProfile&&currentProfile.role==="webmaster_admin"&&["webmasterView","notificationPage","parentPublicView"].includes(view)));document.body.classList.toggle("member-dashboard",!!(currentProfile&&currentProfile.role!=="webmaster_admin"&&["memberView","notificationPage","parentPublicView"].includes(view)));document.body.classList.toggle("parent-scroll-mode",!!(currentProfile&&currentProfile.role==="parent"&&["memberView","notificationPage","parentPublicView"].includes(view)));if(["webmasterView","memberView","notificationPage","parentPublicView"].includes(view)){document.body.classList.add("dashboard-fixed");$("menuToggle")?.classList.toggle("hidden",view==="parentPublicView")}else{document.body.classList.remove("dashboard-fixed","webmaster-dashboard","member-dashboard");$("menuToggle")?.classList.add("hidden")} $("globalSearchToggle")?.classList.toggle("hidden",!["webmasterView","memberView"].includes(view)||!adminSearchEnabled());$("globalMessagingShortcut")?.classList.toggle("hidden",!["webmasterView","memberView"].includes(view));if(currentUser){wsFriendHeartbeat();if(!wsFriendHeartbeatTimer)wsFriendHeartbeatTimer=setInterval(wsFriendHeartbeat,45000)}}
 let dashboardReturnView="memberView";
@@ -849,10 +849,10 @@ function applyNavbarIdentity(){
  else{$("drawerAvatar").removeAttribute("src");$("drawerAvatar").classList.add("hidden");$("drawerAvatarFallback").classList.remove("hidden")}
  const cover=$("drawerCover");
  if(cover){
-  const image=currentProfile.cover_url||currentSchoolData?.cover_url||"";
+  const image=currentProfile.role==="commercial_agent"?(agentPlatformCoverUrl||""):(currentProfile.cover_url||currentSchoolData?.cover_url||"");
   cover.style.backgroundImage=image?"linear-gradient(115deg,rgba(12,32,48,.38),rgba(12,32,48,.12)),url('"+image.replace(/['\\()]/g,"")+"')":(isWebmaster?"none":"linear-gradient(115deg,#14764b,#1769a6)");
   cover.style.backgroundSize="cover";cover.style.backgroundPosition="center";
-  const coverEdit=$("drawerCoverEdit");if(coverEdit){coverEdit.hidden=false;coverEdit.style.display="";coverEdit.setAttribute("aria-label","Modifier ma photo de couverture personnelle");coverEdit.title="Modifier ma couverture personnelle";}
+  const coverEdit=$("drawerCoverEdit");if(coverEdit){const isAgent=currentProfile.role==="commercial_agent";coverEdit.hidden=isAgent;coverEdit.style.display=isAgent?"none":"";coverEdit.setAttribute("aria-label",isAgent?"Couverture officielle Web School 241":"Modifier ma photo de couverture personnelle");coverEdit.title=isAgent?"Couverture officielle Web School 241":"Modifier ma couverture personnelle";}
  }
 }
 function setupDrawerProfile(){
@@ -867,6 +867,11 @@ function setupDrawerProfile(){
  $("drawerSchool").textContent=isWebmaster?"Administration de la plateforme":schoolName;
  $("drawerSchool").style.color="var(--ws-accent,var(--g))";
  applyNavbarIdentity();
+ if(currentProfile.role==="commercial_agent"&&!agentPlatformCoverUrl&&!agentBrandingLoadPromise){
+  agentBrandingLoadPromise=client.functions.invoke("manage-commercial-agent",{body:{action:"agent-session"}}).then(({data,error})=>{
+   if(!error&&data?.success){agentPlatformCoverUrl=data.platform_cover_url||"";const cover=$("drawerCover");if(cover){cover.style.backgroundImage=agentPlatformCoverUrl?"linear-gradient(115deg,rgba(12,32,48,.38),rgba(12,32,48,.12)),url('"+agentPlatformCoverUrl.replace(/['\\()]/g,"")+"')":"linear-gradient(115deg,#14764b,#1769a6)";cover.style.backgroundSize="cover";cover.style.backgroundPosition="center";}}
+  }).catch(err=>console.warn("Couverture Webmaster indisponible",err?.message||err)).finally(()=>{agentBrandingLoadPromise=null});
+ }
 }
 $("menuToggle").addEventListener("click",()=>{$("appDrawer").classList.add("open");$("drawerBackdrop").classList.remove("hidden");const r=$("appDrawer").getBoundingClientRect();if(window.wsFx?.drawerOpen)window.wsFx.drawerOpen({left:r.left,right:r.right,top:r.top,bottom:r.bottom});});
 $("drawerBackdrop").addEventListener("click",closeDrawer);
@@ -903,8 +908,9 @@ async function uploadAvatar(file,preparedBlob=null){
  const url=bucket.getPublicUrl(path).data.publicUrl+"?v="+stamp;
  const {error:dbError}=await client.from("profiles").update({avatar_url:url}).eq("user_id",currentUser.id);
  if(dbError){await bucket.remove([path]);throw dbError}
- currentProfile.avatar_url=url;setupDrawerProfile();
- return url;
+ currentProfile.avatar_url=url;
+ if(currentProfile.role==="commercial_agent"){const {data,error}=await client.functions.invoke("manage-commercial-agent",{body:{action:"update-agent-profile",avatar_url:url}});if(error||data?.error)throw new Error(data?.error||error.message||"Synchronisation photo agent impossible.");}
+ setupDrawerProfile();return url;
 }
 async function uploadPersonalCover(file,preparedBlob=null){
  if(!file||!currentUser?.id||!currentProfile)throw new Error("Session utilisateur indisponible. Reconnecte-toi puis réessaie.");
@@ -922,23 +928,28 @@ function loadAccountSettings(){
  if(!currentProfile||!currentUser)return;
  $("settingsBirthDate").max=new Date().toISOString().slice(0,10);
  $("settings-platform-logo").style.display=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id?"block":"none";
+ const isAgentAccount=currentProfile.role==="commercial_agent";
  const isWebmasterAccount=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id;
- $("webmasterPreferences").style.display="block";
+ $("webmasterPreferences").style.display=isAgentAccount?"none":"block";
  loadWebmasterPreferences();$("settingsPlatformLogoPreview").src=platformLogoUrl||platformOpeningImageUrl||"";$("settingsPlatformLogoMessage").textContent="";$("saveSettingsPlatformLogo").disabled=true;
- const canManageSchoolBranding=!!currentProfile.school_id&&currentProfile.role!=="parent";$("settings-school-logo").style.display=canManageSchoolBranding?"block":"none";$("settingsSchoolLogoPreview").src=currentSchoolData?.logo_url||"";$("settingsSchoolLogoMessage").textContent="";$("saveSettingsSchoolLogo").disabled=true;
+ const canManageSchoolBranding=!!currentProfile.school_id&&currentProfile.role!=="parent"&&!isAgentAccount;$("settings-school-logo").style.display=canManageSchoolBranding?"block":"none";$("settingsSchoolLogoPreview").src=currentSchoolData?.logo_url||"";$("settingsSchoolLogoMessage").textContent="";$("saveSettingsSchoolLogo").disabled=true;
  const isWebmaster=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id;
  $("settingsAvatarPreview").src=currentProfile.avatar_url||"";
- $("settingsPersonalCoverOption").style.display="block";
+ if(isAgentAccount){$("settings-profile").querySelector("h3").textContent="Ma photo de profil";$("settings-profile").querySelector("p.sub").textContent="Seule ta photo de profil personnelle est modifiable. La couverture est celle du Webmaster.";}
+ $("settingsPersonalCoverOption").style.display=isAgentAccount?"none":"block"; $("settingsPersonalCoverOption").querySelectorAll("input,button").forEach(el=>el.disabled=isAgentAccount);
  $("settingsCoverPreview").src=currentProfile.cover_url||"";
  $("settingsCoverPreview").hidden=false;
  $("settingsPersonalCoverMessage").textContent="";
  $("saveSettingsCover").disabled=true;
- $("settingsInheritedSchoolCover").style.display=currentSchoolData?.id?"block":"none";
+ $("settingsInheritedSchoolCover").style.display=!isAgentAccount&&currentSchoolData?.id?"block":"none";
  $("settingsInheritedSchoolCoverPreview").src=currentSchoolData?.cover_url||"";
  $("settingsInheritedSchoolCoverMessage").textContent=currentSchoolData?.cover_url?"Cette couverture est celle de ton établissement. Elle s’affiche automatiquement sur ton profil.":"Ton établissement n’a pas encore défini de photo de couverture.";
- $("settingsLastName").readOnly=true;
+ $("settingsLastName").readOnly=!isAgentAccount;
+ $("settingsLastName").previousElementSibling.textContent=isAgentAccount?"Nom":"Nom (non modifiable)";
+ ["settingsGender","settingsCivility","settingsBirthDate"].forEach(id=>{const field=$(id)?.closest(".field");if(field)field.style.display=isAgentAccount?"none":"";});
+ $("settingsFirstName").closest(".field").querySelector("label").textContent=isAgentAccount?"Prénom":"Prénom(s)";
  $("settingsLastName").setAttribute("aria-readonly","true");
- const canEditSchoolCover=!!currentProfile.school_id&&currentProfile.role!=="parent";$("settings-school-cover").style.display=canEditSchoolCover?"block":"none";$("settingsSchoolCoverPreview").src=currentSchoolData?.cover_url||"";$("settingsSchoolCoverMessage").textContent="";$("saveSchoolCover").disabled=true;
+ const canEditSchoolCover=!!currentProfile.school_id&&currentProfile.role!=="parent"&&!isAgentAccount;$("settings-school-cover").style.display=canEditSchoolCover?"block":"none";$("settingsSchoolCoverPreview").src=currentSchoolData?.cover_url||"";$("settingsSchoolCoverMessage").textContent="";$("saveSchoolCover").disabled=true;
  $("settingsAvatarMessage").textContent="";$("settingsPersonalCoverMessage").textContent="";
  $("saveSettingsAvatar").disabled=true;$("saveSettingsCover").disabled=true;
  $("settingsFirstName").value=currentProfile.first_name||"";
@@ -993,13 +1004,20 @@ $("accountPersonalForm").addEventListener("submit",async e=>{
  e.preventDefault();const msg=$("settingsPersonalMessage"),btn=e.submitter||e.currentTarget.querySelector('button[type="submit"]');
  if(!$("settingsPersonalConfirm").checked)return;
  if(!confirm("Confirmer l’enregistrement ? Les nouvelles informations remplaceront les anciennes et ne pourront pas être restaurées automatiquement."))return;
- const first=$("settingsFirstName").value.trim(),last=String(currentProfile?.last_name||"").trim();
+ const first=$("settingsFirstName").value.trim(),last=isAgentAccount?$("settingsLastName").value.trim():String(currentProfile?.last_name||"").trim();
  if(!first||!last){msg.textContent="Le prénom est obligatoire et le nom est conservé.";return}
  btn.disabled=true;msg.textContent="Enregistrement…";
  try{
-  const updates={first_name:first,display_name:(first+" "+last).trim(),gender:$("settingsGender").value||null,civility:$("settingsCivility").value||null,birth_date:$("settingsBirthDate").value||null,updated_at:new Date().toISOString()};
-  const {error}=await client.from("profiles").update(updates).eq("user_id",currentUser.id);
-  if(error)throw error;Object.assign(currentProfile,updates);setupDrawerProfile();msg.textContent="Informations personnelles mises à jour.";
+  if(isAgentAccount){
+   const {data,error}=await client.functions.invoke("manage-commercial-agent",{body:{action:"update-agent-profile",first_name:first,last_name:last}});
+   if(error||data?.error)throw new Error(data?.error||error.message||"Mise à jour du compte agent impossible.");
+   Object.assign(currentProfile,{first_name:first,last_name:last,display_name:(first+" "+last).trim()});
+  }else{
+   const updates={first_name:first,display_name:(first+" "+last).trim(),gender:$("settingsGender").value||null,civility:$("settingsCivility").value||null,birth_date:$("settingsBirthDate").value||null,updated_at:new Date().toISOString()};
+   const {error}=await client.from("profiles").update(updates).eq("user_id",currentUser.id);
+   if(error)throw error;Object.assign(currentProfile,updates);
+  }
+  setupDrawerProfile();msg.textContent="Informations personnelles mises à jour.";
   $("settingsPersonalConfirm").checked=false;
  }catch(err){msg.textContent="Enregistrement impossible : "+err.message}finally{btn.disabled=false}
 });
@@ -1053,6 +1071,13 @@ $("accountPhoneForm").addEventListener("submit",async e=>{
  if(!$("settingsPhoneConfirm").checked)return;
  if(!/^\+[1-9][0-9]{7,14}$/.test(phone)){msg.textContent="Saisis le numéro au format international, par exemple +241…";return}
  if(normalized===String(currentProfile?.phone_normalized||"").replace(/\D/g,"")){msg.textContent="Ce numéro est déjà associé à ton compte.";return}
+ if(currentProfile?.role==="commercial_agent"){
+  if(!confirm("Confirmer le remplacement de ton numéro de téléphone de contact ?"))return;
+  btn.disabled=true;msg.textContent="Mise à jour sécurisée du numéro…";
+  try{const {data,error}=await client.functions.invoke("manage-commercial-agent",{body:{action:"update-agent-profile",phone}});if(error||data?.error)throw new Error(data?.error||error.message||"Mise à jour impossible.");currentProfile.phone=phone;currentProfile.phone_normalized=normalized;$("settingsPhoneConfirm").checked=false;msg.textContent="Numéro de téléphone mis à jour."}
+  catch(err){msg.textContent="Mise à jour impossible : "+err.message}finally{btn.disabled=false}
+  return;
+ }
  if(!confirm("Un code sera envoyé au nouveau numéro. Après vérification, il remplacera ton identifiant de connexion. Continuer ?"))return;
  btn.disabled=true;msg.textContent="Demande de vérification SMS…";
  try{
