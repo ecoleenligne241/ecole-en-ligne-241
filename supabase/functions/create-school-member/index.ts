@@ -325,6 +325,6 @@ Deno.serve(async (req: Request) => {
 function academicYear() {
   const now = new Date();
   const year = now.getFullYear();
-  const start = now.getMonth() >= 8 ? year : year - 1;
+  const start = now.getMonth() >= 9 ? year : year - 1;
   return start + "-" + (start + 1);
 }
