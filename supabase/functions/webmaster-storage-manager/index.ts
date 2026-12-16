@@ -119,7 +119,7 @@ Deno.serve(async (req: Request) => {
     if (!actor) return reply({ error: "Profil introuvable." }, 403);
     const body = await req.json();
 
-    // Les fondateurs et directeurs ne reçoivent que les chiffres de leur propre établissement.
+    // Seul le directeur reçoit les chiffres de stockage de son établissement.
     // Aucun quota global, aucune consommation des autres écoles et aucun paramètre de plateforme n'est renvoyé.
     if (body.action === "school-storage-usage") {
       if (actor.role !== "school_director" || !actor.school_id) {
