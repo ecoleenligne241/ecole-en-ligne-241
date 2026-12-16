@@ -1723,10 +1723,12 @@ async function loadWebmasterUserDirectory(search=""){
   const row=document.createElement("article");row.className="personnel-agent-row";
   const name=[user.first_name,user.last_name].filter(Boolean).join(" ")||user.display_name||"Utilisateur";
   const school=user.schools?.name||"Administration globale";
-  row.innerHTML='<div class="personnel-agent-main"><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(user.role||"")+' · '+escapeHtml(school)+'</small><small>'+escapeHtml(user.phone||"Téléphone non renseigné")+'</small></div><button type="button" class="btn secondary">Voir le profil</button>';
+  const roleLabel=({webmaster_admin:"Webmaster",school_founder:"Fondatrice / Fondateur",school_director:"Directeur / Directrice",school_staff:"Personnel administratif",teacher:"Enseignant",parent:"Parent"})[user.role]||user.role||"Fonction non renseignée";
+  const functionLabel=user.position_title||roleLabel;
+  row.innerHTML='<div class="personnel-agent-main"><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(functionLabel)+' · '+escapeHtml(school)+'</small><small>'+escapeHtml(user.phone||"Téléphone non renseigné")+'</small></div><button type="button" class="btn secondary">Voir le profil</button>';
   row.querySelector("button").addEventListener("click",()=>{
    const detail=document.createElement("div");detail.className="rolebox";
-   detail.innerHTML='<h3>'+escapeHtml(name)+'</h3><p><b>Fonction :</b> '+escapeHtml(user.role||"Non renseignée")+'</p><p><b>Établissement :</b> '+escapeHtml(school)+'</p><p><b>Téléphone :</b> '+escapeHtml(user.phone||"Non renseigné")+'</p><p><b>Compte créé :</b> '+(user.created_at?new Date(user.created_at).toLocaleDateString("fr-FR"):"Non renseigné")+'</p>';
+   detail.innerHTML='<h3>'+escapeHtml(name)+'</h3><p><b>Fonction :</b> '+escapeHtml(functionLabel)+'</p><p><b>Rôle technique :</b> '+escapeHtml(user.role||"Non renseigné")+'</p><p><b>Établissement :</b> '+escapeHtml(school)+'</p><p><b>Téléphone :</b> '+escapeHtml(user.phone||"Non renseigné")+'</p><p><b>Compte créé :</b> '+(user.created_at?new Date(user.created_at).toLocaleDateString("fr-FR"):"Non renseigné")+'</p>';
    const old=host.querySelector(".webmaster-directory-profile");old?.remove();detail.classList.add("webmaster-directory-profile");row.after(detail);
   });
   host.append(row);
