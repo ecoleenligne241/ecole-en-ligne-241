@@ -2006,6 +2006,30 @@ async function syncAssistantAvailability(){
 async function wsSessionTask(label,task){
  try{return await task()}catch(err){console.warn("[Web School 241] "+label+" indisponible :",err?.message||err);return null}
 }
+async function renderCommercialAgentPortal(profile,user){
+ const {data,error}=await client.functions.invoke("manage-commercial-agent",{body:{action:"agent-session"}});
+ if(error||data?.error||!data?.success){
+  show("loginView");
+  error("loginError",data?.error||error?.message||"Espace agent indisponible. Contacte le Webmaster.");
+  return;
+ }
+ const agent=data.agent||{},assignments=Array.isArray(data.assignments)?data.assignments:[];
+ let panel=document.getElementById("commercialAgentPortal");
+ if(!panel){panel=document.createElement("section");panel.id="commercialAgentPortal";panel.className="panel";panel.style.cssText="max-width:760px;margin:24px auto;padding:22px;border-radius:20px;background:rgba(255,255,255,.96);color:#183044;";document.body.append(panel)}
+ const fullName=[agent.first_name,agent.last_name].filter(Boolean).join(" ")||profile.display_name||"Agent";
+ const statusLabel=agent.account_status==="active"&&agent.contract_status==="accepted"?"Compte actif":agent.account_status==="pending_contract"?"Contrat en attente":agent.account_status==="paused"?"Compte en pause":"Statut à vérifier";
+ const assignmentsHtml=assignments.length?assignments.map(item=>'<li style="padding:9px 0;border-bottom:1px solid #e8edf0"><strong>'+escapeHtml(item.school?.name||"Établissement")+'</strong><div style="font-size:13px;color:#637482">'+escapeHtml(item.assignment_reason||"Mission d’assistance")+'</div></li>').join(""):'<li style="padding:10px 0;color:#637482">Aucun établissement ne vous est actuellement affecté. Le Webmaster pourra vous attribuer une mission.</li>';
+ panel.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><div class="eyebrow">Espace agent · Web School 241</div><h2 style="margin:5px 0">'+escapeHtml(fullName)+'</h2><p style="margin:0;color:#637482">Connexion réussie · '+escapeHtml(agent.matricule||agent.agent_code||"Matricule en attente")+'</p></div><button type="button" class="btn secondary" id="commercialAgentSignOut">Déconnexion</button></div><div style="margin:18px 0;padding:14px;border-radius:14px;background:#f2f7f5"><strong>'+escapeHtml(statusLabel)+'</strong><p style="margin:7px 0 0;color:#536875">'+(agent.contract_status==="pending"?"Votre contrat d’agent est encore en attente de signature. Contactez le Webmaster pour en prendre connaissance et finaliser votre activation.":agent.account_status==="active"?"Votre compte agent est activé. Retrouvez ci-dessous vos missions attribuées.":"Votre compte nécessite une vérification par le Webmaster.")+'</p></div><h3>Mes affectations</h3><ul style="list-style:none;padding:0;margin:0">'+assignmentsHtml+'</ul><p id="commercialAgentPortalMessage" role="status" style="margin-top:16px;color:#637482">Vous êtes connecté à votre espace agent. Cet espace est distinct de l’administration d’un établissement.</p>';
+ document.querySelectorAll("#loginView,#schoolChoiceView,#activationView,#webmasterView,#memberView,#notificationPage,#parentPublicView").forEach(node=>node.classList.add("hidden"));
+ panel.classList.remove("hidden");
+ document.body.classList.remove("webmaster-dashboard","member-dashboard","dashboard-fixed","parent-scroll-mode");
+ document.getElementById("commercialAgentSignOut")?.addEventListener("click",async()=>{
+  const button=document.getElementById("commercialAgentSignOut");button.disabled=true;
+  const {error:signOutError}=await client.auth.signOut();
+  if(signOutError){button.disabled=false;document.getElementById("commercialAgentPortalMessage").textContent="Déconnexion impossible : "+signOutError.message;return}
+  panel.classList.add("hidden");currentUser=null;currentProfile=null;agentPlatformCoverUrl=null;agentBrandingLoadPromise=null;show("loginView");
+ });
+}
 async function renderSession(user){
  if(!user?.id)throw new Error("Compte authentifié introuvable.");
  currentUser=user;
@@ -2045,6 +2069,10 @@ async function renderSession(user){
    ["Présence et messagerie d’assistance",()=>{subscribeWebmasterSupport();subscribeWebmasterNotifications()}],
    ["Tableau des élèves",()=>loadStudentDashboard(null)]
   ])void wsSessionTask(label,task);
+  return;
+ }
+ if(profile.role==="commercial_agent"){
+  await renderCommercialAgentPortal(profile,user);
   return;
  }
  let schoolIds=[];
