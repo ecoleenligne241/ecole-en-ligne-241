@@ -2084,22 +2084,31 @@ async function loadWebmasterGlobalBlog(){
   if(error)throw error;
   if(!posts?.length){host.innerHTML='<div class="empty">Aucune publication dans les sept derniers jours.</div>';status.textContent="0 publication";return}
   const schoolIds=[...new Set(posts.map(p=>p.school_id))],userIds=[...new Set(posts.map(p=>p.author_id))],postIds=posts.map(p=>p.id);
-  const [schools,profiles,likes,comments]=await Promise.all([
+  const [schools,likes,comments]=await Promise.all([
    client.from("schools").select("id,name").in("id",schoolIds),
-   client.from("profiles").select("user_id,display_name,first_name,last_name,role,avatar_url,school_id").in("user_id",userIds),
    client.from("blog_likes").select("post_id,user_id").in("post_id",postIds),
-   client.from("blog_comments").select("post_id").in("post_id",postIds)
+   client.from("blog_comments").select("post_id,user_id,body,created_at").in("post_id",postIds).order("created_at",{ascending:true})
   ]);
-  for(const r of [schools,profiles,likes,comments])if(r.error)throw r.error;
+  for(const r of [schools,likes,comments])if(r.error)throw r.error;
+  const userIds=[...new Set([...posts.map(p=>p.author_id),...(likes.data||[]).map(x=>x.user_id),...(comments.data||[]).map(x=>x.user_id)])];
+  const [profiles,assignments]=await Promise.all([
+   client.from("profiles").select("user_id,display_name,first_name,last_name,role,avatar_url,school_id").in("user_id",userIds),
+   client.from("staff_assignments").select("user_id,position_title").eq("is_active",true).is("ended_at",null).in("user_id",userIds)
+  ]);
+  for(const r of [profiles,assignments])if(r.error)throw r.error;
   const schoolMap=Object.fromEntries((schools.data||[]).map(x=>[x.id,x.name]));
   const people=Object.fromEntries((profiles.data||[]).map(x=>[x.user_id,x]));
-  const likeCounts={},commentCounts={};(likes.data||[]).forEach(x=>likeCounts[x.post_id]=(likeCounts[x.post_id]||0)+1);(comments.data||[]).forEach(x=>commentCounts[x.post_id]=(commentCounts[x.post_id]||0)+1);
+  const positions=Object.fromEntries((assignments.data||[]).map(x=>[x.user_id,x.position_title]));
+  const likeNames={},commentRows={};(likes.data||[]).forEach(x=>(likeNames[x.post_id]??=[]).push(people[x.user_id]?.display_name||[people[x.user_id]?.first_name,people[x.user_id]?.last_name].filter(Boolean).join(" ")||"Membre"));(comments.data||[]).forEach(x=>(commentRows[x.post_id]??=[]).push(x));
   host.innerHTML="";
   for(const p of posts){
    const author=people[p.author_id],name=author?.display_name||[author?.first_name,author?.last_name].filter(Boolean).join(" ")||"Auteur";
    const {data:signed}=p.image_path||p.document_path?await client.storage.from("school-blog").createSignedUrl(p.image_path||p.document_path,3600):{data:null};
+   const authorPosition=positions[p.author_id]||author?.role||"Membre";
+   const commentMarkup=(commentRows[p.id]||[]).slice(-5).map(comment=>{const person=people[comment.user_id],commentName=person?.display_name||[person?.first_name,person?.last_name].filter(Boolean).join(" ")||"Membre";return '<div class="blog-comment"><span><b>'+escapeHtml(commentName)+'</b> : '+escapeHtml(comment.body)+'</span></div>'}).join("");
+   const likerNames=(likeNames[p.id]||[]).slice(0,8).map(escapeHtml).join(", ");
    const card=document.createElement("article");card.className="blog-card";
-   card.innerHTML='<div class="blog-card-head"><div class="blog-author-identity"><div class="blog-author-name-line"><b>'+escapeHtml(name)+'</b><time class="blog-author-date">'+escapeHtml(blogPublicationDate(p.created_at))+'</time></div><span class="blog-author-function">'+escapeHtml(author?.role||"Membre")+' · '+escapeHtml(schoolMap[p.school_id]||"Établissement")+'</span></div></div><p>'+escapeHtml(p.caption||"").replace(/\\n/g,"<br>")+'</p>'+(p.image_path&&signed?.signedUrl?'<img class="blog-card-photo" src="'+escapeHtml(signed.signedUrl)+'" alt="Publication du blog" loading="lazy">':p.document_path&&signed?.signedUrl?'<a class="blog-document-link" href="'+escapeHtml(signed.signedUrl)+'" target="_blank" rel="noopener">Ouvrir le document</a>':p.link_url?'<a class="blog-published-link" href="'+escapeHtml(p.link_url)+'" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>':"")+'<div class="blog-actions"><span>♥ '+(likeCounts[p.id]||0)+' J’aime</span><span>Commentaires : '+(commentCounts[p.id]||0)+'</span></div>';
+   card.innerHTML='<div class="blog-card-head"><div class="blog-author-identity"><div class="blog-author-name-line"><b>'+escapeHtml(name)+'</b><time class="blog-author-date">'+escapeHtml(blogPublicationDate(p.created_at))+'</time></div><span class="blog-author-function">'+escapeHtml(authorPosition)+' · '+escapeHtml(schoolMap[p.school_id]||"Établissement")+'</span></div></div><p>'+escapeHtml(p.caption||"").replace(/\\n/g,"<br>")+'</p>'+(p.image_path&&signed?.signedUrl?'<img class="blog-card-photo" src="'+escapeHtml(signed.signedUrl)+'" alt="Publication du blog" loading="lazy">':p.document_path&&signed?.signedUrl?'<a class="blog-document-link" href="'+escapeHtml(signed.signedUrl)+'" target="_blank" rel="noopener">Ouvrir le document</a>':p.link_url?'<a class="blog-published-link" href="'+escapeHtml(p.link_url)+'" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>':"")+'<div class="blog-actions"><span>♥ '+(likeNames[p.id]||[]).length+' J’aime</span><span>'+escapeHtml(likerNames||"Aucun like")+'</span><span>Commentaires : '+(commentRows[p.id]||[]).length+'</span></div><div class="blog-comments">'+commentMarkup+'</div>';
    host.appendChild(card);
   }
   status.textContent=posts.length+" publication(s) · "+schoolIds.length+" établissement(s) · affichage global en lecture seule.";
