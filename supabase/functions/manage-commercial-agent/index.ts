@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
 
     if (body.action === "update-agent-profile") {
       if (actor.role !== "commercial_agent" || actor.school_id !== null) return reply({error:"Modification réservée au compte agent connecté."},403);
-      const {data:agent,error:agentError}=await admin.from("commercial_agents").select("id,first_name,last_name,phone,auth_user_id,account_status").eq("auth_user_id",actor.user_id).maybeSingle();
+      const {data:agent,error:agentError}=await admin.from("commercial_agents").select("id,first_name,last_name,phone,photo_url,auth_user_id,account_status").eq("auth_user_id",actor.user_id).maybeSingle();
       if(agentError||!agent)return reply({error:"Fiche agent introuvable."},404);
       if(agent.account_status==="terminated")return reply({error:"Ce compte agent est clôturé."},403);
       const updates:Record<string,unknown>={}, profileUpdates:Record<string,unknown>={updated_at:new Date().toISOString()};
