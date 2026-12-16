@@ -16,6 +16,13 @@ async function collectStorageUsage(admin: any, schools: any[]) {
   const bucketUsage: Record<string, { bytes: number; files: number }> = {};
   const schoolBucketUsage: Record<string, Record<string, { bytes: number; files: number }>> = {};
   const schoolIds = new Set((schools || []).map((school: any) => school.id));
+  const [{ data: profiles }, { data: enrollments }] = await Promise.all([
+    admin.from("profiles").select("user_id,school_id").not("school_id", "is", null),
+    admin.from("student_enrollments").select("student_id,school_id").eq("status", "active")
+  ]);
+  const ownerSchoolIds = new Map<string, string>();
+  (profiles || []).forEach((profile: any) => { if (profile.user_id && schoolIds.has(profile.school_id)) ownerSchoolIds.set(profile.user_id, profile.school_id); });
+  (enrollments || []).forEach((enrollment: any) => { if (enrollment.student_id && schoolIds.has(enrollment.school_id) && !ownerSchoolIds.has(enrollment.student_id)) ownerSchoolIds.set(enrollment.student_id, enrollment.school_id); });
   let globalUsageBytes = 0;
   let globalFileCount = 0;
 
@@ -28,7 +35,7 @@ async function collectStorageUsage(admin: any, schools: any[]) {
       for (const item of (items || [])) {
         const childPath = path ? path + "/" + item.name : item.name;
         if (item.id == null && item.metadata == null) {
-          const childSchoolId = schoolId || (schoolIds.has(item.name) ? item.name : null);
+          const childSchoolId = schoolId || (schoolIds.has(item.name) ? item.name : ownerSchoolIds.get(item.name) || null);
           await scanPath(bucket, childPath, depth + 1, childSchoolId);
         } else {
           const size = Number(item.metadata?.size || 0);
@@ -156,7 +163,7 @@ Deno.serve(async (req: Request) => {
         usage: scanned.usage,
         bucket_usage: scanned.bucketUsage,
         school_allocations: (schools || []).map((school: any) => ({ id: school.id, name: school.name, storage_quota_mb: Number(school.storage_quota_mb || 0) })),
-        attribution_rule: "Les fichiers placés dans un dossier racine portant l'identifiant UUID d'un établissement sont comptabilisés dans son espace ; tous les fichiers sont comptés dans la consommation globale."
+        attribution_rule: "Les fichiers sont attribués à un établissement lorsque leur dossier racine porte son identifiant, celui d’un profil qui lui est rattaché ou celui d’un élève actuellement inscrit ; tous les fichiers sont comptés dans la consommation globale."
       });
     }
 
