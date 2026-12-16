@@ -3284,3 +3284,86 @@ body:has(#loginView:not(.hidden)) #loginView #forgotSupportPanel.hidden{
 
 /* Fait quotidien de culture générale sur l’écran de bienvenue */
 .welcome-knowledge-fact{max-width:min(560px,88vw);margin:14px auto 0;padding:10px 14px;border:1px solid rgba(20,118,75,.18);border-radius:14px;background:rgba(255,255,255,.78);color:#244a38;font-size:clamp(12px,2.8vw,14px);font-weight:600;line-height:1.45;text-align:center;box-shadow:0 5px 18px rgba(20,60,40,.06)}
+
+
+/* Identités visuelles globales : portraits et logos toujours contenus dans une bulle. */
+.drawer-avatar,
+.message-author-avatar,
+.blog-mini-avatar,
+.admin-staff-avatar,
+.admin-staff-hero-avatar,
+.admin-staff-list-row img,
+.admin-staff-list-avatar,
+.parent-child-profile-photo,
+.profile-media-avatar-preview,
+.welcome-avatar,
+.blog-mention-chip img {
+  display:block!important;
+  width:var(--ws-avatar-size,48px)!important;
+  height:var(--ws-avatar-size,48px)!important;
+  min-width:var(--ws-avatar-size,48px)!important;
+  max-width:var(--ws-avatar-size,48px)!important;
+  aspect-ratio:1/1!important;
+  flex:0 0 var(--ws-avatar-size,48px)!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+  object-fit:cover!important;
+  object-position:50% 27%!important;
+  background:transparent!important;
+  padding:0!important;
+  box-sizing:border-box!important;
+}
+.drawer-avatar{--ws-avatar-size:60px}
+.message-author-avatar{--ws-avatar-size:30px}
+.blog-mini-avatar{--ws-avatar-size:34px}
+.admin-staff-avatar,.admin-staff-list-row img,.admin-staff-list-avatar{--ws-avatar-size:46px}
+.admin-staff-hero-avatar{--ws-avatar-size:126px}
+.parent-child-profile-photo{--ws-avatar-size:62px}
+.profile-media-avatar-preview{--ws-avatar-size:104px}
+.welcome-avatar{--ws-avatar-size:64px}
+.blog-mention-chip img{--ws-avatar-size:22px}
+
+/* Les logos ont la même forme circulaire, sans déformation du graphisme. */
+.school-row-logo,
+.profile-logo,
+.parent-school-logo,
+.parent-result img,
+.parent-theme-banner img,
+.school-choice-item img,
+.brand .mark,
+#brandLogo,
+.login-brand-logo,
+.school-entry-logo-wrap img,
+.welcome-logo {
+  aspect-ratio:1/1!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  background:transparent!important;
+  box-sizing:border-box!important;
+}
+.school-row-logo,.profile-logo,.parent-school-logo,.parent-result img,
+.parent-theme-banner img,.school-choice-item img,.brand .mark,#brandLogo,
+.login-brand-logo,.school-entry-logo-wrap img,.welcome-logo{
+  width:var(--ws-logo-size,48px)!important;
+  height:var(--ws-logo-size,48px)!important;
+  max-width:var(--ws-logo-size,48px)!important;
+  max-height:var(--ws-logo-size,48px)!important;
+}
+.profile-logo{--ws-logo-size:100px}
+.parent-theme-banner img{--ws-logo-size:88px}
+.login-brand-logo{--ws-logo-size:76px}
+.school-entry-logo-wrap img{--ws-logo-size:100%}
+.welcome-logo{--ws-logo-size:132px}
+
+/* Les conteneurs d’identités coupent tout débordement : aucune image carrée ne dépasse. */
+.drawer-avatar,.message-author-avatar,.blog-mini-avatar,.admin-staff-avatar,
+.admin-staff-hero-avatar,.admin-staff-list-row img,.admin-staff-list-avatar,
+.parent-child-profile-photo,.profile-media-avatar-preview,.welcome-avatar,
+.blog-mention-chip img,.school-row-logo,.profile-logo,.parent-school-logo,
+.parent-result img,.parent-theme-banner img,.school-choice-item img,
+.brand .mark,#brandLogo,.login-brand-logo,.school-entry-logo-wrap,
+.welcome-logo{
+  clip-path:circle(50%)!important;
+}
