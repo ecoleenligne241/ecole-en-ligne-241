@@ -12,13 +12,8 @@ const roleTitles: Record<string,string> = {
   school_staff: "Personnel administratif",
   teacher: "Enseignant",
 };
+const allowedStaffTitles = ["Personnel administratif", "Secrétariat", "Coordination pédagogique", "Vie scolaire", "Cantine", "Comptabilité", "Trésorerie"];
 const managedRoles = ["school_director","school_staff","teacher"];
-const positionCodeFor = (role: string, title: string) => {
-  if (role === "school_director") return "DIR";
-  if (role === "teacher") return "ENS";
-  const normalized = String(title || "Personnel").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z]/g, "");
-  return (normalized.slice(0, 5).padEnd(2, "X")).slice(0, 5);
-};
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -57,11 +52,12 @@ Deno.serve(async (req: Request) => {
         String(a.position_code || "").toLowerCase() === "secretariat"
       );
     }
-    const canManageStaff = isFounder || isDirector;
+    const canManageStaff = isWebmaster || isFounder || isDirector;
     const action = String(body.action || "");
     const canManageStudentRecords = isFounder || isDirector || isSecretary;
-    if (!canManageStaff && !(isSecretary && ["create-student","set-student-status","list-students"].includes(action))) {
-      return reply({ error: "Cette fonction est réservée au Webmaster, à la fondatrice ou au directeur de l’établissement." }, 403);
+    const canViewSchoolDashboard = isFounder || isDirector || isSecretary || actor.role === "teacher";
+    if (!canManageStaff && !(isSecretary && ["create-student","set-student-status","school-dashboard-summary"].includes(action)) && !(actor.role === "teacher" && action === "school-dashboard-summary")) {
+      return reply({ error: "Cette fonction est réservée aux responsables autorisés de l’établissement." }, 403);
     }
 
     const getTarget = async (id: string) => {
@@ -73,7 +69,7 @@ Deno.serve(async (req: Request) => {
       if (!isFounder && !isWebmaster && data.role === "school_director") return { data: null, error: "Seule la fondatrice ou le Webmaster peut gérer le directeur." };
       return { data, error: null };
     };
-    const validRoleForActor = (role: string) => managedRoles.includes(role) && (isFounder || (isDirector && role !== "school_director"));
+    const validRoleForActor = (role: string) => managedRoles.includes(role) && (isWebmaster || isFounder || role !== "school_director");
     const validateClass = async (classId: string) => {
       if (!classId) return { room: null, error: null };
       const { data, error } = await admin.from("classrooms").select("id,name,school_id")
@@ -92,9 +88,9 @@ Deno.serve(async (req: Request) => {
     const recordRole = async (uid: string, role: string, effectiveDate: string, customTitle?: string) => {
       await admin.from("staff_assignments").update({ is_active: false, ended_at: new Date(effectiveDate + "T00:00:00Z").toISOString() })
         .eq("school_id", schoolId).eq("user_id", uid).is("service_schedule_id", null)
-        .eq("is_active", true);
+        .in("position_code", managedRoles).eq("is_active", true);
       const { error } = await admin.from("staff_assignments").insert({
-        school_id: schoolId, user_id: uid, position_code: positionCodeFor(role, role === "school_staff" && customTitle ? customTitle : roleTitles[role]),
+        school_id: schoolId, user_id: uid, position_code: role,
         position_title: role === "school_staff" && customTitle ? customTitle : roleTitles[role], assigned_at: new Date(effectiveDate + "T00:00:00Z").toISOString(),
         is_active: true, created_by: actor.user_id
       });
@@ -107,6 +103,72 @@ Deno.serve(async (req: Request) => {
       });
     };
 
+    if (action === "school-dashboard-summary") {
+      if (!canViewSchoolDashboard || !schoolId) return reply({ error: "Accès réservé à l’administration et aux enseignants autorisés." }, 403);
+      const year = academicYear();
+      const isTeacher = actor.role === "teacher";
+      if (isTeacher) {
+        const { data: assignments, error: assignmentError } = await admin.from("classroom_teachers")
+          .select("classroom_id").eq("school_id", schoolId).eq("teacher_user_id", actor.user_id);
+        if (assignmentError) return reply({ error: "Affectations de classe indisponibles : " + assignmentError.message }, 500);
+        const classIds = [...new Set((assignments || []).map((x: any) => x.classroom_id).filter(Boolean))];
+        if (!classIds.length) return reply({ success: true, role: "teacher", academic_year: year, classes: [], message: "Aucune classe ne vous est actuellement affectée." });
+        const [{ data: rooms, error: roomsError }, { data: enrollments, error: enrollmentsError }] = await Promise.all([
+          admin.from("classrooms").select("id,name,grade_level,capacity,individual_seat_count,bench_table_count,seats_per_bench,seating_configured").eq("school_id", schoolId).in("id", classIds).order("name"),
+          admin.from("student_enrollments").select("classroom_id,students(gender)").eq("school_id", schoolId).eq("academic_year", year).eq("status", "active").in("classroom_id", classIds)
+        ]);
+        if (roomsError || enrollmentsError) return reply({ error: "Données de votre classe indisponibles : " + (roomsError?.message || enrollmentsError?.message) }, 500);
+        const rows = enrollments || [];
+        const classes = (rooms || []).map((room: any) => {
+          const pupils = rows.filter((row: any) => row.classroom_id === room.id);
+          const girls = pupils.filter((row: any) => row.students?.gender === "female").length;
+          const boys = pupils.filter((row: any) => row.students?.gender === "male").length;
+          const configured = !!room.seating_configured || Number(room.capacity || 0) > 0;
+          const capacity = room.seating_configured
+            ? Math.max(0, Number(room.individual_seat_count || 0)) + Math.max(0, Number(room.bench_table_count || 0)) * Math.max(0, Number(room.seats_per_bench || 0))
+            : Math.max(0, Number(room.capacity || 0));
+          return { id: room.id, name: room.name, grade_level: room.grade_level, capacity: configured ? capacity : null, capacity_configured: configured && capacity > 0, student_count: pupils.length, girls_count: girls, boys_count: boys, places_remaining: configured && capacity > 0 ? Math.max(0, capacity - pupils.length) : null, individual_seat_count: Number(room.individual_seat_count || 0), bench_table_count: Number(room.bench_table_count || 0), seats_per_bench: Number(room.seats_per_bench || 0) };
+        });
+        return reply({ success: true, role: "teacher", academic_year: year, classes });
+      }
+      const [{ data: rooms, error: roomsError }, { data: enrollments, error: enrollmentsError }, { count: staffCount, error: staffError }, { data: inventory, error: inventoryError }] = await Promise.all([
+        admin.from("classrooms").select("id,capacity,individual_seat_count,bench_table_count,seats_per_bench,seating_configured").eq("school_id", schoolId),
+        admin.from("student_enrollments").select("classroom_id,students(gender)").eq("school_id", schoolId).eq("academic_year", year).eq("status", "active"),
+        admin.from("profiles").select("user_id", { count: "exact", head: true }).eq("school_id", schoolId).in("role", ["school_founder","school_director","school_staff","teacher"]),
+        admin.from("school_inventory_items").select("item_name,unit,quantity_purchased,quantity_sold").eq("school_id", schoolId)
+      ]);
+      if (roomsError || enrollmentsError || staffError || inventoryError) return reply({ error: "Indicateurs administratifs indisponibles : " + (roomsError?.message || enrollmentsError?.message || staffError?.message || inventoryError?.message) }, 500);
+      const roomRows = rooms || [], pupilRows = enrollments || [];
+      const girls = pupilRows.filter((row: any) => row.students?.gender === "female").length;
+      const boys = pupilRows.filter((row: any) => row.students?.gender === "male").length;
+      const roomStats = roomRows.map((room: any) => {
+        const configured = !!room.seating_configured || Number(room.capacity || 0) > 0;
+        const capacity = configured ? (room.seating_configured
+          ? Math.max(0, Number(room.individual_seat_count || 0)) + Math.max(0, Number(room.bench_table_count || 0)) * Math.max(0, Number(room.seats_per_bench || 0))
+          : Math.max(0, Number(room.capacity || 0))) : null;
+        const enrolled = pupilRows.filter((row: any) => row.classroom_id === room.id).length;
+        return { capacity: capacity && capacity > 0 ? capacity : null, enrolled, benches: Math.max(0, Number(room.bench_table_count || 0)), individualSeats: Math.max(0, Number(room.individual_seat_count || 0)) };
+      });
+      const knownRooms = roomStats.filter((room: any) => room.capacity !== null);
+      const stock = (inventory || []).map((item: any) => ({ name: String(item.item_name || "Ressource"), unit: String(item.unit || "unité"), quantity: Math.max(0, Number(item.quantity_purchased || 0) - Number(item.quantity_sold || 0)) }));
+      const biscuitItems = stock.filter((item: any) => /biscuit/i.test(item.name));
+      const biscuitStock = biscuitItems.reduce((sum: number, item: any) => sum + item.quantity, 0);
+      const resources = stock.filter((item: any) => !/biscuit/i.test(item.name) && item.quantity > 0).sort((a: any,b: any) => a.name.localeCompare(b.name, "fr"));
+      return reply({
+        success: true, role: actor.role, academic_year: year,
+        classroom_count: roomRows.length, student_count: pupilRows.length,
+        girls_count: girls, boys_count: boys, staff_count: Number(staffCount || 0),
+        biscuit_stock: biscuitStock, biscuit_item_count: biscuitItems.length, biscuit_unit: biscuitItems[0]?.unit || "unité",
+        resource_count: resources.length, resources,
+        configured_classroom_count: knownRooms.length,
+        unconfigured_classroom_count: Math.max(0, roomRows.length - knownRooms.length),
+        total_capacity: knownRooms.reduce((sum: number, room: any) => sum + room.capacity, 0),
+        total_bench_tables: roomStats.reduce((sum: number, room: any) => sum + room.benches, 0),
+        total_individual_seats: roomStats.reduce((sum: number, room: any) => sum + room.individualSeats, 0),
+        available_places: knownRooms.reduce((sum: number, room: any) => sum + Math.max(0, room.capacity - room.enrolled), 0)
+      });
+    }
+
     if (action === "list-staff") {
       const { data: profiles, error } = await admin.from("profiles")
         .select("user_id,role,first_name,last_name,display_name,phone,gender,civility,avatar_url,created_at")
@@ -116,7 +178,7 @@ Deno.serve(async (req: Request) => {
         const [{ data: authUser }, { data: assignments }, { data: roleRows }] = await Promise.all([
           admin.auth.admin.getUserById(p.user_id),
           admin.from("classroom_teachers").select("classroom_id,classrooms(name)").eq("teacher_user_id", p.user_id).eq("school_id", schoolId),
-          admin.from("staff_assignments").select("assigned_at,position_title").eq("school_id", schoolId).eq("user_id", p.user_id).is("service_schedule_id", null).eq("is_active", true).order("assigned_at", {ascending:false}).limit(1)
+          admin.from("staff_assignments").select("assigned_at,position_title").eq("school_id", schoolId).eq("user_id", p.user_id).is("service_schedule_id", null).in("position_code", managedRoles).eq("is_active", true).order("assigned_at", {ascending:false}).limit(1)
         ]);
         return { ...p, email: authUser?.user?.email || "", effective_date: roleRows?.[0]?.assigned_at || null, position_title: roleRows?.[0]?.position_title || roleTitles[p.role] || "", classrooms: (assignments || []).map((a: any) => ({ id: a.classroom_id, name: a.classrooms?.name || "" })) };
       }));
@@ -133,8 +195,8 @@ Deno.serve(async (req: Request) => {
       const effectiveDate = String(body.effective_date || new Date().toISOString().slice(0,10));
       const classId = String(body.classroom_id || "");
       const requestedTitle = String(body.position_title || "").trim();
-      const positionTitle = role === "school_staff" ? requestedTitle : roleTitles[role];
-      if (role === "school_staff" && (!requestedTitle || requestedTitle.length > 80)) return reply({ error: "Précisez un intitulé de poste (80 caractères maximum) pour « Autre » ou le personnel administratif." }, 400);
+      const positionTitle = role === "school_staff" && allowedStaffTitles.includes(requestedTitle) ? requestedTitle : roleTitles[role];
+      if (role === "school_staff" && requestedTitle && !allowedStaffTitles.includes(requestedTitle)) return reply({ error: "Fonction administrative non autorisée." }, 400);
       if (!validRoleForActor(role)) return reply({ error: "Vous ne pouvez pas attribuer ce poste." }, 403);
       if (!first || !last || !/^\S+@\S+\.\S+$/.test(email) || password.length < 12) return reply({ error: "Prénom, nom, e-mail valide et mot de passe de 12 caractères minimum obligatoires." }, 400);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate)) return reply({ error: "Date de prise de poste invalide." }, 400);
@@ -176,7 +238,7 @@ Deno.serve(async (req: Request) => {
         if (error) return reply({ error: "Retrait du poste impossible : " + error.message }, 500);
         await syncClass(uid, "former_staff", null);
         await admin.from("staff_assignments").update({ is_active: false, ended_at: new Date().toISOString() })
-          .eq("school_id", schoolId).eq("user_id", uid).is("service_schedule_id", null).eq("is_active", true);
+          .eq("school_id", schoolId).eq("user_id", uid).is("service_schedule_id", null).in("position_code", managedRoles).eq("is_active", true);
         await notify(uid, "Fin de votre fonction", "Vos droits d’accès à cet établissement ont été retirés. Contactez la direction si vous pensez qu’il s’agit d’une erreur.");
         return reply({
           success: true,
@@ -192,10 +254,10 @@ Deno.serve(async (req: Request) => {
       const effectiveDate = String(body.effective_date || new Date().toISOString().slice(0,10));
       const classId = String(body.classroom_id || "");
       const requestedTitle = String(body.position_title || "").trim();
-      const { data: activeAssignment } = await admin.from("staff_assignments").select("position_title").eq("school_id", schoolId).eq("user_id", uid).is("service_schedule_id", null).eq("is_active", true).order("assigned_at", {ascending:false}).limit(1).maybeSingle();
+      const { data: activeAssignment } = await admin.from("staff_assignments").select("position_title").eq("school_id", schoolId).eq("user_id", uid).is("service_schedule_id", null).in("position_code", managedRoles).eq("is_active", true).order("assigned_at", {ascending:false}).limit(1).maybeSingle();
       const currentPositionTitle = activeAssignment?.position_title || roleTitles[target.role] || "";
-      const positionTitle = role === "school_staff" ? (requestedTitle || currentPositionTitle || roleTitles[role]) : roleTitles[role];
-      if (role === "school_staff" && positionTitle.length > 80) return reply({ error: "Intitulé de poste trop long." }, 400);
+      const positionTitle = role === "school_staff" && allowedStaffTitles.includes(requestedTitle) ? requestedTitle : (role === "school_staff" ? (currentPositionTitle || roleTitles[role]) : roleTitles[role]);
+      if (role === "school_staff" && requestedTitle && !allowedStaffTitles.includes(requestedTitle)) return reply({ error: "Fonction administrative non autorisée." }, 400);
       if (!validRoleForActor(role)) return reply({ error: "Vous ne pouvez pas attribuer ce poste." }, 403);
       if (!first || !last || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate)) return reply({ error: "Nom et date de prise de poste obligatoires." }, 400);
       if (role === "teacher" && !classId) return reply({ error: "Choisissez une classe pour cet enseignant." }, 400);
@@ -214,69 +276,6 @@ Deno.serve(async (req: Request) => {
       }
       await notify(uid, "Modification de votre fonction", "Votre poste est maintenant : " + positionTitle + (room && role === "teacher" ? " — classe " + room.name : "") + ".");
       return reply({ success: true, message: "Informations et responsabilités mises à jour." });
-    }
-
-    if (action === "list-students") {
-      if (!canManageStudentRecords) return reply({ error: "Accès refusé." }, 403);
-      const { data: enrollments, error } = await admin.from("student_enrollments")
-        .select("id,student_id,classroom_id,academic_year,status,enrolled_at,students(first_name,last_name,student_number,birth_date,gender),classrooms(name)")
-        .eq("school_id", schoolId).eq("academic_year", academicYear())
-        .in("status", ["active","suspended"]).order("enrolled_at", { ascending: false });
-      if (error) return reply({ error: "Liste des élèves indisponible : " + error.message }, 500);
-      const rows = await Promise.all((enrollments || []).map(async (e: any) => {
-        const { data: guardian } = await admin.from("student_guardians")
-          .select("relationship,parent_user_id").eq("student_id", e.student_id).eq("school_id", schoolId).eq("is_active", true).limit(1).maybeSingle();
-        let parent: any = null;
-        if (guardian?.parent_user_id) {
-          const { data } = await admin.from("profiles").select("first_name,last_name,phone").eq("user_id", guardian.parent_user_id).maybeSingle();
-          parent = data;
-        }
-        return { ...e, parent, relationship: guardian?.relationship || "parent" };
-      }));
-      return reply({ success: true, students: rows, manager_role: actor.role, manager_is_secretary: isSecretary });
-    }
-
-    if (action === "assign-staff") {
-      if (!isFounder && !isDirector) return reply({ error: "Affectation réservée à la fondatrice ou au directeur." }, 403);
-      const uid = String(body.user_id || "");
-      const classId = String(body.classroom_id || "");
-      if (!uid || !classId) return reply({ error: "Sélectionnez un membre et une classe." }, 400);
-      const { data: target } = await admin.from("profiles").select("user_id,role,school_id").eq("user_id", uid).eq("school_id", schoolId).maybeSingle();
-      if (!target || !["school_staff","teacher"].includes(target.role)) return reply({ error: "Membre introuvable ou non affectable à une classe." }, 404);
-      const { room, error: classError } = await validateClass(classId);
-      if (classError || !room) return reply({ error: classError || "Classe introuvable." }, 404);
-      await syncClass(uid, "teacher", classId);
-      return reply({ success: true, message: "Affectation à la classe " + room.name + " enregistrée." });
-    }
-
-    if (action === "remove-student") {
-      if (!isFounder && !isDirector) return reply({ error: "Seule la fondatrice ou le directeur peut retirer un élève." }, 403);
-      const enrollmentId = String(body.enrollment_id || "");
-      if (!enrollmentId) return reply({ error: "Inscription non précisée." }, 400);
-      const { data: enrollment, error } = await admin.from("student_enrollments").select("id,status")
-        .eq("id", enrollmentId).eq("school_id", schoolId).maybeSingle();
-      if (error || !enrollment) return reply({ error: "Inscription introuvable dans votre établissement." }, 404);
-      if (["withdrawn","transferred","completed"].includes(enrollment.status)) return reply({ error: "Cette inscription est déjà clôturée." }, 409);
-      const { error: updateError } = await admin.from("student_enrollments").update({ status: "withdrawn" })
-        .eq("id", enrollmentId).eq("school_id", schoolId);
-      if (updateError) return reply({ error: "Retrait de l’élève impossible : " + updateError.message }, 500);
-      return reply({ success: true, message: "Élève retiré de l’établissement. Son dossier et son historique sont conservés." });
-    }
-
-    if (action === "create-classroom") {
-      if (!isFounder && !isDirector) return reply({ error: "Seule la fondatrice ou le directeur peut créer une classe." }, 403);
-      const name = String(body.name || "").trim();
-      const gradeLevel = String(body.grade_level || "").trim();
-      const capacity = Math.max(1, Math.min(200, Number(body.capacity || 30)));
-      if (!name || name.length > 100) return reply({ error: "Le nom de la classe est obligatoire (100 caractères maximum)." }, 400);
-      const { data: existing } = await admin.from("classrooms").select("id").eq("school_id", schoolId).ilike("name", name).maybeSingle();
-      if (existing) return reply({ error: "Une classe portant ce nom existe déjà dans votre établissement." }, 409);
-      const { data: classroom, error } = await admin.from("classrooms").insert({
-        school_id: schoolId, name, grade_level: gradeLevel || null, capacity,
-        individual_seat_count: capacity, is_demo: false
-      }).select("id,name,grade_level,capacity").single();
-      if (error || !classroom) return reply({ error: "Création de la classe impossible : " + (error?.message || "erreur inconnue") }, 500);
-      return reply({ success: true, classroom, message: "Classe « " + name + " » créée." });
     }
 
     if (action === "set-student-status") {
@@ -299,92 +298,23 @@ Deno.serve(async (req: Request) => {
     if (action === "create-student") {
       if (!canManageStudentRecords) return reply({ error: "Vous ne pouvez pas inscrire un élève dans cet établissement." }, 403);
       const classId = String(body.classroom_id || "");
-      if (!classId) return reply({ error: "Choisissez une classe." }, 400);
-      const { data: room, error: roomError } = await admin.from("classrooms").select("id,name,capacity,school_id").eq("id", classId).eq("school_id", schoolId).single();
-      if (roomError || !room) return reply({ error: "Classe introuvable dans votre établissement." }, 404);
       const first = String(body.first_name || "").trim();
       const last = String(body.last_name || "").trim();
       const birth = body.birth_date ? String(body.birth_date) : null;
       const gender = ["male","female","other","undisclosed"].includes(String(body.gender || "")) ? String(body.gender) : null;
-      const parentFirst = String(body.parent_first_name || "").trim();
-      const parentLast = String(body.parent_last_name || "").trim();
-      const parentPhone = String(body.parent_phone || "").trim();
-      const parentDigits = parentPhone.replace(/\\D/g, "");
-      const parentEmail = String(body.parent_email || "").trim().toLowerCase();
-      const relationship = String(body.parent_relationship || "parent").trim().slice(0, 40) || "parent";
+      if (!classId) return reply({ error: "Choisissez une classe." }, 400);
       if (!first || !last) return reply({ error: "Prénom et nom de l’élève obligatoires." }, 400);
-      if (!parentFirst || !parentLast || parentDigits.length < 8 || parentDigits.length > 15) {
-        return reply({ error: "Renseignez le prénom, le nom et un numéro de téléphone valide du parent. Son compte Parent.E sera créé automatiquement." }, 400);
-      }
-      if (parentEmail && !/^\\S+@\\S+\\.\\S+$/.test(parentEmail)) return reply({ error: "Adresse e-mail du parent invalide." }, 400);
-      const { count, error: countError } = await admin.from("student_enrollments").select("id", { count: "exact", head: true }).eq("classroom_id", classId).eq("school_id", schoolId).eq("academic_year", academicYear()).eq("status", "active");
-      if (countError) return reply({ error: "Vérification des places impossible : " + countError.message }, 500);
-      if (Number(count || 0) >= Number(room.capacity || 0)) return reply({ error: "Cette classe est complète. Choisissez une autre classe." }, 409);
-
-      let parentUserId: string | null = null;
-      let parentPassword: string | null = null;
-      let createdParent = false;
-      const { data: existingParent, error: parentLookupError } = await admin.from("profiles")
-        .select("user_id,role,phone_normalized").eq("phone_normalized", parentDigits).maybeSingle();
-      if (parentLookupError) return reply({ error: "Vérification du compte parent impossible : " + parentLookupError.message }, 500);
-      if (existingParent) {
-        if (existingParent.role !== "parent") return reply({ error: "Ce numéro est déjà associé à un compte qui n’est pas un compte Parent.E. Vérifiez les coordonnées." }, 409);
-        parentUserId = existingParent.user_id;
-      } else {
-        const generatedEmail = parentEmail || ("parent-" + parentDigits + "@parents.webschool241.local");
-        const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
-        parentPassword = Array.from(crypto.getRandomValues(new Uint8Array(18))).map(x => alphabet[x % alphabet.length]).join("");
-        const { data: created, error: authCreateError } = await admin.auth.admin.createUser({
-          email: generatedEmail, password: parentPassword, email_confirm: true,
-          user_metadata: { display_name: parentFirst + " " + parentLast }
-        });
-        if (authCreateError || !created.user) return reply({ error: "Création du compte Parent.E impossible : " + (authCreateError?.message || "erreur inconnue") }, 400);
-        parentUserId = created.user.id;
-        createdParent = true;
-        const { error: profileError } = await admin.from("profiles").insert({
-          user_id: parentUserId, role: "parent", school_id: null,
-          first_name: parentFirst, last_name: parentLast, display_name: parentFirst + " " + parentLast,
-          phone: parentPhone, phone_normalized: parentDigits, must_change_password: true
-        });
-        if (profileError) {
-          await admin.auth.admin.deleteUser(parentUserId);
-          return reply({ error: "Profil Parent.E non enregistré : " + profileError.message }, 500);
-        }
-      }
-
-      const { data: student, error: studentError } = await admin.from("students")
-        .insert({ first_name: first, last_name: last, birth_date: birth, gender })
-        .select("id,student_number").single();
-      if (studentError || !student) {
-        if (createdParent && parentUserId) { await admin.from("profiles").delete().eq("user_id", parentUserId); await admin.auth.admin.deleteUser(parentUserId); }
-        return reply({ error: "Inscription de l’élève impossible : " + (studentError?.message || "erreur inconnue") }, 500);
-      }
-      const { error: enrollmentError } = await admin.from("student_enrollments").insert({
-        student_id: student.id, school_id: schoolId, classroom_id: classId,
-        academic_year: academicYear(), status: "active"
+      if (birth && !/^\d{4}-\d{2}-\d{2}$/.test(birth)) return reply({ error: "Date de naissance invalide." }, 400);
+      const { data: enrolled, error: enrollmentError } = await admin.rpc("ws241_create_student_enrollment", {
+        p_school_id: schoolId, p_classroom_id: classId, p_academic_year: academicYear(),
+        p_first_name: first, p_last_name: last, p_birth_date: birth, p_gender: gender
       });
-      if (enrollmentError) {
-        await admin.from("students").delete().eq("id", student.id);
-        if (createdParent && parentUserId) { await admin.from("profiles").delete().eq("user_id", parentUserId); await admin.auth.admin.deleteUser(parentUserId); }
-        return reply({ error: "Affectation en classe impossible : " + enrollmentError.message }, 500);
+      if (enrollmentError || !enrolled?.length) {
+        const message = enrollmentError?.message || "Inscription impossible.";
+        return reply({ error: message }, 409);
       }
-      const { error: guardianError } = await admin.from("student_guardians").insert({
-        student_id: student.id, school_id: schoolId, parent_user_id: parentUserId,
-        relationship, created_by: actor.user_id, is_active: true
-      });
-      if (guardianError) {
-        await admin.from("student_enrollments").delete().eq("student_id", student.id).eq("school_id", schoolId);
-        await admin.from("students").delete().eq("id", student.id);
-        if (createdParent && parentUserId) { await admin.from("profiles").delete().eq("user_id", parentUserId); await admin.auth.admin.deleteUser(parentUserId); }
-        return reply({ error: "Lien Parent.E–élève impossible : " + guardianError.message }, 500);
-      }
-      return reply({
-        success: true, student_number: student.student_number,
-        parent_account_created: createdParent,
-        parent_login_identifier: parentPhone,
-        parent_temporary_password: parentPassword,
-        message: "Élève inscrit dans la classe " + room.name + ". " + (createdParent ? "Compte Parent.E créé automatiquement." : "Parent.E déjà existant : enfant rattaché à son compte.")
-      });
+      const student = enrolled[0];
+      return reply({ success: true, student_number: student.student_number, message: "Élève inscrit dans la classe " + student.classroom_name + ".", enrolled_count: student.enrolled_count, capacity: student.capacity });
     }
     return reply({ error: "Action inconnue." }, 400);
   } catch (error) {
