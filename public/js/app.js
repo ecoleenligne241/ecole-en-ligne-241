@@ -2006,6 +2006,99 @@ function showBlogPhoto(post,signedUrl,profiles,likes,comments,mentions,authorMet
  $("blogPhotoLightbox").classList.remove("hidden");renderBlogPhotoModal();
 }
 const schoolBlogLoadVersions=new Map();
+
+let wsFriendHeartbeatTimer=null;
+async function wsFriendHeartbeat(){
+ if(!currentUser)return;
+ const {error}=await client.rpc("ws241_heartbeat");
+ if(error)console.warn("Présence amis indisponible :",error.message);
+}
+async function loadFriendsWorkspace(prefix="friends"){
+ const host=id=>$(prefix+id),search=host("SearchInput"),results=host("SearchResults"),requests=host("Requests"),friends=host("List"),online=host("Online");
+ if(!results)return;
+ const showError=(node,msg)=>{if(node)node.innerHTML='<div class="empty">'+escapeHtml(msg)+'</div>'};
+ try{
+  await wsFriendHeartbeat();
+  const [requestRes,friendRes,onlineRes]=await Promise.all([
+   client.rpc("ws241_list_friend_requests"),
+   client.rpc("ws241_list_friends"),
+   client.rpc("ws241_online_contacts")
+  ]);
+  for(const r of [requestRes,friendRes,onlineRes])if(r.error)throw r.error;
+  const requestRows=requestRes.data||[],friendRows=friendRes.data||[],onlineRows=onlineRes.data||[];
+  const personCard=(p,mode)=>{
+   const name=p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Membre Web School 241";
+   const sub=[p.position_title||p.role,p.school_name].filter(Boolean).join(" · ");
+   const avatar=p.avatar_url?'<img src="'+escapeHtml(p.avatar_url)+'" alt="" loading="lazy">':'<span class="ws-friend-avatar-fallback">'+escapeHtml(name.slice(0,1).toUpperCase())+'</span>';
+   let action="";
+   if(mode==="request")action='<div class="ws-friend-actions"><button type="button" class="btn primary" data-friend-accept="'+escapeHtml(p.requester_id)+'">Accepter</button><button type="button" class="btn secondary" data-friend-decline="'+escapeHtml(p.requester_id)+'">Décliner</button></div>';
+   if(mode==="search"){
+    const status=p.friendship_status==="accepted"?"Déjà ami(e)":p.friendship_status==="pending"?(p.requested_by_me?"Demande envoyée":"Demande reçue"):"Ajouter en ami";
+    action='<div class="ws-friend-actions"><button type="button" class="btn secondary" data-profile-like="'+escapeHtml(p.user_id)+'" data-liked="'+String(!!p.liked_by_me)+'">'+(p.liked_by_me?"♥":"♡")+' J’aime · '+Number(p.profile_likes||0)+'</button>'+(p.friendship_status==="accepted"?"":p.friendship_status==="pending"?"":'<button type="button" class="btn primary" data-friend-add="'+escapeHtml(p.user_id)+'">Ajouter en ami</button>')+'</div>';
+   }
+   return '<article class="ws-friend-row"><div class="ws-friend-avatar">'+avatar+'</div><div class="ws-friend-info"><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(sub||"Membre Web School 241")+'</small></div>'+action+'</article>';
+  };
+  requests.innerHTML=requestRows.map(p=>personCard(p,"request")).join("")||'<div class="empty">Aucune demande d’amitié en attente.</div>';
+  friends.innerHTML=friendRows.map(p=>personCard(p,"friend")).join("")||'<div class="empty">Ton répertoire d’amis est encore vide.</div>';
+  online.innerHTML=onlineRows.map(p=>'<article class="ws-friend-row ws-friend-online"><span class="ws-friend-presence-dot"></span><div class="ws-friend-info"><strong>'+escapeHtml(p.display_name||"Membre")+'</strong><small>'+escapeHtml([p.position_title||p.role,p.school_name].filter(Boolean).join(" · "))+'</small></div><span class="ws-friend-online-label">En ligne</span></article>').join("")||'<div class="empty">Aucun contact autorisé actuellement connecté.</div>';
+  const bindActions=()=>{
+   results.querySelectorAll("[data-friend-add]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await client.rpc("ws241_send_friend_request",{p_target:b.dataset.friendAdd});if(error){alert("Demande impossible : "+error.message);b.disabled=false;return}await runSearch();await loadFriendsWorkspace(prefix)});
+   requests.querySelectorAll("[data-friend-accept],[data-friend-decline]").forEach(b=>b.onclick=async()=>{b.disabled=true;const accept=b.hasAttribute("data-friend-accept"),id=b.dataset.friendAccept||b.dataset.friendDecline;const {error}=await client.rpc("ws241_respond_friend_request",{p_requester:id,p_accept:accept});if(error){alert("Réponse impossible : "+error.message);b.disabled=false;return}await loadFriendsWorkspace(prefix)});
+   results.querySelectorAll("[data-profile-like]").forEach(b=>b.onclick=async()=>{b.disabled=true;const liked=b.dataset.liked==="true";const {error}=await client.rpc("ws241_toggle_profile_like",{p_target:b.dataset.profileLike,p_like:!liked});if(error){alert("Action impossible : "+error.message);b.disabled=false;return}await runSearch()});
+  };
+  let searchVersion=0;
+  const runSearch=async()=>{
+   const term=(search?.value||"").trim(),version=++searchVersion;
+   if(term.length<2){results.innerHTML='<div class="empty">Tape au moins deux lettres pour rechercher un membre dans Web School 241.</div>';return}
+   results.innerHTML='<div class="empty">Recherche…</div>';
+   const {data,error}=await client.rpc("ws241_search_people",{p_query:term});
+   if(version!==searchVersion)return;
+   if(error){showError(results,"Recherche indisponible : "+error.message);return}
+   results.innerHTML=(data||[]).map(p=>personCard(p,"search")).join("")||'<div class="empty">Aucun profil trouvé.</div>';
+   bindActions();
+  };
+  if(search&&search.dataset.bound!=="true"){search.dataset.bound="true";search.addEventListener("input",runSearch)}
+  bindActions();
+  if(search?.value?.trim().length>=2)await runSearch();
+  if(!wsFriendHeartbeatTimer){wsFriendHeartbeatTimer=setInterval(async()=>{if(currentUser){await wsFriendHeartbeat();if((window.__wsCurrentPage||"")==="friends"||(window.__wsCurrentPage||"")==="friends-global")await loadFriendsWorkspace(prefix)}},45000)}
+ }catch(error){
+  showError(requests,"Chargement des demandes impossible : "+error.message);
+  showError(friends,"Chargement du répertoire impossible : "+error.message);
+  showError(online,"Présence indisponible : "+error.message);
+ }
+}
+async function loadWebmasterGlobalBlog(){
+ const host=$("webmasterGlobalBlogFeed"),status=$("webmasterGlobalBlogStatus");
+ if(!host||!status)return;
+ host.innerHTML='<div class="empty">Chargement des blogs des établissements…</div>';
+ try{
+  const cutoff=new Date(Date.now()-7*24*60*60*1000).toISOString();
+  const {data:posts,error}=await client.from("blog_posts").select("id,school_id,author_id,caption,image_path,document_path,link_url,created_at").gte("created_at",cutoff).order("created_at",{ascending:false}).limit(500);
+  if(error)throw error;
+  if(!posts?.length){host.innerHTML='<div class="empty">Aucune publication dans les sept derniers jours.</div>';status.textContent="0 publication";return}
+  const schoolIds=[...new Set(posts.map(p=>p.school_id))],userIds=[...new Set(posts.map(p=>p.author_id))],postIds=posts.map(p=>p.id);
+  const [schools,profiles,likes,comments]=await Promise.all([
+   client.from("schools").select("id,name").in("id",schoolIds),
+   client.from("profiles").select("user_id,display_name,first_name,last_name,role,avatar_url,school_id").in("user_id",userIds),
+   client.from("blog_likes").select("post_id,user_id").in("post_id",postIds),
+   client.from("blog_comments").select("post_id").in("post_id",postIds)
+  ]);
+  for(const r of [schools,profiles,likes,comments])if(r.error)throw r.error;
+  const schoolMap=Object.fromEntries((schools.data||[]).map(x=>[x.id,x.name]));
+  const people=Object.fromEntries((profiles.data||[]).map(x=>[x.user_id,x]));
+  const likeCounts={},commentCounts={};(likes.data||[]).forEach(x=>likeCounts[x.post_id]=(likeCounts[x.post_id]||0)+1);(comments.data||[]).forEach(x=>commentCounts[x.post_id]=(commentCounts[x.post_id]||0)+1);
+  host.innerHTML="";
+  for(const p of posts){
+   const author=people[p.author_id],name=author?.display_name||[author?.first_name,author?.last_name].filter(Boolean).join(" ")||"Auteur";
+   const {data:signed}=p.image_path||p.document_path?await client.storage.from("school-blog").createSignedUrl(p.image_path||p.document_path,3600):{data:null};
+   const card=document.createElement("article");card.className="blog-card";
+   card.innerHTML='<div class="blog-card-head"><div class="blog-author-identity"><div class="blog-author-name-line"><b>'+escapeHtml(name)+'</b><time class="blog-author-date">'+escapeHtml(blogPublicationDate(p.created_at))+'</time></div><span class="blog-author-function">'+escapeHtml(author?.role||"Membre")+' · '+escapeHtml(schoolMap[p.school_id]||"Établissement")+'</span></div></div><p>'+escapeHtml(p.caption||"").replace(/\\n/g,"<br>")+'</p>'+(p.image_path&&signed?.signedUrl?'<img class="blog-card-photo" src="'+escapeHtml(signed.signedUrl)+'" alt="Publication du blog" loading="lazy">':p.document_path&&signed?.signedUrl?'<a class="blog-document-link" href="'+escapeHtml(signed.signedUrl)+'" target="_blank" rel="noopener">Ouvrir le document</a>':p.link_url?'<a class="blog-published-link" href="'+escapeHtml(p.link_url)+'" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>':"")+'<div class="blog-actions"><span>♥ '+(likeCounts[p.id]||0)+' J’aime</span><span>Commentaires : '+(commentCounts[p.id]||0)+'</span></div>';
+   host.appendChild(card);
+  }
+  status.textContent=posts.length+" publication(s) · "+schoolIds.length+" établissement(s) · affichage global en lecture seule.";
+ }catch(error){host.innerHTML='<div class="empty">Consultation globale impossible : '+escapeHtml(error.message)+'</div>';status.textContent="Vérifie les autorisations du blog Webmaster."}
+}
+
 async function loadSchoolBlog(schoolId=currentProfile?.school_id||currentSchoolData?.id,feedId="blogFeed"){
  if(typeof schoolId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(schoolId)){schoolId=currentProfile?.school_id||currentSchoolData?.id}
  const feed=$(feedId);if(!feed||!schoolId)return;
