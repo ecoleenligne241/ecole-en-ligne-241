@@ -3862,3 +3862,97 @@ body.dashboard-fixed #schoolProfilePanel textarea{
   opacity:1!important;
   -webkit-text-fill-color:#17251d!important;
 }
+
+
+/* Lisibilité générale de toutes les pages et de tous les rôles Web School 241. */
+body.dashboard-fixed main :where(
+  h1,h2,h3,h4,h5,h6,p,span,strong,b,em,small,label,li,dt,dd,
+  td,th,time,legend,summary,a,button,.eyebrow,.sub,.muted,.empty,
+  .detailitem,.profile-info,.profile-metric,.metric,.memory-description,
+  .memory-capacity,.notification-row,.blog-author-function,.blog-author-date
+),
+body.parent-scroll-mode main :where(
+  h1,h2,h3,h4,h5,h6,p,span,strong,b,em,small,label,li,dt,dd,
+  td,th,time,legend,summary,a,button,.eyebrow,.sub,.muted,.empty,
+  .detailitem,.profile-info,.profile-metric,.metric,.memory-description,
+  .memory-capacity,.notification-row,.blog-author-function,.blog-author-date
+),
+body.dashboard-fixed #appDrawer :where(b,small,span,p,label,button,a),
+body.parent-scroll-mode #appDrawer :where(b,small,span,p,label,button,a){
+  opacity:1!important;
+  filter:none!important;
+  -webkit-filter:none!important;
+  text-shadow:none!important;
+  -webkit-text-fill-color:currentColor;
+}
+body.dashboard-fixed main .sub,
+body.parent-scroll-mode main .sub,
+body.dashboard-fixed main .muted,
+body.parent-scroll-mode main .muted,
+body.dashboard-fixed main .eyebrow,
+body.parent-scroll-mode main .eyebrow,
+body.dashboard-fixed main small,
+body.parent-scroll-mode main small{
+  color:#46564c!important;
+  opacity:1!important;
+  font-weight:600!important;
+}
+body.dashboard-fixed main h1,
+body.dashboard-fixed main h2,
+body.dashboard-fixed main h3,
+body.dashboard-fixed main h4,
+body.parent-scroll-mode main h1,
+body.parent-scroll-mode main h2,
+body.parent-scroll-mode main h3,
+body.parent-scroll-mode main h4{
+  color:#173d29!important;
+  opacity:1!important;
+  font-weight:800!important;
+}
+body.dashboard-fixed main p,
+body.dashboard-fixed main li,
+body.dashboard-fixed main td,
+body.dashboard-fixed main th,
+body.dashboard-fixed main label,
+body.parent-scroll-mode main p,
+body.parent-scroll-mode main li,
+body.parent-scroll-mode main td,
+body.parent-scroll-mode main th,
+body.parent-scroll-mode main label{
+  color:#26372c;
+  opacity:1!important;
+}
+body.dashboard-fixed main .panel,
+body.dashboard-fixed main .rolebox,
+body.dashboard-fixed main .account-settings-card,
+body.dashboard-fixed main .memory-card,
+body.dashboard-fixed main .notification-row,
+body.parent-scroll-mode main .panel,
+body.parent-scroll-mode main .rolebox,
+body.parent-scroll-mode main .account-settings-card,
+body.parent-scroll-mode main .memory-card,
+body.parent-scroll-mode main .notification-row{
+  filter:none!important;
+  -webkit-filter:none!important;
+}
+body.dashboard-fixed main input,
+body.dashboard-fixed main textarea,
+body.dashboard-fixed main select,
+body.parent-scroll-mode main input,
+body.parent-scroll-mode main textarea,
+body.parent-scroll-mode main select{
+  opacity:1!important;
+  filter:none!important;
+  color:#17251d!important;
+  -webkit-text-fill-color:#17251d!important;
+}
+body.dashboard-fixed main input::placeholder,
+body.dashboard-fixed main textarea::placeholder,
+body.parent-scroll-mode main input::placeholder,
+body.parent-scroll-mode main textarea::placeholder{
+  color:#68766d!important;
+  opacity:1!important;
+}
+/* La neige reste au premier plan, mais discrète pour ne jamais laver les textes. */
+#ws-season-layer .ws-snow{opacity:.30!important}
+#ws-season-layer .ws-snow:nth-child(3n){opacity:.22!important}
