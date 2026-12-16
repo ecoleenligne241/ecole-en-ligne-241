@@ -336,6 +336,7 @@ function setupQuickNav(view){
     if(mapPanel){mapPanel.classList.remove("hidden");mapPanel.style.removeProperty("display");mapPanel.style.setProperty("display","flex","important");}
     loadWebmasterSchoolsMap();
    }else if(page==="post"){
+    loadWebmasterSchoolStaffDirectory();
     const postPanel=$("webmasterPostPanel");
     if(postPanel){postPanel.classList.remove("hidden");postPanel.style.removeProperty("display");postPanel.style.setProperty("display","block","important");}
     loadWebmasterPosts();
