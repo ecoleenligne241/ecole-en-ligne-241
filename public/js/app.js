@@ -2454,7 +2454,11 @@ function renderStorageBucketSegments(barId,legendId,bucketUsage,scalePercent=nul
 async function renderSchoolAllocatedMemory(){
  const role=currentProfile?.role,host=$("memberNewBase"),storageGrid=$("schoolStorageMetrics"),storageNote=$("schoolStorageNote"),summary=$("schoolDashboardSummary");
  if(!host)return;
- const isDirector=role==="school_director";
+ let isDirector=role==="school_director";
+ if(role==="school_founder"&&currentProfile?.school_id&&currentUser?.id){
+  const {data:directorAssignments}=await client.from("staff_assignments").select("position_code,position_title").eq("school_id",currentProfile.school_id).eq("user_id",currentUser.id).eq("is_active",true).is("service_schedule_id",null);
+  isDirector=(directorAssignments||[]).some(item=>item.position_code==="school_director"||/directeur/i.test(item.position_title||""));
+ }
  const isSecretary=role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary();
  const isLeadership=["school_founder","school_director"].includes(role);
  const isSchoolAdmin=isLeadership||isSecretary;
