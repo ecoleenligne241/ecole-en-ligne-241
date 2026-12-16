@@ -83,6 +83,42 @@ Deno.serve(async (req: Request) => {
       return reply({ success:true, agent_id:agent.id, agent_code:agent.agent_code, login_identifier:loginIdentifier, message:"Compte agent créé. Communiquez ces identifiants à l’agent de manière confidentielle." });
     }
 
+    if (body.action === "update-agent-profile") {
+      if (actor.role !== "commercial_agent" || actor.school_id !== null) return reply({error:"Modification réservée au compte agent connecté."},403);
+      const {data:agent,error:agentError}=await admin.from("commercial_agents").select("id,first_name,last_name,phone,auth_user_id,account_status").eq("auth_user_id",actor.user_id).maybeSingle();
+      if(agentError||!agent)return reply({error:"Fiche agent introuvable."},404);
+      if(agent.account_status==="terminated")return reply({error:"Ce compte agent est clôturé."},403);
+      const updates:Record<string,unknown>={}, profileUpdates:Record<string,unknown>={updated_at:new Date().toISOString()};
+      if(Object.prototype.hasOwnProperty.call(body,"first_name")||Object.prototype.hasOwnProperty.call(body,"last_name")){
+        const first=String(body.first_name??actor.first_name??"").trim().slice(0,80),last=String(body.last_name??actor.last_name??"").trim().slice(0,80);
+        if(!first||!last)return reply({error:"Le prénom et le nom sont obligatoires."},400);
+        updates.first_name=first;updates.last_name=last;profileUpdates.first_name=first;profileUpdates.last_name=last;profileUpdates.display_name=first+" "+last;
+      }
+      if(Object.prototype.hasOwnProperty.call(body,"phone")){
+        const phone=String(body.phone||"").trim().slice(0,40),normalized=phone.replace(/\\D/g,"");
+        if(normalized.length<8||normalized.length>15)return reply({error:"Saisissez un numéro de téléphone valide avec son indicatif."},400);
+        const {data:duplicate,error:duplicateError}=await admin.from("profiles").select("user_id").eq("phone_normalized",normalized).neq("user_id",actor.user_id).limit(1);
+        if(duplicateError)return reply({error:"Vérification du numéro impossible : "+duplicateError.message},500);
+        if(duplicate?.length)return reply({error:"Ce numéro est déjà associé à un autre compte."},409);
+        updates.phone=phone;profileUpdates.phone=phone;
+      }
+      if(Object.prototype.hasOwnProperty.call(body,"avatar_url")){
+        const avatar=String(body.avatar_url||"").trim().slice(0,1200);
+        if(avatar&&!avatar.startsWith("https://"))return reply({error:"Adresse de photo invalide."},400);
+        updates.photo_url=avatar||null;profileUpdates.avatar_url=avatar||null;
+      }
+      if(Object.keys(updates).length){
+        const {error:updateError}=await admin.from("commercial_agents").update(updates).eq("id",agent.id);
+        if(updateError)return reply({error:"Mise à jour de la fiche agent impossible : "+updateError.message},500);
+        const {error:profileError}=await admin.from("profiles").update(profileUpdates).eq("user_id",actor.user_id);
+        if(profileError){
+          await admin.from("commercial_agents").update({first_name:agent.first_name,last_name:agent.last_name,phone:agent.phone,photo_url:agent.photo_url}).eq("id",agent.id);
+          return reply({error:"Mise à jour du profil impossible : "+profileError.message},500);
+        }
+      }
+      return reply({success:true,message:"Informations de l’agent mises à jour."});
+    }
+
     if (body.action === "agent-session" || body.action === "accept-contract" || body.action === "decline-contract") {
       if (actor.role !== "commercial_agent" || actor.school_id !== null) return reply({ error: "Espace réservé aux agents commerciaux." }, 403);
       const { data: agent, error } = await admin.from("commercial_agents").select("*").eq("auth_user_id",actor.user_id).maybeSingle();
@@ -95,7 +131,8 @@ Deno.serve(async (req: Request) => {
         const { data: schools } = schoolIds.length
           ? await admin.from("schools").select("id,name,city,country").in("id",schoolIds)
           : { data: [] as any[] };
-        return reply({ success:true, agent, assignments:(assignments||[]).map((x:any)=>({...x,school:(schools||[]).find((s:any)=>s.id===x.school_id)||null})) });
+        const {data:webmasterProfile}=await admin.from("profiles").select("cover_url").eq("role","webmaster_admin").is("school_id",null).limit(1).maybeSingle();
+        return reply({success:true,agent,platform_cover_url:webmasterProfile?.cover_url||null,assignments:(assignments||[]).map((x:any)=>({...x,school:(schools||[]).find((s:any)=>s.id===x.school_id)||null}))});
       }
 
       if (body.action === "accept-contract") {
