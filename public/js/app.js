@@ -1691,7 +1691,7 @@ async function loadSchools(){const {data,error:err}=await client.from("schools")
 async function showSchoolEntryIntro(profile,school){
  const root=$("schoolEntryIntro"),cover=$("schoolEntryCover"),logo=$("schoolEntryLogo"),name=$("schoolEntryName");
  if(!root||!school)return;
- cover.style.backgroundImage=school.cover_url?'url("'+String(school.cover_url).replace(/["\\]/g,"\\async function showWelcome(profile,school){")+'")':"linear-gradient(135deg,#14764b,#e0bd32,#1769a6)";
+ cover.style.backgroundImage=school.cover_url?'url("'+String(school.cover_url).replace(/["\\]/g,"\\$&")+'")':"linear-gradient(135deg,#14764b,#e0bd32,#1769a6)";
  logo.src=school.logo_url||$("platformOpeningSplashImage")?.src||"";
  logo.alt="Logo de "+(school.name||"l’établissement");
  name.textContent=school.name||"Votre établissement";
