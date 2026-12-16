@@ -94,14 +94,14 @@
 <main><section id="notificationPage" class="hidden"><div class="notification-page-head"><div><div class="eyebrow">Votre espace</div><h2 style="margin:0">Notifications</h2><p class="sub">Appuyez sur une notification pour consulter son contenu.</p></div><button id="closeNotificationPanel" class="btn secondary" type="button" aria-label="Retour à l’espace précédent">← Retour</button></div><div id="notificationItems" class="panel"></div><button id="enableBrowserAlerts" class="btn secondary" type="button" style="margin-top:10px">Activer les alertes de ce navigateur</button><p id="browserAlertStatus" class="sub"></p></section>
 <section id="parentPublicView" class="hidden"><div class="dashhead"><div><div class="eyebrow">Espace famille</div><h2 id="parentPublicTitle">Espace parent</h2><p id="parentPublicSubtitle">Suivi de votre enfant</p></div><button class="btn secondary" id="closeParentPublicView" type="button">Fermer</button></div><div id="parentPublicContent" class="panel" style="flex:1;min-height:0;overflow:auto"></div></section>
 <section id="loginView" class="login-screen">
-<div class="hero login-hero"><img id="loginBabyImage" class="login-baby-image" alt="Visuel d’accueil Web School 241"><div class="eyebrow">Bienvenue sur Web School 241</div><h1>Votre école, connectée.</h1><p>Un seul accès pour les équipes éducatives, les directions et les familles.</p></div>
+<div class="hero login-hero"><img id="loginBabyImage" class="login-baby-image" alt="Visuel d’accueil Web School 241"><div class="eyebrow">Bienvenue sur Web School 241</div><h1>Votre école connectée au Gabon.</h1><p>Un seul accès pour les équipes éducatives, les directions et les familles.</p></div>
 <div class="columns"><div class="panel login-panel">
 <h2>Connexion à votre espace</h2>
 <form id="loginForm">
 <div class="field"><label for="identifier">Identifiant</label><input id="identifier" type="text" inputmode="text" autocomplete="username" placeholder="Votre identifiant" required></div>
 <div class="field"><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" placeholder="Votre mot de passe" required></div>
 <div id="loginError" class="error" role="alert"></div>
-<button class="btn primary" id="loginButton" type="submit">Connexion</button>
+<button class="btn primary" id="loginButton" type="submit">Se connecter</button>
 </form>
 <button class="login-forgot-link" id="forgotPasswordBtn" type="button">Mot de passe oublié ?</button>
 <div id="forgotSupportPanel" class="rolebox hidden"><h3>Demander un mot de passe temporaire</h3><p>Indique tes informations personnelles pour que le Webmaster puisse vérifier ta demande.</p><form id="forgotSupportForm"><div class="field"><label for="forgotSchool">Établissement</label><select id="forgotSchool" required></select></div><div class="field"><label for="forgotName">Ton nom complet</label><input id="forgotName" required placeholder="Nom et prénom"></div><div class="field"><label for="forgotPhone">Ton numéro de téléphone personnel</label><input id="forgotPhone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+241 …"></div><div id="forgotSupportMessage" class="sub" role="status"></div><button class="btn primary" id="sendForgotSupport" type="submit">Envoyer la demande</button></form></div>
@@ -132,7 +132,7 @@
  <p id="personnelActionStatus" class="sub" role="status" aria-live="polite"></p>
 </div>
 <div class="panel hidden" data-nav-page="platform-opening" id="platformOpeningPanel"><h2>Image d’ouverture de Web School 241</h2><p class="sub">Ce visuel est affiché à toute personne qui ouvre le lien de la plateforme, avant la connexion. Il est indépendant des logos des établissements.</p><form id="platformOpeningForm"><div class="field"><label for="platformOpeningFile">Nouvelle image ou logo (JPEG, PNG, WebP, HEIC/HEIF — 15 Mo maximum)</label><input id="platformOpeningFile" type="file" accept="image/*,.heic,.heif" required><small class="sub">L’image sera automatiquement redimensionnée et compressée en WebP. Les transparences PNG sont conservées.</small></div><div style="display:flex;align-items:center;gap:10px;margin:8px 0"><strong style="font-size:13px">Mini-aperçu</strong><div id="platformOpeningPreviewWrap" style="width:76px;height:64px;flex:0 0 76px;display:grid;place-items:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;overflow:hidden"><img id="platformOpeningPreview" class="hidden" alt="Mini-aperçu du visuel d’ouverture" style="width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain"><span id="platformOpeningFallback" class="sub" style="font-size:9px;text-align:center;line-height:1.1">Aucune image</span></div><span class="sub" style="font-size:11px">Image sélectionnée</span></div><div id="platformOpeningMessage" class="sub" role="status" style="margin-top:12px"></div><button class="btn primary" id="savePlatformOpening" type="submit">Enregistrer l’image d’ouverture</button></form></div>
-<div class="panel" data-nav-page="create">
+<div class="panel hidden" data-nav-page="create" id="webmasterCreateSchoolPanel">
 <h2>Créer un établissement</h2><p class="sub">Chaque établissement reçoit automatiquement un identifiant permanent à sa création.</p>
 <form id="schoolForm" class="schoolform">
 <div class="field wide"><label for="schoolName">Nom officiel de l'établissement *</label><input id="schoolName" required maxlength="160" placeholder="Ex. Groupe scolaire Les Hibiscus"></div>
@@ -456,7 +456,7 @@
 <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script src="./js/context-menu-guard.js?v=20261215-2"></script>
-<script src="./js/app.js?v=20261216-navbar-identity-3"></script>
+<script src="./js/app.js?v=20261216-login-school-carousel-1"></script>
 
 <script id="webschool-selection-guard" src="./js/03-app.js?v=20261215-2"></script>
 
