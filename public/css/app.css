@@ -3989,3 +3989,14 @@ body.parent-scroll-mode main textarea::placeholder{
 /* Identité officielle Web School 241 : logo Webmaster dans la navbar et l’écran d’ouverture. */
 #brandLogo.mark{border-radius:50%!important;object-fit:contain!important;background:#fff;padding:2px;box-sizing:border-box;border:1px solid #e7eee9;box-shadow:0 2px 9px #14764b20}
 #platformOpeningSplash #platformOpeningSplashImage{width:min(58vw,250px);height:min(58vw,250px);object-fit:contain;border-radius:50%;background:#fff;padding:10px;box-sizing:border-box;border:1px solid #e7eee9;box-shadow:0 14px 38px #14764b20}
+
+
+/* B 241 — bandeau commun à tous les espaces authentifiés. La ligne tricolore traverse toute la largeur; le titre reste centré et fixe sous la navbar. */
+body.dashboard-fixed #activeSectionRibbon:not(.hidden){
+ display:flex!important;position:sticky!important;top:var(--ws-top-height,58px)!important;z-index:100009!important;
+ flex:0 0 var(--ws-ribbon-height,27px)!important;height:var(--ws-ribbon-height,27px)!important;min-height:var(--ws-ribbon-height,27px)!important;
+ box-sizing:border-box!important;padding-top:3px!important;
+ background:linear-gradient(90deg,#14764b 0%,#14764b 33.333%,#f3c623 33.333%,#f3c623 66.666%,#1769a6 66.666%,#1769a6 100%) top left/100% 3px no-repeat,linear-gradient(90deg,#ffffffef,#fff 50%,#ffffffef)!important;
+ color:#1769a6!important;text-align:center!important;justify-content:center!important;align-items:center!important;
+}
+body.dashboard-fixed #activeSectionRibbon:not(.hidden)::before,body.dashboard-fixed #activeSectionRibbon:not(.hidden)::after{content:none!important}
