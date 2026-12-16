@@ -2,7 +2,7 @@
 const SUPABASE_URL="https://moqqalncnmgjowwgiabb.supabase.co";
 const SUPABASE_KEY="sb_publishable_keblVehP0UnPu0vaASWmaA_dtGs6qIw";
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});window.__ws241Client=client;
-if("serviceWorker" in navigator&&location.protocol==="https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Service worker non enregistré",err)));}
+if("serviceWorker" in navigator&&location.protocol==="https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?v=20261216-login-recovery-2",{updateViaCache:"none"}).catch(err=>console.warn("Service worker non enregistré",err)));}
 const nativeRefreshButton=document.getElementById("nativeAppRefresh");
 const isInstalledApp=()=>window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 if(nativeRefreshButton)nativeRefreshButton.classList.remove("hidden");
