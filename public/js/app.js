@@ -1572,8 +1572,40 @@ async function openParentSchool(school){
 
 function captureGps(targetStatus,onDone){
  if(!navigator.geolocation){targetStatus.textContent="La géolocalisation n'est pas disponible sur cet appareil.";return}
- targetStatus.textContent="Localisation GPS en cours…";
- navigator.geolocation.getCurrentPosition(pos=>{const point={latitude:Number(pos.coords.latitude.toFixed(7)),longitude:Number(pos.coords.longitude.toFixed(7))};onDone(point);targetStatus.textContent="Position enregistrée : "+point.latitude+", "+point.longitude;},err=>{targetStatus.textContent=err.code===1?"Autorisation GPS refusée. Autorise la localisation dans les paramètres du navigateur.":"Position GPS indisponible. Réessaie dans un endroit dégagé.";},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+ targetStatus.textContent="Recherche du meilleur signal GPS… Garde le téléphone près d’une fenêtre ou à ciel ouvert.";
+ let watchId=null,best=null,finished=false;
+ const finish=(message)=>{
+  if(finished)return;finished=true;
+  if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+  if(best){
+   const point={latitude:Number(best.coords.latitude.toFixed(7)),longitude:Number(best.coords.longitude.toFixed(7)),accuracy:Math.round(best.coords.accuracy||0)};
+   onDone(point);
+   targetStatus.textContent=message+" Précision estimée : ±"+point.accuracy+" m.";
+  }
+ };
+ const fail=err=>{
+  if(finished)return;
+  if(best){finish("Signal GPS obtenu.");return}
+  finished=true;
+  if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+  targetStatus.textContent=err.code===1?"Autorisation GPS refusée. Autorise la localisation précise dans les paramètres du navigateur.":"Signal GPS indisponible. Active la localisation précise du téléphone et réessaie à ciel ouvert.";
+ };
+ watchId=navigator.geolocation.watchPosition(pos=>{
+  if(finished)return;
+  if(!best||pos.coords.accuracy<best.coords.accuracy)best=pos;
+  const accuracy=Math.round(best.coords.accuracy||0);
+  targetStatus.textContent="Recherche de précision GPS… meilleure précision actuelle : ±"+accuracy+" m.";
+  if(accuracy>0&&accuracy<=8)finish("Position GPS précise enregistrée.");
+ },fail,{enableHighAccuracy:true,timeout:30000,maximumAge:0});
+ setTimeout(()=>{
+  if(finished)return;
+  if(best)finish("Position GPS enregistrée après recherche du meilleur signal.");
+  else{
+   finished=true;
+   if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+   targetStatus.textContent="Aucun signal GPS exploitable. Active la localisation précise et réessaie dans un endroit dégagé.";
+  }
+ },25000);
 }
 $("captureSchoolGps").addEventListener("click",()=>captureGps($("schoolGpsStatus"),point=>{capturedSchoolGps=point;$("schoolLatitude").value=point.latitude;$("schoolLongitude").value=point.longitude}));
 $("schoolForm").addEventListener("reset",()=>{capturedSchoolGps=null;$("schoolGpsStatus").textContent="Autorise la localisation sur ton téléphone lorsque le navigateur le demande.";});
@@ -1677,11 +1709,11 @@ async function openSchoolRoute(latitude,longitude){
    if(!wsRouteCurrentMarker)wsRouteCurrentMarker=window.L.circleMarker([origin.latitude,origin.longitude],{radius:9,color:"#fff",weight:3,fillColor:"#1769a6",fillOpacity:1}).addTo(wsRouteMap).bindPopup("Votre position actuelle");
    else wsRouteCurrentMarker.setLatLng([origin.latitude,origin.longitude]);
    if(!wsRouteLine)wsRouteMap.fitBounds([[origin.latitude,origin.longitude],[lat,lon]],{padding:[35,35]});
-   status.textContent="Votre position GPS est visible sur la carte.";
+   status.textContent="Position GPS en direct · précision estimée ±"+Math.round(pos.coords.accuracy||0)+" m.";
    wsUpdateRoute(origin);
   },err=>{
    status.textContent=err.code===1?"Autorisation refusée. Autorisez la localisation dans les réglages du navigateur pour afficher votre position.":"Position GPS indisponible. Vérifiez le GPS et réessayez.";
-  },{enableHighAccuracy:true,timeout:20000,maximumAge:5000});
+  },{enableHighAccuracy:true,timeout:30000,maximumAge:0});
  }catch(err){status.textContent=err.message||"Impossible d’afficher la carte. Vérifiez votre connexion Internet."}
 }
 
