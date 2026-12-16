@@ -687,7 +687,7 @@ function setupQuickNav(view){
   if(page==="messaging-hub"){activeSchoolConversationId=null;activePlatformConversationId=null;loadMessagingInbox();}
   if(wm&&page==="accounting")refreshAccounting();
    if(wm&&page==="students")refreshWebmasterGlobalStats();
-   if(page==="canteen")loadCanteenOperations();if(page==="students"){loadAttendanceWorkspace();if(["school_founder","school_director"].includes(role))loadClassroomPlaces();}if(page==="settings")loadAccountSettings();if(page==="home")loadSchoolHome();if(page==="services"){loadSchoolServiceSchedules();loadSchoolAnnouncementsAdmin();}
+   if(page==="canteen")loadCanteenOperations();if(page==="students"){loadAttendanceWorkspace();if(["school_founder","school_director"].includes(role))loadClassroomPlaces();}if(page==="settings")loadAccountSettings();if(page==="home"){loadSchoolHome();renderSchoolAllocatedMemory();}if(page==="services"){loadSchoolServiceSchedules();loadSchoolAnnouncementsAdmin();}
   if(wm)parentViewMode=(page==="jsp");
   setupDrawerProfile();
   if((role==="parent"||wm)&&page==="jsp"){loadParentJSP();requestAnimationFrame(()=>{jspPanel?.scrollIntoView({block:"start",behavior:"smooth"});$("parentChildSearch")?.focus({preventScroll:true})});}
@@ -2434,6 +2434,46 @@ $("schoolRecipientConfirm")?.addEventListener("click",()=>{const recipients=[...
 $("platformRecipientConfirm")?.addEventListener("click",()=>{const recipients=[...platformSelectedRecipientIds].filter(id=>id&&id!==currentUser?.id);if(currentProfile?.role==="webmaster_admin"&&!$("platformSchoolFilter")?.value){$("platformMessageStatus").textContent="Choisissez d’abord un établissement.";return}if(!recipients.length){$("platformMessageStatus").textContent="Sélectionnez au moins un destinataire avant de continuer.";return}$("platformMessageDetails")?.classList.remove("hidden");$("platformRecipientConfirm")?.classList.add("hidden");$("platformMessageSubject")?.focus({preventScroll:true})});
 $("refreshPlatformMessaging")?.addEventListener("click",loadPlatformMessaging);
 
+
+async function renderSchoolAllocatedMemory(){
+ const role=currentProfile?.role,host=$("memberNewBase");
+ if(!host)return;
+ const welcome=$("schoolMemoryWelcome"),description=$("schoolMemoryDescription");
+ if(!["school_founder","school_director"].includes(role)){
+  if(welcome)welcome.textContent="Bienvenue";
+  if(description)description.textContent="Votre espace personnel Web School 241.";
+  ["schoolMemoryUsedPercent","schoolMemoryRemainingPercent"].forEach(id=>{if($(id))$(id).textContent="—"});
+  ["schoolMemoryUsedCapacity","schoolMemoryRemainingCapacity"].forEach(id=>{if($(id))$(id).textContent="Cette rubrique est réservée au fondateur et au directeur."});
+  ["schoolMemoryUsedBar","schoolMemoryRemainingBar"].forEach(id=>{if($(id))$(id).style.transform="scaleX(0)"});
+  return;
+ }
+ const setText=(id,value)=>{if($(id))$(id).textContent=value};
+ const setBar=(id,pct,kind)=>{const bar=$(id);if(!bar)return;bar.style.transform="scaleX("+Math.max(0,Math.min(100,pct))/100+")";bar.classList.remove("level-green","level-yellow","level-red");bar.classList.add(kind)};
+ if(welcome)welcome.textContent=currentSchoolData?.name||"Accueil de l’établissement";
+ if(description)description.textContent="Capacité de stockage réservée à votre établissement.";
+ setText("schoolMemoryUsedCapacity","Mesure du stockage en cours…");
+ setText("schoolMemoryRemainingCapacity","Mesure du stockage en cours…");
+ try{
+  const {data,error}=await client.functions.invoke("webmaster-storage-manager",{body:{action:"school-storage-usage"}});
+  if(error||data?.error||data?.success!==true)throw new Error(data?.error||error?.message||"Mesure indisponible.");
+  const quota=Math.max(0,Number(data.quota_bytes)||0),used=Math.max(0,Number(data.used_bytes)||0),remaining=Math.max(0,Number(data.remaining_bytes)||0);
+  const format=bytes=>{if(bytes>=1073741824)return (bytes/1073741824).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" Go";if(bytes>=1048576)return (bytes/1048576).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" Mo";if(bytes>=1024)return (bytes/1024).toLocaleString("fr-FR",{maximumFractionDigits:1})+" Ko";return Math.round(bytes)+" octets"};
+  const usedPct=quota?Math.min(100,used/quota*100):0,remainingPct=quota?Math.max(0,remaining/quota*100):0;
+  setText("schoolMemoryUsedPercent",usedPct.toLocaleString("fr-FR",{maximumFractionDigits:2})+" %");
+  setText("schoolMemoryRemainingPercent",remainingPct.toLocaleString("fr-FR",{maximumFractionDigits:2})+" %");
+  setText("schoolMemoryUsedCapacity","Utilisé : "+format(used)+" / "+format(quota)+" · "+Number(data.file_count||0).toLocaleString("fr-FR")+" fichier(s)");
+  setText("schoolMemoryRemainingCapacity","Disponible : "+format(remaining)+" sur "+format(quota));
+  const level=usedPct>=90?"level-red":usedPct>=80?"level-yellow":"level-green";
+  setBar("schoolMemoryUsedBar",usedPct,level);
+  setBar("schoolMemoryRemainingBar",remainingPct,remainingPct<=10?"level-red":remainingPct<=40?"level-yellow":"level-green");
+ }catch(error){
+  setText("schoolMemoryUsedPercent","—");setText("schoolMemoryRemainingPercent","—");
+  setText("schoolMemoryUsedCapacity","Mesure indisponible : "+error.message);
+  setText("schoolMemoryRemainingCapacity","Le quota attribué n’a pas pu être vérifié.");
+  setBar("schoolMemoryUsedBar",0,"level-green");setBar("schoolMemoryRemainingBar",0,"level-green");
+ }
+}
+
 async function loadStorageUsage(){
  try{
   const {data,error:fnError}=await client.functions.invoke("webmaster-storage-manager",{body:{action:"storage-usage"}});
@@ -2443,7 +2483,7 @@ async function loadStorageUsage(){
 }
 async function renderWebmasterMemory(){
  renderWebmasterCountsChart();
- const ids=["memoryDatabaseGlobalBar","memoryDatabaseAttentionBar","memoryFilesGlobalBar","memoryFilesAttentionBar"];
+ const ids=["memoryDatabaseGlobalBar","memoryFilesGlobalBar"];
  if(!$(ids[0])||currentProfile?.role!=="webmaster_admin")return;
  const data=await loadStorageUsage();
  const setGauge=(barId,percentId,percent,kind)=>{
@@ -2461,8 +2501,8 @@ async function renderWebmasterMemory(){
  };
  if(!data||data.success!==true){
   ids.forEach(id=>{const bar=$(id);if(bar){bar.style.transform="scaleX(0)";bar.classList.remove("level-green","level-yellow","level-red")}});
-  ["memoryDatabaseGlobalPercent","memoryDatabaseAttentionPercent","memoryFilesGlobalPercent","memoryFilesAttentionPercent"].forEach(id=>{if($(id))$(id).textContent="—"});
-  ["memoryDatabaseCapacityGlobal","memoryDatabaseCapacityAttention","memoryFilesCapacityGlobal","memoryFilesCapacityAttention"].forEach(id=>{if($(id))$(id).textContent="Mesure indisponible"});
+  ["memoryDatabaseGlobalPercent","memoryFilesGlobalPercent"].forEach(id=>{if($(id))$(id).textContent="—"});
+  ["memoryDatabaseCapacityGlobal","memoryFilesCapacityGlobal"].forEach(id=>{if($(id))$(id).textContent="Mesure indisponible"});
   return;
  }
  const dbQuota=Math.max(0,Number(data.database_quota_bytes)||500*1048576);
@@ -2482,15 +2522,11 @@ async function renderWebmasterMemory(){
   const node=$(id);if(node)node.textContent="Utilisé : "+formatBytes(used)+" / "+formatBytes(quota)+" · Restant : "+formatBytes(remaining);
  };
  setCapacity("memoryDatabaseCapacityGlobal",dbUsed,dbQuota,dbRemaining);
- setCapacity("memoryDatabaseCapacityAttention",dbUsed,dbQuota,dbRemaining);
  setCapacity("memoryFilesCapacityGlobal",filesUsed,filesQuota,filesRemaining);
- setCapacity("memoryFilesCapacityAttention",filesUsed,filesQuota,filesRemaining);
  const dbUsedPct=dbQuota?Math.min(100,dbUsed/dbQuota*100):0;
  const filesUsedPct=filesQuota?Math.min(100,filesUsed/filesQuota*100):0;
  setGauge("memoryDatabaseGlobalBar","memoryDatabaseGlobalPercent",dbUsedPct,"global");
- setGauge("memoryDatabaseAttentionBar","memoryDatabaseAttentionPercent",100-dbUsedPct,"available");
  setGauge("memoryFilesGlobalBar","memoryFilesGlobalPercent",filesUsedPct,"global");
- setGauge("memoryFilesAttentionBar","memoryFilesAttentionPercent",100-filesUsedPct,"available");
 }
 
 const webmasterDirectoryConfig={schools:{title:"Écoles"},agents:{title:"Agents"},staff:{title:"Personnel"},students:{title:"Élèves"},parents:{title:"Parent.E",empty:"Aucun parent enregistré."},"platform-opening":{title:"Image de démarrage"}};
