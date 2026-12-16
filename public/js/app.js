@@ -286,7 +286,7 @@ function setupQuickNav(view){
   const postButton=document.createElement("button");
   postButton.type="button";
   postButton.dataset.page="post";
-  postButton.textContent="Post";
+  postButton.textContent="Postes";
   const settingsButton=document.createElement("button");
   settingsButton.type="button";
   settingsButton.dataset.page="settings";
@@ -316,7 +316,7 @@ function setupQuickNav(view){
    postButton.classList.toggle("active",page==="post");
    settingsButton.classList.toggle("active",page==="settings");schoolsButton.classList.toggle("active",page==="schools");friendsButton.classList.toggle("active",page==="friends-global");blogsButton.classList.toggle("active",page==="blogs-global");
    const ribbon=$("activeSectionRibbon");
-   const titles={home:"ACCUEIL",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"PERSONNEL",post:"POST",schools:"ÉTABLISSEMENTS","friends-global":"AMIS","blogs-global":"BLOGS",settings:"PARAMÈTRES"};
+   const titles={home:"ACCUEIL",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"PERSONNEL",post:"POSTES",schools:"ÉTABLISSEMENTS","friends-global":"AMIS","blogs-global":"BLOGS",settings:"PARAMÈTRES"};
    if(ribbon){ribbon.textContent=titles[page]||"";ribbon.classList.toggle("hidden",!titles[page]);}
    if(page==="personnel"){
     const personnel=$("webmasterPersonnelPanel");
