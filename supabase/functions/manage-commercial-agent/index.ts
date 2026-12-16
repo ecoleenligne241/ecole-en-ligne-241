@@ -9,13 +9,6 @@ const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 const CONTRACT_VERSION = "WS241-AGENT-2026-01";
 
-function makeDefaultPassword() {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#";
-  const bytes = new Uint8Array(18);
-  crypto.getRandomValues(bytes);
-  return Array.from(bytes, b => alphabet[b % alphabet.length]).join("");
-}
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return reply({ error: "Méthode non autorisée." }, 405);
@@ -41,11 +34,18 @@ Deno.serve(async (req: Request) => {
       const first = String(body.first_name || "").trim().slice(0,80);
       const last = String(body.last_name || "").trim().slice(0,80);
       const phone = String(body.phone || "").trim().slice(0,40);
+      const normalizedPhone = phone.replace(/\D/g, "");
+      const defaultPassword = String(body.default_password || "");
       const contactEmail = String(body.email || "").trim().toLowerCase().slice(0,160);
       const zone = String(body.zone || "").trim().slice(0,120);
       const photo = String(body.photo_url || "").trim().slice(0,1000);
       const notes = String(body.notes || "").trim().slice(0,1000);
       if (!first || !last) return reply({ error: "Le prénom et le nom de l’agent sont obligatoires." }, 400);
+      if (normalizedPhone.length < 8 || normalizedPhone.length > 15) return reply({ error: "Saisissez un numéro de téléphone valide avec son indicatif si nécessaire." }, 400);
+      if (defaultPassword.length < 8 || defaultPassword.length > 72) return reply({ error: "Le mot de passe provisoire doit contenir entre 8 et 72 caractères." }, 400);
+      const { data: existingPhone, error: phoneLookupError } = await admin.from("profiles").select("user_id").eq("phone_normalized", normalizedPhone).limit(1);
+      if (phoneLookupError) return reply({ error: "Vérification du téléphone impossible : " + phoneLookupError.message }, 500);
+      if (existingPhone?.length) return reply({ error: "Ce numéro de téléphone est déjà associé à un compte de la plateforme." }, 409);
       if (contactEmail && !/^\S+@\S+\.\S+$/.test(contactEmail)) return reply({ error: "Adresse e-mail de contact invalide." }, 400);
       const { data: agent, error: insertError } = await admin.from("commercial_agents").insert({
         first_name:first,last_name:last,phone:phone||null,email:contactEmail||null,
@@ -55,7 +55,6 @@ Deno.serve(async (req: Request) => {
       }).select("id,agent_code").single();
       if (insertError || !agent) return reply({ error: "Création de la fiche agent impossible : " + (insertError?.message || "erreur inconnue") }, 500);
       const loginIdentifier = String(agent.agent_code).toLowerCase() + "@agents.webschool241.com";
-      const defaultPassword = makeDefaultPassword();
       const { data: created, error: createError } = await admin.auth.admin.createUser({
         email: loginIdentifier, password: defaultPassword, email_confirm: true,
         user_metadata: { display_name:first+" "+last, account_type:"commercial_agent", agent_code:agent.agent_code }
@@ -67,7 +66,7 @@ Deno.serve(async (req: Request) => {
       const uid = created.user.id;
       const { error: profileError } = await admin.from("profiles").insert({
         user_id:uid,display_name:first+" "+last,first_name:first,last_name:last,
-        phone:phone||null,role:"commercial_agent",school_id:null,must_change_password:true
+        phone:phone,role:"commercial_agent",school_id:null,must_change_password:false
       });
       if (profileError) {
         await admin.auth.admin.deleteUser(uid);
@@ -81,7 +80,7 @@ Deno.serve(async (req: Request) => {
         await admin.from("commercial_agents").delete().eq("id",agent.id);
         return reply({ error: "Liaison du compte agent impossible : " + linkError.message }, 500);
       }
-      return reply({ success:true, agent_id:agent.id, agent_code:agent.agent_code, login_identifier:loginIdentifier, default_password:defaultPassword, message:"Compte agent créé. Communiquez ces identifiants à l’agent de manière confidentielle." });
+      return reply({ success:true, agent_id:agent.id, agent_code:agent.agent_code, login_identifier:loginIdentifier, message:"Compte agent créé. Communiquez ces identifiants à l’agent de manière confidentielle." });
     }
 
     if (body.action === "agent-session" || body.action === "accept-contract" || body.action === "decline-contract") {
@@ -106,13 +105,14 @@ Deno.serve(async (req: Request) => {
           return reply({ error:"Ce contrat n’est plus en attente de signature." },409);
         if (signature.length < 4 || signature.toLocaleLowerCase("fr") !== legalName.toLocaleLowerCase("fr"))
           return reply({ error:"Saisissez votre prénom et votre nom exactement comme sur votre fiche agent pour signer." },400);
-        const { error:updateError } = await admin.from("commercial_agents").update({
-          contract_status:"accepted",account_status:"active",contract_signature_name:signature,
-          contract_signed_at:new Date().toISOString(),contract_version:CONTRACT_VERSION
-        }).eq("id",agent.id);
-        if (updateError) return reply({ error:"Signature non enregistrée : "+updateError.message },500);
+        const { data: matricule, error:updateError } = await admin.rpc("accept_commercial_agent_contract", {
+          p_agent_id: agent.id,
+          p_signature_name: signature,
+          p_contract_version: CONTRACT_VERSION
+        });
+        if (updateError || !matricule) return reply({ error:"Signature non enregistrée : "+(updateError?.message || "matricule non attribué") },500);
         await admin.from("profiles").update({must_change_password:true}).eq("user_id",actor.user_id);
-        return reply({ success:true,message:"Contrat signé et accepté. Créez maintenant votre mot de passe personnel." });
+        return reply({ success:true,matricule,message:"Contrat signé et accepté. Votre matricule est "+matricule+". Créez maintenant votre mot de passe personnel." });
       }
 
       const { error:updateError } = await admin.from("commercial_agents").update({
@@ -139,18 +139,58 @@ Deno.serve(async (req: Request) => {
       return reply({success:true,login_identifier:agent.login_identifier,default_password:defaultPassword,message:"Nouvelle tentative préparée. Remettez ces identifiants à l’agent."});
     }
 
+    if (body.action === "assign-agent") {
+      const authError=requireWebmaster();
+      if (authError) return reply({ error:authError },403);
+      const agentId=String(body.agent_id||"").trim();
+      const schoolId=String(body.school_id||"").trim();
+      const reason=String(body.assignment_reason||"").trim().slice(0,500);
+      if(!agentId||!schoolId)return reply({error:"Agent et établissement obligatoires."},400);
+      if(reason.length<4)return reply({error:"Précisez la mission ou le motif de l’affectation."},400);
+      const {data:agent,error:agentError}=await admin.from("commercial_agents")
+        .select("id,account_status,contract_status,first_name,last_name").eq("id",agentId).maybeSingle();
+      if(agentError)return reply({error:"Lecture du dossier agent impossible : "+agentError.message},500);
+      if(!agent)return reply({error:"Agent introuvable."},404);
+      if(agent.account_status!=="active"||agent.contract_status!=="accepted")
+        return reply({error:"L’agent doit avoir un compte actif et un contrat accepté avant toute affectation."},409);
+      const {data:school,error:schoolError}=await admin.from("schools")
+        .select("id,name,status,deleted_at").eq("id",schoolId).maybeSingle();
+      if(schoolError)return reply({error:"Vérification de l’établissement impossible : "+schoolError.message},500);
+      if(!school||school.deleted_at||school.status!=="active")return reply({error:"Établissement introuvable ou supprimé."},404);
+      const {data:existing,error:existingError}=await admin.from("school_agent_assignments")
+        .select("id").eq("agent_id",agentId).eq("school_id",schoolId).is("ended_at",null).limit(1);
+      if(existingError)return reply({error:"Vérification des affectations existantes impossible : "+existingError.message},500);
+      if(existing?.length)return reply({error:"Cet agent est déjà affecté à cet établissement. Clôturez d’abord l’affectation actuelle si elle doit être renouvelée."},409);
+      const {data:assignment,error:insertError}=await admin.from("school_agent_assignments").insert({
+        agent_id:agentId,school_id:schoolId,assignment_reason:reason,assigned_by:actor.user_id
+      }).select("id,school_id,agent_id,assignment_reason,assigned_at").single();
+      if(insertError)return reply({error:"Enregistrement de l’affectation impossible : "+insertError.message},500);
+      return reply({success:true,assignment,message:"Affectation enregistrée pour "+school.name+". L’agent peut intervenir sur plusieurs établissements ; chaque mission reste historisée."});
+    }
+
     if (body.action === "delete-account") {
-      if (requireWebmaster()) return reply({ error: requireWebmaster() },403);
-      const agentId=String(body.agent_id||"");
-      const {data:agent,error}=await admin.from("commercial_agents").select("id,auth_user_id").eq("id",agentId).maybeSingle();
-      if(error||!agent)return reply({error:"Agent introuvable."},404);
-      await admin.from("school_agent_assignments").update({ended_at:new Date().toISOString(),ended_by:actor.user_id}).eq("agent_id",agent.id).is("ended_at",null);
-      await admin.from("commercial_agents").update({status:"terminated",account_status:"terminated",terminated_at:new Date().toISOString(),auth_user_id:null}).eq("id",agent.id);
+      const authError=requireWebmaster();
+      if (authError) return reply({ error:authError },403);
+      const agentId=String(body.agent_id||"").trim();
+      if (!agentId) return reply({error:"Identifiant de l’agent manquant."},400);
+      const {data:agent,error:agentError}=await admin.from("commercial_agents").select("id,auth_user_id,account_status").eq("id",agentId).maybeSingle();
+      if(agentError)return reply({error:"Lecture du dossier impossible : "+agentError.message},500);
+      if(!agent)return reply({error:"Agent introuvable."},404);
+      if(agent.account_status==="terminated")return reply({error:"Cet agent a déjà été retiré."},409);
+      const removedAt=new Date().toISOString();
+      const {error:assignmentError}=await admin.from("school_agent_assignments")
+        .update({ended_at:removedAt,ended_by:actor.user_id}).eq("agent_id",agent.id).is("ended_at",null);
+      if(assignmentError)return reply({error:"Clôture des affectations impossible : "+assignmentError.message},500);
+      const {data:updatedAgent,error:updateError}=await admin.from("commercial_agents")
+        .update({status:"terminated",account_status:"terminated",terminated_at:removedAt,auth_user_id:null})
+        .eq("id",agent.id).neq("account_status","terminated").select("id").maybeSingle();
+      if(updateError)return reply({error:"Clôture du dossier impossible : "+updateError.message},500);
+      if(!updatedAgent)return reply({error:"Le dossier a déjà été retiré ou a changé. Actualisez la liste."},409);
       if(agent.auth_user_id){
         const {error:deleteError}=await admin.auth.admin.deleteUser(agent.auth_user_id);
-        if(deleteError)return reply({error:"Fiche clôturée, mais suppression du compte de connexion impossible : "+deleteError.message},500);
+        if(deleteError)return reply({success:false,warning:true,message:"L’agent est retiré et son accès applicatif est bloqué. Le nettoyage du compte d’authentification doit être vérifié : "+deleteError.message},200);
       }
-      return reply({success:true,message:"Compte de connexion supprimé. L’historique administratif de l’agent est conservé."});
+      return reply({success:true,message:"Agent retiré. Ses affectations sont clôturées, son dossier historique et son matricule sont conservés."});
     }
 
     return reply({ error:"Action inconnue." },400);
