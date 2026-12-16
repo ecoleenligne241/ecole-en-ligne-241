@@ -1,0 +1,122 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
+});
+async function hashCode(code: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+  return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+const badLogin = () => reply({ error: "Téléphone ou mot de passe/code incorrect." }, 401);
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  try {
+    if (req.method !== "POST") return reply({ error: "Méthode non autorisée." }, 405);
+    const body = await req.json();
+    const matricule = String(body.agent_matricule || "").trim().toUpperCase();
+    const normalized = String(body.phone || "").replace(/\D/g, "");
+    const secret = String(body.password || "");
+    const temporaryCode = String(body.temporary_code || "").trim().toUpperCase();
+    const isAgentLogin = /^EEL-AG[0-9]+$/.test(matricule);
+    if ((!isAgentLogin && normalized.length < 8) || (!secret && !temporaryCode) || secret.length > 256 || temporaryCode.length > 32) {
+      return badLogin();
+    }
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+    if (!url || !serviceKey || !anonKey) return reply({ error: "Service de connexion momentanément indisponible." }, 500);
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    let userId: string | null = null;
+
+    if (temporaryCode) {
+      if (isAgentLogin) return badLogin();
+      const { data: profile, error: lookupError } = await admin.from("profiles")
+        .select("user_id,phone_normalized,must_change_password").eq("phone_normalized", normalized).maybeSingle();
+      if (lookupError || !profile?.user_id) return badLogin();
+      const { data: rows, error: codeLookupError } = await admin.from("password_reset_codes")
+        .select("id,user_id,code_hash,expires_at,claimed_at,used_at,invalidated_at,attempts")
+        .eq("user_id", profile.user_id).is("used_at", null).is("invalidated_at", null)
+        .order("created_at", { ascending: false }).limit(1);
+      if (codeLookupError || !rows?.length) return badLogin();
+      const row = rows[0];
+      if (new Date(row.expires_at).getTime() <= Date.now() || row.attempts >= 5 || row.claimed_at) return badLogin();
+      const submittedHash = await hashCode(temporaryCode);
+      if (submittedHash !== row.code_hash) {
+        const nextAttempts = Number(row.attempts || 0) + 1;
+        await admin.from("password_reset_codes").update({
+          attempts: nextAttempts,
+          ...(nextAttempts >= 5 ? { invalidated_at: new Date().toISOString() } : {}),
+        }).eq("id", row.id).is("used_at", null).is("invalidated_at", null);
+        return badLogin();
+      }
+      const claimAt = new Date().toISOString();
+      const { data: claimed, error: claimError } = await admin.from("password_reset_codes")
+        .update({ claimed_at: claimAt }).eq("id", row.id).is("claimed_at", null)
+        .is("used_at", null).is("invalidated_at", null).gt("expires_at", claimAt).lt("attempts", 5)
+        .select("id").maybeSingle();
+      if (claimError || !claimed) return badLogin();
+      userId = profile.user_id;
+
+      const { data: account, error: accountError } = await admin.auth.admin.getUserById(userId);
+      const email = account?.user?.email;
+      if (accountError || !email) {
+        await admin.from("password_reset_codes").update({ claimed_at: null }).eq("id", row.id);
+        return badLogin();
+      }
+      const { data: generated, error: generatedError } = await admin.auth.admin.generateLink({ type: "recovery", email });
+      const otp = (generated as any)?.properties?.email_otp;
+      if (generatedError || !otp) {
+        await admin.from("password_reset_codes").update({ claimed_at: null }).eq("id", row.id);
+        return reply({ error: "La connexion temporaire est momentanément indisponible. Réessaie." }, 503);
+      }
+      const publicClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { data: verified, error: verifyError } = await publicClient.auth.verifyOtp({ email, token: otp, type: "recovery" });
+      if (verifyError || !verified.session) {
+        await admin.from("password_reset_codes").update({ claimed_at: null }).eq("id", row.id);
+        return reply({ error: "Le code n'a pas pu être validé. Contacte le Webmaster." }, 503);
+      }
+      const usedAt = new Date().toISOString();
+      await admin.from("password_reset_codes").update({ used_at: usedAt }).eq("id", row.id).eq("claimed_at", claimAt);
+      await admin.from("password_reset_audit").insert({
+        request_id: row.id, user_id: userId, school_id: profile.school_id || null,
+        handled_by: null, action: "temporary_code_used",
+      });
+      return reply({
+        access_token: verified.session.access_token, refresh_token: verified.session.refresh_token,
+        token_type: verified.session.token_type, expires_in: verified.session.expires_in,
+        user: verified.user,
+      });
+    }
+
+    if (isAgentLogin) {
+      const { data: agent, error: agentError } = await admin.from("commercial_agents")
+        .select("auth_user_id,contract_status,account_status").eq("matricule", matricule).maybeSingle();
+      if (agentError || !agent?.auth_user_id || agent.contract_status !== "accepted" || agent.account_status !== "active") return badLogin();
+      userId = agent.auth_user_id;
+    } else {
+      const { data: profile, error: lookupError } = await admin.from("profiles")
+        .select("user_id").eq("phone_normalized", normalized).maybeSingle();
+      if (lookupError || !profile?.user_id) return badLogin();
+      userId = profile.user_id;
+    }
+    const { data: account, error: accountError } = await admin.auth.admin.getUserById(userId!);
+    const email = account?.user?.email;
+    if (accountError || !email) return badLogin();
+    const publicClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data, error } = await publicClient.auth.signInWithPassword({ email, password: secret });
+    if (error || !data.session) return badLogin();
+    return reply({
+      access_token: data.session.access_token, refresh_token: data.session.refresh_token,
+      token_type: data.session.token_type, expires_in: data.session.expires_in, user: data.user,
+    });
+  } catch (error) {
+    console.error("[login-with-phone]", error);
+    return badLogin();
+  }
+});
