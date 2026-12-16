@@ -101,7 +101,7 @@ Deno.serve(async (req: Request) => {
 
     if (action === "list") {
       const { data, error } = await admin.from("support_requests")
-        .select("id,school_id,requester_name,requester_email,requester_phone,description,status,created_at,request_type,handled_at,default_password_generated_at,schools(name),password_reset_codes(expires_at,used_at,invalidated_at,attempts)")
+        .select("id,school_id,requester_name,requester_email,requester_phone,description,status,created_at,request_type,handled_at,default_password_generated_at,schools(name),password_reset_codes(expires_at,used_at,invalidated_at,attempts,created_at)")
         .eq("request_type", "password_reset").order("created_at", { ascending: false }).limit(100);
       if (error) return reply({ error: "Impossible de charger les demandes." }, 500);
       return reply({ success: true, requests: data || [] });
