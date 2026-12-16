@@ -2007,10 +2007,10 @@ async function wsSessionTask(label,task){
  try{return await task()}catch(err){console.warn("[Web School 241] "+label+" indisponible :",err?.message||err);return null}
 }
 async function renderCommercialAgentPortal(profile,user){
- const {data,error}=await client.functions.invoke("manage-commercial-agent",{body:{action:"agent-session"}});
- if(error||data?.error||!data?.success){
+ const {data,error:agentSessionError}=await client.functions.invoke("manage-commercial-agent",{body:{action:"agent-session"}});
+ if(agentSessionError||data?.error||!data?.success){
   show("loginView");
-  error("loginError",data?.error||error?.message||"Espace agent indisponible. Contacte le Webmaster.");
+  error("loginError",data?.error||agentSessionError?.message||"Espace agent indisponible. Contacte le Webmaster.");
   return;
  }
  const agent=data.agent||{},assignments=Array.isArray(data.assignments)?data.assignments:[];
