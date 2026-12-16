@@ -98,7 +98,8 @@ jobs:
         run: |
           set -Eeuo pipefail
           node --check public/js/app.js
-          echo "Browser JavaScript syntax is valid."
+          node scripts/validate-critical-flows.mjs
+          echo "Browser JavaScript syntax and critical-flow regression checks passed."
 
       - name: Validate Worker configuration
         shell: bash
