@@ -35,7 +35,40 @@ if(window.matchMedia("(display-mode: standalone)").matches||window.navigator.sta
 const $=id=>document.getElementById(id);
 
 // Le formulaire de connexion est branché immédiatement, avant les autres modules de l’interface.
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();clearError("loginError");const identifier=$("identifier").value.trim(),password=$("password").value;const button=$("loginButton");button.disabled=true;button.textContent="Connexion…";try{let data;if(identifier.includes("@")){const result=await client.auth.signInWithPassword({email:identifier.toLowerCase(),password});if(result.error)throw result.error;data=result.data}else{const {data:phoneData,error:phoneError}=await client.functions.invoke("login-with-phone",{body:{phone:identifier,password}});if(phoneError)throw phoneError;if(phoneData?.error)throw new Error(phoneData.error);if(!phoneData?.access_token||!phoneData?.refresh_token)throw new Error("Identifiants incorrects.");const {data:sessionData,error:sessionError}=await client.auth.setSession({access_token:phoneData.access_token,refresh_token:phoneData.refresh_token});if(sessionError)throw sessionError;data={user:sessionData.user}}await renderSession(data.user)}catch(err){const msg=String(err?.message||"");error("loginError",msg.includes("Identifiants")||msg.includes("Invalid login credentials")?"Téléphone ou mot de passe incorrect.":"Connexion impossible : "+(msg||"réessayez dans quelques instants."))}finally{button.disabled=false;button.textContent="Se connecter"}});
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();clearError("loginError");
+ const identifier=$("identifier").value.trim(),password=$("password").value,button=$("loginButton");
+ if(!identifier||!password){error("loginError","Renseigne ton identifiant et ton mot de passe.");return}
+ button.disabled=true;button.textContent="Connexion…";
+ let authenticated=false;
+ try{
+  let authData;
+  if(identifier.includes("@")){
+   const result=await client.auth.signInWithPassword({email:identifier.toLowerCase(),password});
+   if(result.error)throw result.error;
+   authData=result.data;
+  }else{
+   const {data:phoneData,error:phoneError}=await client.functions.invoke("login-with-phone",{body:{phone:identifier,password}});
+   if(phoneError)throw phoneError;
+   if(phoneData?.error)throw new Error(phoneData.error);
+   if(!phoneData?.access_token||!phoneData?.refresh_token)throw new Error("Identifiants incorrects.");
+   const {data:sessionData,error:sessionError}=await client.auth.setSession({access_token:phoneData.access_token,refresh_token:phoneData.refresh_token});
+   if(sessionError)throw sessionError;
+   authData=sessionData;
+  }
+  if(!authData?.user?.id)throw new Error("Supabase n’a pas retourné de compte utilisateur.");
+  authenticated=true;
+  await renderSession(authData.user);
+ }catch(err){
+  console.error("[Web School 241] Connexion :",err);
+  const msg=String(err?.message||"");
+  if(authenticated){
+   error("loginError","Identifiants validés. La session est conservée, mais l’ouverture de l’espace a rencontré un problème : "+(msg||"actualise la page pour reprendre."));
+  }else{
+   error("loginError",msg.includes("Identifiants")||msg.includes("Invalid login credentials")?"Téléphone ou mot de passe incorrect.":"Connexion impossible : "+(msg||"réessaie dans quelques instants."));
+  }
+ }finally{button.disabled=false;button.textContent="Se connecter"}
+});if(result.error)throw result.error;data=result.data}else{const {data:phoneData,error:phoneError}=await client.functions.invoke("login-with-phone",{body:{phone:identifier,password}});if(phoneError)throw phoneError;if(phoneData?.error)throw new Error(phoneData.error);if(!phoneData?.access_token||!phoneData?.refresh_token)throw new Error("Identifiants incorrects.");const {data:sessionData,error:sessionError}=await client.auth.setSession({access_token:phoneData.access_token,refresh_token:phoneData.refresh_token});if(sessionError)throw sessionError;data={user:sessionData.user}}await renderSession(data.user)}catch(err){const msg=String(err?.message||"");error("loginError",msg.includes("Identifiants")||msg.includes("Invalid login credentials")?"Téléphone ou mot de passe incorrect.":"Connexion impossible : "+(msg||"réessayez dans quelques instants."))}finally{button.disabled=false;button.textContent="Se connecter"}});
 let currentUser=null,currentProfile=null,currentSchoolData=null,openedSchoolProfileId=null,capturedSchoolGps=null,webmasterSupportChannel=null,memberNotificationChannel=null,schoolBrandingChannel=null,platformOpeningImageUrl=null,platformLogoUrl=null;window.__ws241IsWebmaster=()=>currentProfile?.role==="webmaster_admin";
 let parentViewMode=false;let blogPeopleCache=[];let activeBlogPhoto=null;let pendingSharedPostId=null;let activeSchoolConversationId=null;let messagingLiveChannel=null;
 function show(view){if(nativeRefreshButton)nativeRefreshButton.classList.toggle("hidden",view!=="loginView"&&!isInstalledApp());if(view==="loginView"){const baby=$("loginBabyImage"),openingBaby=$("platformOpeningSplashImage");if(baby){const logoForLogin=platformLogoUrl||"./app-icon.svg";baby.src=logoForLogin;baby.classList.remove("hidden")}const logo=$("brandLogo"),fallback=$("brandLogoFallback"),platformLogo=platformLogoUrl||"./app-icon.svg";if(logo&&platformLogo){logo.onerror=()=>{logo.onerror=null;logo.classList.add("hidden");fallback?.classList.remove("hidden")};logo.src=platformLogo;logo.classList.remove("hidden");fallback?.classList.add("hidden");$("brandName").textContent="WEB SCHOOL 241";$("topAccountLabel").textContent="WEB SCHOOL 241"}}["loginView","schoolChoiceView","activationView","webmasterView","memberView","notificationPage","parentPublicView"].forEach(id=>$(id)?.classList.toggle("hidden",id!==view));if(currentProfile&&["webmasterView","memberView","notificationPage","parentPublicView"].includes(view))applyNavbarIdentity();$("canteenWorkspace")?.classList.add("hidden");$("studentWorkspace").classList.toggle("hidden",view!=="memberView"||(currentProfile&&currentProfile.role==="parent"));$("parentJspPanel")?.classList.add("hidden");$("notificationPanel")?.classList.add("hidden");document.body.classList.toggle("webmaster-dashboard",!!(currentProfile&&currentProfile.role==="webmaster_admin"&&["webmasterView","notificationPage","parentPublicView"].includes(view)));document.body.classList.toggle("member-dashboard",!!(currentProfile&&currentProfile.role!=="webmaster_admin"&&["memberView","notificationPage","parentPublicView"].includes(view)));document.body.classList.toggle("parent-scroll-mode",!!(currentProfile&&currentProfile.role==="parent"&&["memberView","notificationPage","parentPublicView"].includes(view)));if(["webmasterView","memberView","notificationPage","parentPublicView"].includes(view)){document.body.classList.add("dashboard-fixed");$("menuToggle")?.classList.toggle("hidden",view==="parentPublicView")}else{document.body.classList.remove("dashboard-fixed","webmaster-dashboard","member-dashboard");$("menuToggle")?.classList.add("hidden")} $("globalSearchToggle")?.classList.toggle("hidden",!["webmasterView","memberView"].includes(view)||!adminSearchEnabled());$("globalMessagingShortcut")?.classList.toggle("hidden",!["webmasterView","memberView"].includes(view));if(currentUser){wsFriendHeartbeat();if(!wsFriendHeartbeatTimer)wsFriendHeartbeatTimer=setInterval(wsFriendHeartbeat,45000)}}
@@ -1860,54 +1893,107 @@ async function syncAssistantAvailability(){
  const intro=panel.querySelector("p");
  if(intro)intro.textContent=isWebmaster?"Espace IA du Webmaster : assistant destiné à accompagner le pilotage général de Web School 241. Le contrôle d’accès de chaque établissement se trouve dans sa fiche.":"Assistant de votre établissement : son accès est géré par le Webmaster.";
 }
+async function wsSessionTask(label,task){
+ try{return await task()}catch(err){console.warn("[Web School 241] "+label+" indisponible :",err?.message||err);return null}
+}
 async function renderSession(user){
+ if(!user?.id)throw new Error("Compte authentifié introuvable.");
  currentUser=user;
  const {data:profile,error:profileError}=await client.from("profiles").select("user_id,display_name,first_name,last_name,gender,civility,birth_date,phone,phone_normalized,role,school_id,avatar_url,cover_url,must_change_password").eq("user_id",user.id).maybeSingle();
- if(profileError||!profile){console.error("[Web School 241] Échec de récupération du profil après authentification",{userId:user?.id,error:profileError});show("loginView");const technical=profileError?[profileError.code,profileError.message,profileError.details,profileError.hint].filter(Boolean).join(" · "):"Aucune ligne de profil ne correspond à votre identifiant Auth.";error("loginError","Votre compte est authentifié, mais le profil n’a pas pu être chargé. "+technical+" Contactez le Webmaster avec ce message.");return}
+ if(profileError||!profile){
+  console.error("[Web School 241] Profil après authentification",{userId:user.id,error:profileError});
+  show("loginView");
+  const technical=profileError?[profileError.code,profileError.message,profileError.details,profileError.hint].filter(Boolean).join(" · "):"Aucune fiche de profil liée à ce compte.";
+  error("loginError","Identifiants validés, mais le profil du compte est inaccessible. "+technical+" La session reste enregistrée ; contacte le Webmaster.");
+  return;
+ }
  currentProfile=profile;currentSchoolData=null;
- startWebSchoolGlobalPresence(user);
- if(profile.must_change_password===true){$("activationView").querySelector(".eyebrow").textContent="Sécurité du compte";$("activationView").querySelector("h1").textContent="Crée ton nouveau mot de passe";$("activationView").querySelector("p").textContent="Le mot de passe par défaut est temporaire. Choisis maintenant ton mot de passe personnel pour continuer.";show("activationView");return}
-
+ void wsSessionTask("Présence globale",()=>startWebSchoolGlobalPresence(user));
+ if(profile.must_change_password===true){
+  $("activationView")?.querySelector(".eyebrow")&&( $("activationView").querySelector(".eyebrow").textContent="Sécurité du compte");
+  $("activationView")?.querySelector("h1")&&( $("activationView").querySelector("h1").textContent="Crée ton nouveau mot de passe");
+  $("activationView")?.querySelector("p")&&( $("activationView").querySelector("p").textContent="Le mot de passe par défaut est temporaire. Choisis maintenant ton mot de passe personnel pour continuer.");
+  show("activationView");return;
+ }
  if(new URLSearchParams(window.location.search).get("activate")==="1"){show("activationView");return}
  if(profile.role==="webmaster_admin"&&!profile.school_id){
-  await syncAssistantAvailability();
-  await showWelcome(profile,null);$("webmasterName").textContent="Connecté : "+(profile.display_name||user.email);show("webmasterView");setupQuickNav("webmasterView");subscribeSchoolBranding(null);showNotificationBell(true);await refreshNotificationBell();subscribeGlobalNotifications();await refreshSchools();await loadSupportRequests();await loadPasswordResetRequests();await loadWebmasterNotifications();subscribeWebmasterSupport();subscribeWebmasterNotifications();await loadStudentDashboard(null);return
+  $("webmasterName").textContent="Connecté : "+(profile.display_name||user.email||"Webmaster");
+  show("webmasterView");setupQuickNav("webmasterView");subscribeSchoolBranding(null);showNotificationBell(true);
+  await wsSessionTask("Écran de bienvenue",()=>showWelcome(profile,null));
+  show("webmasterView");
+  void wsSessionTask("Assistant",()=>syncAssistantAvailability());
+  void wsSessionTask("Notifications",()=>refreshNotificationBell());
+  subscribeGlobalNotifications();
+  for(const [label,task] of [
+   ["Liste des établissements",()=>refreshSchools()],
+   ["Demandes d’assistance",()=>loadSupportRequests()],
+   ["Demandes de réinitialisation",()=>loadPasswordResetRequests()],
+   ["Notifications Webmaster",()=>loadWebmasterNotifications()],
+   ["Présence et messagerie d’assistance",()=>{subscribeWebmasterSupport();subscribeWebmasterNotifications()}],
+   ["Tableau des élèves",()=>loadStudentDashboard(null)]
+  ])void wsSessionTask(label,task);
+  return;
  }
  let schoolIds=[];
  if(profile.role==="parent"){
   const {data:links,error:linksError}=await client.from("student_guardians").select("school_id").eq("parent_user_id",user.id).eq("is_active",true);
-  if(!linksError)schoolIds=[...new Set((links||[]).map(x=>x.school_id).filter(Boolean))];
+  if(linksError){show("loginView");error("loginError","Compte parent authentifié, mais le lien avec l’établissement n’a pas pu être vérifié : "+linksError.message);return}
+  schoolIds=[...new Set((links||[]).map(x=>x.school_id).filter(Boolean))];
  }
  if(!schoolIds.length&&profile.school_id)schoolIds=[profile.school_id];
- if(!schoolIds.length){show("loginView");error("loginError","Aucun établissement actif n’est associé à ce compte. Contactez l’administration.");return}
+ if(!schoolIds.length){show("loginView");error("loginError","Compte authentifié, mais aucun établissement n’est associé à ce compte. Le Webmaster doit vérifier son affectation.");return}
  const {data:schools,error:schoolsError}=await client.from("schools").select("id,name,status,motto,logo_url,cover_url,primary_color,secondary_color,tertiary_color,accent_color,release_mode,school_level").in("id",schoolIds).eq("status","active").order("name");
- if(schoolsError||!schools?.length){show("loginView");error("loginError","Aucun établissement actif n’est actuellement accessible avec ce compte.");return}
+ if(schoolsError){show("loginView");error("loginError","Compte authentifié, mais la vérification de l’établissement a échoué : "+schoolsError.message);return}
+ if(!schools?.length){show("loginView");error("loginError","Compte authentifié, mais aucun établissement actif n’est actuellement associé à ce compte. Contacte le Webmaster.");return}
  if(profile.role==="parent"&&schools.length>1){
   const list=$("schoolChoiceList");list.replaceChildren();
-  schools.forEach(school=>{const b=document.createElement("button");b.type="button";b.className="school-choice-item";if(school.logo_url){const img=document.createElement("img");img.src=school.logo_url;img.alt="";b.append(img)}else{const mark=document.createElement("span");mark.className="school-choice-mark";mark.textContent="🏫";b.append(mark)}const name=document.createElement("strong");name.textContent=school.name;b.append(name);const arrow=document.createElement("span");arrow.textContent="›";arrow.className="school-choice-arrow";b.append(arrow);b.addEventListener("click",()=>enterSchoolSession(profile,school));list.append(b)});
-  show("schoolChoiceView");return
+  schools.forEach(school=>{
+   const b=document.createElement("button");b.type="button";b.className="school-choice-item";
+   if(school.logo_url){const img=document.createElement("img");img.src=school.logo_url;img.alt="";b.append(img)}
+   else{const mark=document.createElement("span");mark.className="school-choice-mark";mark.textContent="🏫";b.append(mark)}
+   const name=document.createElement("strong");name.textContent=school.name;b.append(name);
+   const arrow=document.createElement("span");arrow.textContent="›";arrow.className="school-choice-arrow";b.append(arrow);
+   b.addEventListener("click",()=>void wsSessionTask("Ouverture de l’espace parent",()=>enterSchoolSession(profile,school)));
+   list.append(b);
+  });
+  show("schoolChoiceView");return;
  }
  await enterSchoolSession(profile,schools[0]);
 }
 function applySchoolTheme(school){const valid=(v,f)=>/^#[0-9a-f]{6}$/i.test(v||"")?v:f;const colors={primary:valid(school?.primary_color,"#14764b"),secondary:valid(school?.secondary_color,"#f3c623"),tertiary:valid(school?.tertiary_color,"#1769a6"),accent:valid(school?.accent_color,"#f3c623"),title:valid(school?.title_color,"#18332a"),subtitle:valid(school?.subtitle_color,"#66786e"),background:valid(school?.background_color,"#f3f7f4"),surface:valid(school?.surface_color,"#ffffff"),text:valid(school?.text_color,"#18332a")};const root=document.documentElement;root.style.setProperty("--g",colors.primary);root.style.setProperty("--gd",colors.primary);root.style.setProperty("--y",colors.secondary);root.style.setProperty("--b",colors.tertiary);root.style.setProperty("--ws-tertiary",colors.tertiary);root.style.setProperty("--ws-accent",colors.accent);root.style.setProperty("--ws-title",colors.title);root.style.setProperty("--ws-subtitle",colors.subtitle);root.style.setProperty("--ws-background",colors.background);root.style.setProperty("--ws-surface",colors.surface);root.style.setProperty("--ws-text",colors.text)}
 function loadSchoolThemeSettings(school){const fields={schoolPrimaryColor:["primary_color","#14764b"],schoolSecondaryColor:["secondary_color","#f3c623"],schoolTertiaryColor:["tertiary_color","#1769a6"],schoolAccentColor:["accent_color","#f3c623"],schoolTitleColor:["title_color","#18332a"],schoolSubtitleColor:["subtitle_color","#66786e"],schoolBackgroundColor:["background_color","#f3f7f4"],schoolSurfaceColor:["surface_color","#ffffff"],schoolTextColor:["text_color","#18332a"]};Object.entries(fields).forEach(([id,[key,fallback]])=>{const node=$(id);if(node)node.value=/^#[0-9a-f]{6}$/i.test(school?.[key]||"")?school[key]:fallback})}
 async function enterSchoolSession(profile,school){
- if(!school||school.status!=="active"){show("loginView");error("loginError","Cet établissement n’est pas actuellement accessible. Contactez son administration.");return}
+ if(!school||school.status!=="active"){show("loginView");error("loginError","Cet établissement n’est pas actuellement accessible. Contacte le Webmaster.");return}
  currentProfile={...profile,school_id:school.id};currentSchoolData=school;
- if(profile.role==="school_staff"){
-  const {data:assignment}=await client.from("staff_assignments").select("position_title").eq("school_id",school.id).eq("user_id",currentUser.id).is("service_schedule_id",null).eq("is_active",true).order("assigned_at",{ascending:false}).limit(1).maybeSingle();
-  currentProfile.position_title=assignment?.position_title||"";
- }
- await syncAssistantAvailability();
- loadSchoolServiceSchedules();subscribeSchoolBranding(school.id);
- if(profile.role==="teacher")await loadTeacherParents();
- applySchoolTheme(school);await showSchoolEntryIntro(profile,school);const canEditSchoolTheme=["school_founder","school_director"].includes(profile.role);$("schoolThemeBox").classList.toggle("hidden",!canEditSchoolTheme);$("settingsThemeShortcut")?.classList.toggle("hidden",!canEditSchoolTheme);if(canEditSchoolTheme){$("schoolBrandingPreview").src=school.logo_url||"";$("schoolBrandingPreview").classList.toggle("hidden",!school.logo_url);$("schoolLevelSetting").value=school.school_level||"";loadSchoolThemeSettings(school)}
- await showWelcome(currentProfile,school);
+ applySchoolTheme(school);
  $("memberTitle").textContent="Bienvenue, "+(profile.display_name||roleName(profile.role,profile.gender||profile.civility));
- $("memberDescription").textContent=(profile.role==="school_staff"&&currentProfile.position_title?currentProfile.position_title:roleName(profile.role,profile.gender||profile.civility))+" · "+school.name;
- show("memberView");setupQuickNav("memberView");showNotificationBell(true);await refreshNotificationBell();subscribeGlobalNotifications();startSchoolBlog();
- if(profile.role!=="parent")await loadStudentDashboard(school.id);
- await loadMyNotifications();subscribeMemberNotifications();
+ $("memberDescription").textContent=(profile.role==="school_staff"?(currentProfile.position_title||"Personnel"):roleName(profile.role,profile.gender||profile.civility))+" · "+school.name;
+ show("memberView");setupQuickNav("memberView");showNotificationBell(true);
+ void wsSessionTask("Assistant de l’établissement",()=>syncAssistantAvailability());
+ void wsSessionTask("Horaires des services",()=>loadSchoolServiceSchedules());
+ void wsSessionTask("Identité de l’établissement",()=>subscribeSchoolBranding(school.id));
+ if(profile.role==="school_staff"){
+  const {data:assignment,error:assignmentError}=await client.from("staff_assignments").select("position_title").eq("school_id",school.id).eq("user_id",currentUser.id).is("service_schedule_id",null).eq("is_active",true).order("assigned_at",{ascending:false}).limit(1).maybeSingle();
+  if(!assignmentError){currentProfile.position_title=assignment?.position_title||"";$("memberDescription").textContent=(currentProfile.position_title||"Personnel")+" · "+school.name}
+ }
+ const canEditSchoolTheme=["school_founder","school_director"].includes(profile.role);
+ $("schoolThemeBox")?.classList.toggle("hidden",!canEditSchoolTheme);
+ $("settingsThemeShortcut")?.classList.toggle("hidden",!canEditSchoolTheme);
+ if(canEditSchoolTheme){
+  const preview=$("schoolBrandingPreview");if(preview){preview.src=school.logo_url||"";preview.classList.toggle("hidden",!school.logo_url)}
+  const level=$("schoolLevelSetting");if(level)level.value=school.school_level||"";
+  loadSchoolThemeSettings(school);
+ }
+ await wsSessionTask("Présentation du logo de l’établissement",()=>showSchoolEntryIntro(profile,school));
+ await wsSessionTask("Écran de bienvenue",()=>showWelcome(currentProfile,school));
+ show("memberView");setupQuickNav("memberView");
+ void wsSessionTask("Actualisation des notifications",()=>refreshNotificationBell());
+ subscribeGlobalNotifications();
+ void wsSessionTask("Fil d’actualité",()=>startSchoolBlog());
+ if(profile.role==="teacher")void wsSessionTask("Liste des parents",()=>loadTeacherParents());
+ if(profile.role!=="parent")void wsSessionTask("Tableau des élèves",()=>loadStudentDashboard(school.id));
+ void wsSessionTask("Mes notifications",()=>loadMyNotifications());
+ void wsSessionTask("Notifications en direct",()=>subscribeMemberNotifications());
 }
 let notificationLiveChannel=null,blogLiveChannel=null;
 function showNotificationBell(showIt){$("notificationBell")?.classList.toggle("hidden",!showIt)}
