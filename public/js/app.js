@@ -1076,7 +1076,7 @@ function clearError(id){$(id).textContent="";$(id).classList.remove("show")}
 function roleName(role,gender){const female=/female|femme|madame|mme|^f$/i.test(String(gender||""));const labels={webmaster_admin:"Webmaster administrateur",school_founder:female?"Fondatrice":"Fondateur",school_director:female?"Directrice d’établissement":"Directeur d’établissement",teacher:female?"Enseignante":"Enseignant",parent:"Parent",school_staff:"Personnel administratif"};return labels[role]||"Utilisateur"}
 let dashboardSchoolId=null,studentOffset=0,studentSearchTerm="";
 const PAGE_SIZE=50;
-function currentAcademicYear(){const d=new Date(),y=d.getFullYear(),start=d.getMonth()>=8?y:y-1;return start+"-"+(start+1)}
+function currentAcademicYear(){const d=new Date(),y=d.getFullYear(),start=d.getMonth()>=9?y:y-1;return start+"-"+(start+1)}
 function showStudentList(title){$("studentListTitle").textContent=title;$("studentListPanel").classList.remove("hidden");$("classesListPanel").classList.add("hidden");$("studentDetailPanel").classList.add("hidden")}
 async function loadStudentDashboard(schoolId){dashboardSchoolId=schoolId;$("studentsTotal").textContent="…";$("classesTotal").textContent="…";
 let a=client.from("students").select("id,student_enrollments!inner(school_id,academic_year,status)",{count:"exact",head:true}).in("student_enrollments.status",["active","suspended"]).eq("student_enrollments.academic_year",currentAcademicYear());
