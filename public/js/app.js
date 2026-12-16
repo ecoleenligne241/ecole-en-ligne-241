@@ -202,6 +202,15 @@ async function loadWebmasterPosts(){
   status.textContent="Erreur : "+(error?.message||"chargement indisponible");
  }
 }
+function wsSchoolMapIcon(){
+ return window.L.divIcon({
+  className:"ws-school-marker-icon",
+  html:'<span role="img" aria-label="Établissement scolaire">🏫</span>',
+  iconSize:[40,44],
+  iconAnchor:[20,42],
+  popupAnchor:[0,-38]
+ });
+}
 async function loadWebmasterSchoolsMap(){
  const host=$("webmasterMapList"),status=$("webmasterMapStatus"),mapHost=$("webmasterSchoolsMapCanvas");
  if(!host||!status||!mapHost)return;
@@ -237,7 +246,7 @@ async function loadWebmasterSchoolsMap(){
   const markers=window.__ws241SchoolsMarkers;markers.clearLayers();
   located.forEach(s=>{
    const label=[s.name,s.school_code,s.city].filter(Boolean).join(" · ");
-   window.L.marker([Number(s.latitude),Number(s.longitude)]).addTo(markers).bindPopup('<strong>'+escapeHtml(s.name)+'</strong><br>'+escapeHtml([s.city,s.country].filter(Boolean).join(", "))+'<br><button type="button" class="btn primary" data-school-route="'+escapeHtml(s.id)+'">Itinéraire</button>');
+   window.L.marker([Number(s.latitude),Number(s.longitude)],{icon:wsSchoolMapIcon()}).addTo(markers).bindPopup('<strong>'+escapeHtml(s.name)+'</strong><br>'+escapeHtml([s.city,s.country].filter(Boolean).join(", "))+'<br><button type="button" class="btn primary" data-school-route="'+escapeHtml(s.id)+'">Itinéraire</button>');
   });
   const search=$("webmasterMapSearch");if(search&&!search.dataset.bound){search.dataset.bound="1";search.addEventListener("input",renderWebmasterMapList)}
   renderWebmasterMapList();
@@ -256,7 +265,7 @@ function renderWebmasterMapList(){
  host.innerHTML=visible.map(s=>'<article class="webmaster-map-school"><div><strong>'+escapeHtml(s.name)+'</strong><small>'+escapeHtml([s.school_code,s.city,s.country].filter(Boolean).join(" · "))+'</small></div><button type="button" class="btn secondary" data-school-route="'+escapeHtml(s.id)+'">Itinéraire</button></article>').join("")||'<div class="empty">Aucun établissement géolocalisé correspondant à cette recherche.</div>';
  if(markers&&window.__ws241SchoolsMap){
   markers.clearLayers();
-  visible.forEach(s=>window.L.marker([Number(s.latitude),Number(s.longitude)]).addTo(markers).bindPopup('<strong>'+escapeHtml(s.name)+'</strong><br>'+escapeHtml([s.city,s.country].filter(Boolean).join(", "))+'<br><button type="button" class="btn primary" data-school-route="'+escapeHtml(s.id)+'">Itinéraire</button>'));
+  visible.forEach(s=>window.L.marker([Number(s.latitude),Number(s.longitude)],{icon:wsSchoolMapIcon()}).addTo(markers).bindPopup('<strong>'+escapeHtml(s.name)+'</strong><br>'+escapeHtml([s.city,s.country].filter(Boolean).join(", "))+'<br><button type="button" class="btn primary" data-school-route="'+escapeHtml(s.id)+'">Itinéraire</button>'));
   if(visible.length===1)window.__ws241SchoolsMap.setView([Number(visible[0].latitude),Number(visible[0].longitude)],14);
  }
 }
@@ -1657,7 +1666,7 @@ async function openSchoolRoute(latitude,longitude){
    wsRouteLayers.satellite=window.L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"});
    wsRouteLayers.terrain=window.L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:17,attribution:"© OpenTopoMap · © OpenStreetMap"});
    wsSetRouteLayer("standard");
-   wsRouteDestinationMarker=window.L.marker([lat,lon]).addTo(wsRouteMap).bindPopup("Destination");
+   wsRouteDestinationMarker=window.L.marker([lat,lon],{icon:wsSchoolMapIcon()}).addTo(wsRouteMap).bindPopup("Destination");
   }
   wsRouteDestinationMarker.setLatLng([lat,lon]);wsRouteMap.invalidateSize();wsRouteMap.setView([lat,lon],14);
   if(wsRouteWatchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(wsRouteWatchId);
