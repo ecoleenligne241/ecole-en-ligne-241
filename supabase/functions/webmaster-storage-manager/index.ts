@@ -13,6 +13,8 @@ async function collectStorageUsage(admin: any, schools: any[]) {
   const { data: buckets, error } = await admin.storage.listBuckets();
   if (error) throw new Error("Liste des espaces de stockage indisponible : " + error.message);
   const usage: Record<string, { bytes: number; files: number }> = {};
+  const bucketUsage: Record<string, { bytes: number; files: number }> = {};
+  const schoolBucketUsage: Record<string, Record<string, { bytes: number; files: number }>> = {};
   const schoolIds = new Set((schools || []).map((school: any) => school.id));
   let globalUsageBytes = 0;
   let globalFileCount = 0;
@@ -32,10 +34,17 @@ async function collectStorageUsage(admin: any, schools: any[]) {
           const size = Number(item.metadata?.size || 0);
           globalUsageBytes += size;
           globalFileCount += 1;
+          if (!bucketUsage[bucket]) bucketUsage[bucket] = { bytes: 0, files: 0 };
+          bucketUsage[bucket].bytes += size;
+          bucketUsage[bucket].files += 1;
           if (schoolId && schoolIds.has(schoolId)) {
             if (!usage[schoolId]) usage[schoolId] = { bytes: 0, files: 0 };
             usage[schoolId].bytes += size;
             usage[schoolId].files += 1;
+            if (!schoolBucketUsage[schoolId]) schoolBucketUsage[schoolId] = {};
+            if (!schoolBucketUsage[schoolId][bucket]) schoolBucketUsage[schoolId][bucket] = { bytes: 0, files: 0 };
+            schoolBucketUsage[schoolId][bucket].bytes += size;
+            schoolBucketUsage[schoolId][bucket].files += 1;
           }
         }
       }
@@ -44,7 +53,7 @@ async function collectStorageUsage(admin: any, schools: any[]) {
     }
   }
   for (const bucket of (buckets || [])) await scanPath(bucket.name, "");
-  return { usage, globalUsageBytes, globalFileCount };
+  return { usage, bucketUsage, schoolBucketUsage, globalUsageBytes, globalFileCount };
 }
 
 function minimumQuotaMb(bytes: number) {
@@ -113,7 +122,8 @@ Deno.serve(async (req: Request) => {
         quota_bytes: quotaBytes,
         used_bytes: usedBytes,
         remaining_bytes: Math.max(0, quotaBytes - usedBytes),
-        file_count: Number(scanned.usage[school.id]?.files || 0)
+        file_count: Number(scanned.usage[school.id]?.files || 0),
+        bucket_usage: scanned.schoolBucketUsage[school.id] || {}
       });
     }
 
@@ -144,6 +154,7 @@ Deno.serve(async (req: Request) => {
         remaining_allocation_bytes: Math.max(0, globalQuotaBytes - allocatedQuotaBytes),
         school_count: schools?.length || 0,
         usage: scanned.usage,
+        bucket_usage: scanned.bucketUsage,
         school_allocations: (schools || []).map((school: any) => ({ id: school.id, name: school.name, storage_quota_mb: Number(school.storage_quota_mb || 0) })),
         attribution_rule: "Les fichiers placés dans un dossier racine portant l'identifiant UUID d'un établissement sont comptabilisés dans son espace ; tous les fichiers sont comptés dans la consommation globale."
       });
