@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const app = readFileSync("public/js/app.js", "utf8");
+const html = readFileSync("public/index.html", "utf8");
+
+const loginStart = app.indexOf('$("loginForm").addEventListener');
+const loginEnd = app.indexOf("let currentUser=", loginStart);
+assert.ok(loginStart >= 0 && loginEnd > loginStart, "Le gestionnaire de connexion doit exister.");
+const login = app.slice(loginStart, loginEnd);
+assert.match(login, /client\.auth\.signInWithPassword\(/, "La connexion par e-mail doit utiliser Supabase Password Auth.");
+assert.match(login, /client\.functions\.invoke\("login-with-phone"/, "La connexion par téléphone doit utiliser la fonction dédiée.");
+assert.match(login, /client\.auth\.setSession\(/, "La session issue de la connexion par téléphone doit être installée.");
+assert.match(login, /authenticated\s*=\s*true/, "La réussite de l’authentification doit être mémorisée avant le routage.");
+assert.match(login, /if\s*\(authenticated\)/, "Une erreur de routage ne doit pas être présentée comme un échec d’identifiants.");
+
+const sessionStart = app.indexOf("async function renderSession(user)");
+const sessionEnd = app.indexOf("function applySchoolTheme", sessionStart);
+assert.ok(sessionStart >= 0 && sessionEnd > sessionStart, "Le routeur de session doit exister.");
+const session = app.slice(sessionStart, sessionEnd);
+assert.match(session, /currentUser\s*=\s*user/, "La session authentifiée doit rester disponible.");
+assert.match(session, /cover_url/, "La lecture du profil doit utiliser le champ de couverture existant.");
+assert.doesNotMatch(session, /auth\.signOut\s*\(/, "Le routage ne doit pas déconnecter automatiquement un compte authentifié.");
+assert.match(app, /async function wsSessionTask\([\s\S]*?catch\(err\)/, "Les tâches secondaires doivent isoler leurs erreurs.");
+
+assert.match(app, /currentProfile=profile;currentSchoolData=null;[\s\S]{0,220}loadWebmasterPreferences\(\)/, "Les préférences personnelles doivent être restaurées à chaque connexion.");
+assert.match(app, /function webmasterPreferenceKey\(\)\{return "ws-user-preferences-"/, "Les préférences doivent être isolées par compte.");
+assert.match(app, /if\(!currentUser\?\.id\|\|!currentProfile\)return;[\s\S]{0,180}collectWebmasterPreferences\(\)/, "Tous les comptes connectés doivent pouvoir enregistrer leurs préférences.");
+assert.match(html, /id="accountSettingsPanel"/, "Le panneau Paramètres commun doit exister.");
+assert.match(html, /id="settingsAvatarFile"/, "La photo de profil personnelle doit rester modifiable.");
+assert.match(html, /id="settingsPersonalCoverFile"/, "La couverture personnelle doit rester indépendante.");
+assert.match(html, /id="settingsSchoolLogoFile"/, "Le logo de l’établissement doit rester configurable.");
+assert.match(html, /id="settingsSchoolCoverFile"/, "La couverture de l’établissement doit rester configurable.");
+
+console.log("Critical login/session and shared-settings regression checks passed.");
