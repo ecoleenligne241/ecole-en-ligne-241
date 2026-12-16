@@ -782,7 +782,11 @@ function applyDrawerNameColor(){const el=$("drawerName");if(!el||!currentUser?.i
 function cycleDrawerNameColor(){const el=$("drawerName");if(!el||!currentUser?.id)return;const next=(Number(el.dataset.colorIndex||0)+1)%drawerNameColors.length;localStorage.setItem("ws-drawer-name-color-"+currentUser.id,String(next));applyDrawerNameColor()}
 $("drawerName")?.addEventListener("click",cycleDrawerNameColor);$("drawerName")?.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();cycleDrawerNameColor()}});
 function applyNavbarIdentity(){
- applyNavbarIdentity();
+ if(!currentProfile)return;
+ const isWebmaster=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id;
+ const brandName=$("brandName"),topLabel=$("topAccountLabel");
+ if(brandName)brandName.textContent=isWebmaster?"WEBMASTER":(currentSchoolData?.name||"ÉTABLISSEMENT");
+ if(topLabel){topLabel.textContent="WEB SCHOOL 241";topLabel.style.opacity=".4";}
  const logoUrl=isWebmaster?(platformLogoUrl||platformOpeningImageUrl):(currentSchoolData?.logo_url||"");
  if(typeof applyBrandLogo==="function")applyBrandLogo(logoUrl);
  const avatarUrl=currentProfile.avatar_url;
@@ -794,6 +798,19 @@ function applyNavbarIdentity(){
   cover.style.backgroundImage=image?"linear-gradient(115deg,rgba(12,32,48,.38),rgba(12,32,48,.12)),url('"+image.replace(/['\\()]/g,"")+"')":"linear-gradient(115deg,#14764b,#1769a6)";
   cover.style.backgroundSize="cover";cover.style.backgroundPosition="center";
  }
+}
+function setupDrawerProfile(){
+ if(!currentProfile)return;
+ const accountName=parentViewMode?(currentProfile.display_name||"Espace parent"):(currentProfile.display_name||currentUser?.email||"Mon espace");
+ const isWebmaster=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id;
+ const schoolName=currentSchoolData?.name||"";
+ const drawerName=$("drawerName"),lastName=String(currentProfile.last_name||"").trim(),firstName=String(currentProfile.first_name||"").trim();
+ drawerName.innerHTML=lastName&&firstName?'<span>'+escapeHtml(lastName)+'</span><span>'+escapeHtml(firstName)+'</span>':escapeHtml(accountName);
+ drawerName.setAttribute("role","button");drawerName.setAttribute("tabindex","0");drawerName.setAttribute("aria-label","Changer la couleur du nom");applyDrawerNameColor();
+ $("drawerRole").textContent=currentProfile.role==="school_staff"&&currentProfile.position_title?currentProfile.position_title:roleName(currentProfile.role,currentProfile.gender||currentProfile.civility);
+ $("drawerSchool").textContent=isWebmaster?"Administration de la plateforme":schoolName;
+ $("drawerSchool").style.color="var(--ws-accent,var(--g))";
+ applyNavbarIdentity();
 }
 $("menuToggle").addEventListener("click",()=>{$("appDrawer").classList.add("open");$("drawerBackdrop").classList.remove("hidden");const r=$("appDrawer").getBoundingClientRect();if(window.wsFx?.drawerOpen)window.wsFx.drawerOpen({left:r.left,right:r.right,top:r.top,bottom:r.bottom});});
 $("drawerBackdrop").addEventListener("click",closeDrawer);
