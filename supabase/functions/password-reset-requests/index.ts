@@ -38,9 +38,9 @@ Deno.serve(async (req: Request) => {
       if (!schoolId || name.length < 2 || normalized.length < 8) return reply({ error: "Renseigne ton établissement, ton nom complet et ton numéro personnel valide." }, 400);
       const { data: school } = await admin.from("schools").select("id,name,status").eq("id", schoolId).maybeSingle();
       if (!school || school.status !== "active") return reply({ error: "Établissement introuvable ou non actif." }, 404);
-      const { data: profile } = await admin.from("profiles").select("user_id,display_name,role,school_id,phone_normalized")
+      const { data: profile } = await admin.from("profiles").select("user_id,display_name,first_name,last_name,role,school_id,phone_normalized")
         .eq("school_id", schoolId).eq("phone_normalized", normalized).maybeSingle();
-      if (!profile || profile.role === "webmaster_admin" || cleanName(name) !== cleanName(profile.display_name || "")) {
+      if (!profile || profile.role === "webmaster_admin" || cleanName(name) !== cleanName(profile.display_name || [profile.first_name, profile.last_name].filter(Boolean).join(" "))) {
         return reply({ success: true, message: genericRequestMessage });
       }
       const { data: recent } = await admin.from("support_requests").select("id")
