@@ -37,10 +37,10 @@ Deno.serve(async (req: Request) => {
     if (temporaryCode) {
       if (isAgentLogin) return badLogin();
       const { data: profile, error: lookupError } = await admin.from("profiles")
-        .select("user_id,phone_normalized,must_change_password").eq("phone_normalized", normalized).maybeSingle();
+        .select("user_id,phone_normalized,must_change_password,school_id").eq("phone_normalized", normalized).maybeSingle();
       if (lookupError || !profile?.user_id) return badLogin();
       const { data: rows, error: codeLookupError } = await admin.from("password_reset_codes")
-        .select("id,user_id,code_hash,expires_at,claimed_at,used_at,invalidated_at,attempts")
+        .select("id,user_id,request_id,school_id,code_hash,expires_at,claimed_at,used_at,invalidated_at,attempts")
         .eq("user_id", profile.user_id).is("used_at", null).is("invalidated_at", null)
         .order("created_at", { ascending: false }).limit(1);
       if (codeLookupError || !rows?.length) return badLogin();
@@ -82,9 +82,17 @@ Deno.serve(async (req: Request) => {
         return reply({ error: "Le code n'a pas pu être validé. Contacte le Webmaster." }, 503);
       }
       const usedAt = new Date().toISOString();
-      await admin.from("password_reset_codes").update({ used_at: usedAt }).eq("id", row.id).eq("claimed_at", claimAt);
+      const { error: profileUpdateError } = await admin.from("profiles")
+        .update({ must_change_password: true }).eq("user_id", userId);
+      if (profileUpdateError) {
+        await admin.from("password_reset_codes").update({ claimed_at: null }).eq("id", row.id).eq("claimed_at", claimAt);
+        return reply({ error: "Le changement obligatoire du mot de passe n'a pas pu être activé." }, 503);
+      }
+      const { error: usedError } = await admin.from("password_reset_codes")
+        .update({ used_at: usedAt }).eq("id", row.id).eq("claimed_at", claimAt);
+      if (usedError) return reply({ error: "La validation du code n'a pas pu être finalisée. Contacte le Webmaster." }, 503);
       await admin.from("password_reset_audit").insert({
-        request_id: row.id, user_id: userId, school_id: profile.school_id || null,
+        request_id: row.request_id, user_id: userId, school_id: row.school_id,
         handled_by: null, action: "temporary_code_used",
       });
       return reply({
