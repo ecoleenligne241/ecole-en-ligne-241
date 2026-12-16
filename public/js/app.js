@@ -1831,7 +1831,7 @@ async function syncAssistantAvailability(){
 async function renderSession(user){
  currentUser=user;
  const {data:profile,error:profileError}=await client.from("profiles").select("user_id,display_name,first_name,last_name,gender,civility,birth_date,phone,phone_normalized,role,school_id,avatar_url,cover_url,must_change_password").eq("user_id",user.id).maybeSingle();
- if(profileError||!profile){show("loginView");error("loginError","Votre compte est authentifié, mais son profil Web School 241 est introuvable. Contactez le Webmaster.");return}
+ if(profileError||!profile){console.error("[Web School 241] Échec de récupération du profil après authentification",{userId:user?.id,error:profileError});show("loginView");const technical=profileError?[profileError.code,profileError.message,profileError.details,profileError.hint].filter(Boolean).join(" · "):"Aucune ligne de profil ne correspond à votre identifiant Auth.";error("loginError","Votre compte est authentifié, mais le profil n’a pas pu être chargé. "+technical+" Contactez le Webmaster avec ce message.");return}
  currentProfile=profile;currentSchoolData=null;
  startWebSchoolGlobalPresence(user);
  if(profile.must_change_password===true){$("activationView").querySelector(".eyebrow").textContent="Sécurité du compte";$("activationView").querySelector("h1").textContent="Crée ton nouveau mot de passe";$("activationView").querySelector("p").textContent="Le mot de passe par défaut est temporaire. Choisis maintenant ton mot de passe personnel pour continuer.";show("activationView");return}
