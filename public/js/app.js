@@ -646,6 +646,10 @@ function setupQuickNav(view){
  if(!nav.querySelector('[data-page="settings"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="settings">⚙ Paramètres</button>');
 
  // Pour les fondateurs/fondatrices, conserver uniquement Accueil, Personnel et Paramètres.
+ if(role==="commercial_agent"){
+  const allowedAgentPages=new Set(["home","friends","messaging-hub","settings"]);
+  nav.querySelectorAll("button[data-page]").forEach(button=>{if(!allowedAgentPages.has(button.dataset.page))button.remove()});
+ }
  if(!wm&&role==="school_founder"){
   const allowed=new Set(["home","admin","students","settings"]);
   nav.querySelectorAll("button[data-page]").forEach(button=>{if(!allowed.has(button.dataset.page))button.remove()});
@@ -861,7 +865,7 @@ function setupDrawerProfile(){
  if(!currentProfile)return;
  const accountName=parentViewMode?(currentProfile.display_name||"Espace parent"):(currentProfile.display_name||currentUser?.email||"Mon espace");
  const isWebmaster=currentProfile.role==="webmaster_admin"&&!currentProfile.school_id;
- const schoolName=currentSchoolData?.name||"";
+ const schoolName=currentProfile.role==="commercial_agent"?"Équipe de la plateforme":(currentSchoolData?.name||"");
  const drawerName=$("drawerName"),lastName=String(currentProfile.last_name||"").trim(),firstName=String(currentProfile.first_name||"").trim();
  drawerName.innerHTML=lastName&&firstName?'<span>'+escapeHtml(lastName)+'</span><span>'+escapeHtml(firstName)+'</span>':escapeHtml(accountName);
  drawerName.setAttribute("role","button");drawerName.setAttribute("tabindex","0");drawerName.setAttribute("aria-label","Changer la couleur du nom");applyDrawerNameColor();
