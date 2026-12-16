@@ -3984,3 +3984,8 @@ body.parent-scroll-mode main textarea::placeholder{
   line-height:1!important;
   transform:rotate(-3deg)!important;
 }
+
+
+/* Identité officielle Web School 241 : logo Webmaster dans la navbar et l’écran d’ouverture. */
+#brandLogo.mark{border-radius:50%!important;object-fit:contain!important;background:#fff;padding:2px;box-sizing:border-box;border:1px solid #e7eee9;box-shadow:0 2px 9px #14764b20}
+#platformOpeningSplash #platformOpeningSplashImage{width:min(58vw,250px);height:min(58vw,250px);object-fit:contain;border-radius:50%;background:#fff;padding:10px;box-sizing:border-box;border:1px solid #e7eee9;box-shadow:0 14px 38px #14764b20}
