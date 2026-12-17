@@ -744,7 +744,7 @@ function setupQuickNav(view){
   if(page==="messaging-hub"){activeSchoolConversationId=null;activePlatformConversationId=null;loadMessagingInbox();}
   if(wm&&page==="accounting")refreshAccounting();
    if(wm&&page==="students")refreshWebmasterGlobalStats();
-   if(page==="canteen")loadCanteenOperations();if(page==="students"){loadAttendanceWorkspace();if(["school_founder","school_director"].includes(role))loadClassroomPlaces();}if(page==="settings")loadAccountSettings();if(page==="home"){loadSchoolHome();renderSchoolAllocatedMemory();}if(page==="services"){loadSchoolServiceSchedules();loadSchoolAnnouncementsAdmin();}
+   if(page==="canteen")loadCanteenOperations();if(page==="students"){loadAttendanceWorkspace();if(["school_founder","school_director"].includes(role))loadClassroomPlaces();}if(page==="settings")loadAccountSettings();if(page==="home"&&role!=="commercial_agent"){loadSchoolHome();renderSchoolAllocatedMemory();}if(page==="services"){loadSchoolServiceSchedules();loadSchoolAnnouncementsAdmin();}
   if(wm)parentViewMode=(page==="jsp");
   setupDrawerProfile();
   if(page==="jsp"){loadParentJSP();requestAnimationFrame(()=>{jspPanel?.scrollIntoView({block:"start",behavior:"smooth"});$("parentChildSearch")?.focus({preventScroll:true})});}
