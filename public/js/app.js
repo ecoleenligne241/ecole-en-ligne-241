@@ -327,7 +327,7 @@ function setupQuickNav(view){
    postButton.classList.toggle("active",page==="post");
    settingsButton.classList.toggle("active",page==="settings");schoolsButton.classList.toggle("active",page==="schools");friendsButton.classList.toggle("active",page==="friends-global");blogsButton.classList.toggle("active",page==="blogs-global");
    const ribbon=$("activeSectionRibbon");
-   const titles={home:"ACCUEIL",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"PERSONNEL",post:"POSTES",schools:"ÉTABLISSEMENTS","friends-global":"AMIS","blogs-global":"BLOGS",settings:"PARAMÈTRES"};
+   const titles={home:"ACCUEIL",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"PERSONNEL",post:"POSTES",schools:"ÉTABLISSEMENTS","friends-global":"AMIS","blogs-global":"BLOGS",jsp:"JSP",settings:"PARAMÈTRES"};
    if(ribbon){ribbon.textContent=titles[page]||"";ribbon.classList.toggle("hidden",!titles[page]);}
    if(page==="personnel"){
     const personnel=$("webmasterPersonnelPanel");
@@ -647,7 +647,7 @@ function setupQuickNav(view){
 
  // Pour les fondateurs/fondatrices, conserver uniquement Accueil, Personnel et Paramètres.
  if(role==="commercial_agent"){
-  const allowedAgentPages=new Set(["home","friends","messaging-hub","settings"]);
+  const allowedAgentPages=new Set(["home","friends","messaging-hub","jsp","settings"]);
   nav.querySelectorAll("button[data-page]").forEach(button=>{if(!allowedAgentPages.has(button.dataset.page))button.remove()});
  }
  if(!wm&&role==="school_founder"){
@@ -704,7 +704,7 @@ function setupQuickNav(view){
  if(jspPanel&&mainRoot&&jspPanel.parentElement!==mainRoot)mainRoot.insertBefore(jspPanel,$("studentWorkspace")||null);
  /* Les panneaux administratifs doivent être des enfants directs de main : certaines anciennes sections les enfermaient dans studentWorkspace/webmasterGlobalStats, ce qui les rendait invisibles malgré le clic du menu. */
  ["canteenWorkspace","schoolContractPanel","accountSettingsPanel","schoolBrandingPanel","adminManagementPanel"].forEach(id=>{const node=$(id);if(node&&mainRoot&&node.parentElement!==mainRoot)mainRoot.appendChild(node)});
- const items=role==="commercial_agent"?[$("commercialAgentPortal"),$("friendsPanel"),$("accountSettingsPanel"),$("messagingHubPanel"),$("platformMessagingPanel")].filter(Boolean):wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("schoolMessagingPanel"),$("messagingHubPanel")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("messagingHubPanel")];
+ const items=role==="commercial_agent"?[$("commercialAgentPortal"),$("friendsPanel"),jspPanel,$("accountSettingsPanel"),$("messagingHubPanel"),$("platformMessagingPanel")].filter(Boolean):wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("schoolMessagingPanel"),$("messagingHubPanel")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("messagingHubPanel")];
  const set=(page,navOptions={})=>{
   const previousPage=window.__wsCurrentPage||null;
   const route={ws241:true,view:wm?"webmasterView":"memberView",page};
@@ -742,7 +742,7 @@ function setupQuickNav(view){
    if(page==="canteen")loadCanteenOperations();if(page==="students"){loadAttendanceWorkspace();if(["school_founder","school_director"].includes(role))loadClassroomPlaces();}if(page==="settings")loadAccountSettings();if(page==="home"){loadSchoolHome();renderSchoolAllocatedMemory();}if(page==="services"){loadSchoolServiceSchedules();loadSchoolAnnouncementsAdmin();}
   if(wm)parentViewMode=(page==="jsp");
   setupDrawerProfile();
-  if((role==="parent"||wm)&&page==="jsp"){loadParentJSP();requestAnimationFrame(()=>{jspPanel?.scrollIntoView({block:"start",behavior:"smooth"});$("parentChildSearch")?.focus({preventScroll:true})});}
+  if(page==="jsp"){loadParentJSP();requestAnimationFrame(()=>{jspPanel?.scrollIntoView({block:"start",behavior:"smooth"});$("parentChildSearch")?.focus({preventScroll:true})});}
   if(role==="parent"&&page==="establishments")loadParentEstablishments();
  };
  window.__webschoolNavigate=set;
@@ -1484,7 +1484,7 @@ let parentLinkedRecords=[];
 function fullStudentName(s){return [s?.last_name,s?.first_name].filter(Boolean).join(" ").trim()}
 function parentMatches(s,term){return fullStudentName(s).toLocaleLowerCase("fr-FR").includes(term.toLocaleLowerCase("fr-FR"))}
 async function fetchParentLinks(){
- const {data,error:err}=await client.from("student_guardians").select("id,student_id,school_id,relationship,students(id,student_number,first_name,last_name,birth_date,gender,photo_url),schools(id,name,motto,logo_url,primary_color,secondary_color,tertiary_color,accent_color,status,address,phone,email)").eq("parent_user_id",currentUser.id).eq("school_id",currentProfile.school_id).eq("is_active",true).order("created_at",{ascending:false});
+ const {data,error:err}=await client.from("student_guardians").select("id,student_id,school_id,relationship,students(id,student_number,first_name,last_name,birth_date,gender,photo_url),schools(id,name,motto,logo_url,primary_color,secondary_color,tertiary_color,accent_color,status,address,phone,email)").eq("parent_user_id",currentUser.id).eq("is_active",true).order("created_at",{ascending:false});
  if(err)throw err;parentLinkedRecords=(data||[]).filter(x=>x.students&&x.schools);return parentLinkedRecords;
 }
 function renderParentJSP(term=""){
