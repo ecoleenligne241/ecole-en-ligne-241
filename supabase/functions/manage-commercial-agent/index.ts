@@ -119,6 +119,44 @@ Deno.serve(async (req: Request) => {
       return reply({success:true,message:"Informations de l’agent mises à jour."});
     }
 
+    if (body.action === "agent-dashboard" || body.action === "register-school-origin" || body.action === "support-request") {
+      if (actor.role !== "commercial_agent" || actor.school_id !== null) return reply({error:"Espace réservé aux agents commerciaux."},403);
+      const {data:agent,error:agentError}=await admin.from("commercial_agents").select("id,account_status,contract_status").eq("auth_user_id",actor.user_id).maybeSingle();
+      if(agentError||!agent)return reply({error:"Fiche agent introuvable."},404);
+      if(body.action==="agent-dashboard"){
+        const [{data:schools,error:schoolsError},{data:origins,error:originsError}]=await Promise.all([
+          admin.from("schools").select("id,name,school_code,city,country,latitude,longitude").is("deleted_at",null).order("name").limit(1500),
+          admin.from("commercial_agent_school_origins").select("school_id,origin_status,commission_status,created_at,schools(name,school_code)").eq("agent_id",agent.id).order("created_at",{ascending:false})
+        ]);
+        if(schoolsError)return reply({error:"Chargement de la carte impossible : "+schoolsError.message},500);
+        if(originsError)return reply({error:"Registre des apports indisponible : "+originsError.message},500);
+        const mapped=(origins||[]).map((x:any)=>({...x,school_name:x.schools?.name||x.schools?.school_code||"Établissement"}));
+        return reply({success:true,schools:schools||[],origins:mapped});
+      }
+      if(body.action==="register-school-origin"){
+        if(agent.account_status!=="active"||agent.contract_status!=="accepted")return reply({error:"Votre compte doit être activé et votre contrat accepté avant de déclarer un apport."},403);
+        const schoolId=String(body.school_id||"").trim();
+        if(!schoolId)return reply({error:"Choisissez un établissement."},400);
+        const {data:school,error:schoolError}=await admin.from("schools").select("id,name").eq("id",schoolId).is("deleted_at",null).maybeSingle();
+        if(schoolError||!school)return reply({error:"Établissement introuvable."},404);
+        const {data:existing}=await admin.from("commercial_agent_school_origins").select("id,agent_id,origin_status").eq("school_id",schoolId).maybeSingle();
+        if(existing)return reply({error:existing.agent_id===agent.id?"Cet apport est déjà enregistré dans votre dossier.":"Cet établissement est déjà attribué à un autre dossier d’apport."},409);
+        const {error:insertError}=await admin.from("commercial_agent_school_origins").insert({school_id:schoolId,agent_id:agent.id,origin_status:"pending",commission_amount_cfa:10000,registered_by:actor.user_id});
+        if(insertError)return reply({error:"Déclaration impossible : "+insertError.message},500);
+        return reply({success:true,message:"Apport déclaré pour "+school.name+". Il attend la confirmation du Webmaster."});
+      }
+      if(body.action==="support-request"){
+        const message=String(body.message||"").trim().slice(0,3000);
+        if(message.length<8)return reply({error:"Décrivez votre difficulté en au moins 8 caractères."},400);
+        const {data:webmasters,error:webmasterError}=await admin.from("profiles").select("user_id").eq("role","webmaster_admin").is("school_id",null);
+        if(webmasterError||!webmasters?.length)return reply({error:"Le destinataire Webmaster est introuvable."},500);
+        const rows=webmasters.map((p:any)=>({user_id:p.user_id,notification_type:"agent_support_request",title:"Demande d’assistance d’un agent",message:message+" — Agent : "+[agent.first_name,agent.last_name].filter(Boolean).join(" ")}));
+        const {error:notifyError}=await admin.from("notifications").insert(rows);
+        if(notifyError)return reply({error:"Transmission impossible : "+notifyError.message},500);
+        return reply({success:true,message:"Votre demande a été transmise au Webmaster."});
+      }
+    }
+
     if (body.action === "agent-session" || body.action === "accept-contract" || body.action === "decline-contract") {
       if (actor.role !== "commercial_agent" || actor.school_id !== null) return reply({ error: "Espace réservé aux agents commerciaux." }, 403);
       const { data: agent, error } = await admin.from("commercial_agents").select("*").eq("auth_user_id",actor.user_id).maybeSingle();
