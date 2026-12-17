@@ -2354,7 +2354,7 @@ async function loadFriendsWorkspace(prefix="friends"){
    let action="";
    if(mode==="request")action='<div class="ws-friend-actions"><button type="button" class="btn primary" data-friend-accept="'+escapeHtml(p.requester_id)+'">Accepter</button><button type="button" class="btn secondary" data-friend-decline="'+escapeHtml(p.requester_id)+'">Refuser</button></div>';
    if(mode==="sent")action='<div class="ws-friend-actions"><span class="sub">En attente de réponse</span><button type="button" class="btn secondary" data-friend-cancel="'+escapeHtml(p.recipient_id)+'">Annuler</button></div>';
-   if(mode==="friend")action='<div class="ws-friend-actions"><button type="button" class="btn secondary" data-friend-remove="'+escapeHtml(p.user_id)+'">Retirer des amis</button><button type="button" class="btn primary" data-friend-message="'+escapeHtml(p.user_id)+'">Message</button></div>';
+   if(mode==="friend")action='<div class="ws-friend-actions"><button type="button" class="btn secondary" data-friend-remove="'+escapeHtml(p.user_id)+'">Retirer des amis</button></div>';
    if(mode==="search"){
     const status=p.friendship_status==="accepted"?"Déjà ami(e)":p.friendship_status==="pending"?(p.requested_by_me?"Demande envoyée":"Demande reçue"):"";
     action='<div class="ws-friend-actions"><button type="button" class="btn secondary" data-profile-like="'+escapeHtml(p.user_id)+'" data-liked="'+String(!!p.liked_by_me)+'">'+(p.liked_by_me?"♥":"♡")+' J’aime · '+Number(p.profile_likes||0)+'</button>'+(p.friendship_status==="accepted"?'<span class="sub">Ami(e)</span>':p.friendship_status==="pending"?'<span class="sub">'+status+'</span>':'<button type="button" class="btn primary" data-friend-add="'+escapeHtml(p.user_id)+'">Ajouter en ami</button>')+'</div>';
@@ -2381,7 +2381,6 @@ async function loadFriendsWorkspace(prefix="friends"){
    requests.querySelectorAll("[data-friend-accept],[data-friend-decline]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await client.rpc("ws241_respond_friend_request",{p_requester:b.dataset.friendAccept||b.dataset.friendDecline,p_accept:b.hasAttribute("data-friend-accept")});if(error){alert("Réponse impossible : "+error.message);b.disabled=false;return}await loadFriendsWorkspace(prefix)});
    sent.querySelectorAll("[data-friend-cancel]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await client.rpc("ws241_cancel_friend_request",{p_recipient:b.dataset.friendCancel});if(error){alert("Annulation impossible : "+error.message);b.disabled=false;return}await loadFriendsWorkspace(prefix)});
    friends.querySelectorAll("[data-friend-remove]").forEach(b=>b.onclick=async()=>{if(!confirm("Retirer cette personne de tes amis ?"))return;b.disabled=true;const {error}=await client.rpc("ws241_remove_friend",{p_target:b.dataset.friendRemove});if(error){alert("Retrait impossible : "+error.message);b.disabled=false;return}await loadFriendsWorkspace(prefix)});
-   friends.querySelectorAll("[data-friend-message]").forEach(b=>b.onclick=()=>{window.__webschoolNavigate?.("messaging-hub");$("newMessageFab")?.click();});
   };
   if(search&&search.dataset.bound!=="true"){search.dataset.bound="true";search.addEventListener("input",async()=>{await runSearch();bindActions()})}
   bindActions();
