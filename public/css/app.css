@@ -4000,3 +4000,62 @@ body.dashboard-fixed #activeSectionRibbon:not(.hidden){
  color:#1769a6!important;text-align:center!important;justify-content:center!important;align-items:center!important;
 }
 body.dashboard-fixed #activeSectionRibbon:not(.hidden)::before,body.dashboard-fixed #activeSectionRibbon:not(.hidden)::after{content:none!important}
+
+
+/* PB PAGE 50 — le bandeau B241 doit rester entièrement visible au-dessus de chaque espace. */
+body.dashboard-fixed main>section#memberView:not(.hidden){
+  top:calc(var(--ws-top-height,76px) + var(--ws-ribbon-height,27px))!important;
+  height:calc(100dvh - var(--ws-top-height,76px) - var(--ws-ribbon-height,27px))!important;
+}
+.active-section-ribbon:not(.hidden){
+  display:grid!important;
+  grid-template-columns:minmax(22px,1fr) auto minmax(22px,1fr)!important;
+  align-items:center!important;
+  justify-items:stretch!important;
+  column-gap:clamp(7px,2vw,14px)!important;
+  width:100%!important;
+  box-sizing:border-box!important;
+  padding:0 clamp(12px,4vw,28px)!important;
+  overflow:visible!important;
+  white-space:nowrap!important;
+  text-overflow:clip!important;
+  line-height:1!important;
+  z-index:100009!important;
+}
+.active-section-ribbon:not(.hidden)::before,
+.active-section-ribbon:not(.hidden)::after{
+  display:block!important;
+  content:""!important;
+  width:100%!important;
+  max-width:82px!important;
+  height:3px!important;
+  min-width:22px!important;
+  margin:0!important;
+  justify-self:stretch!important;
+  border-radius:9px!important;
+  background:linear-gradient(90deg,#14764b 0 33.333%,#f3c623 33.333% 66.666%,#1769a6 66.666% 100%)!important;
+  opacity:1!important;
+}
+.active-section-ribbon:not(.hidden){
+  font-size:10px!important;
+  letter-spacing:.12em!important;
+}
+@media(max-width:640px){
+  body.dashboard-fixed main>section#memberView:not(.hidden){
+    top:calc(var(--ws-top-height,96px) + var(--ws-ribbon-height,24px))!important;
+    height:calc(100dvh - var(--ws-top-height,96px) - var(--ws-ribbon-height,24px))!important;
+  }
+  .active-section-ribbon:not(.hidden){
+    grid-template-columns:minmax(20px,1fr) auto minmax(20px,1fr)!important;
+    column-gap:7px!important;
+    padding:0 12px!important;
+    font-size:10px!important;
+    letter-spacing:.10em!important;
+  }
+  .active-section-ribbon:not(.hidden)::before,
+  .active-section-ribbon:not(.hidden)::after{
+    min-width:20px!important;
+    height:3px!important;
+    max-width:52px!important;
+  }
+}
