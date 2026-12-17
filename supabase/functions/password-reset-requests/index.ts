@@ -101,6 +101,31 @@ Deno.serve(async (req: Request) => {
       return reply({ success: true });
     }
 
+    if (action === "sign-platform-contract") {
+      const signatureName = String(body.signature_name || "").trim().replace(/\\s+/g, " ").slice(0, 160);
+      const phone = String(body.phone || "").trim().slice(0, 40);
+      const city = String(body.city || "").trim().slice(0, 100);
+      if (body.accepted !== true || signatureName.length < 4 || !phone || !city)
+        return reply({ error: "Le nom, le téléphone, la ville et l’acceptation des conditions sont obligatoires." }, 400);
+      const { data: profile, error: profileError } = await admin.from("profiles")
+        .select("user_id,must_sign_platform_contract,platform_contract_signed_at")
+        .eq("user_id", auth.user.id).maybeSingle();
+      if (profileError || !profile) return reply({ error: "Profil utilisateur introuvable." }, 404);
+      if (profile.must_sign_platform_contract !== true)
+        return reply({ error: "Aucun contrat n’est actuellement en attente pour ce compte." }, 409);
+      const signedAt = new Date().toISOString();
+      const { error: updateError } = await admin.from("profiles").update({
+        must_sign_platform_contract: false,
+        platform_contract_signature_name: signatureName,
+        platform_contract_phone: phone,
+        platform_contract_city: city,
+        platform_contract_version: "WS241-UTILISATION-2026-01",
+        platform_contract_signed_at: signedAt
+      }).eq("user_id", auth.user.id).eq("must_sign_platform_contract", true);
+      if (updateError) return reply({ error: "La signature n’a pas pu être enregistrée : " + updateError.message }, 500);
+      return reply({ success: true, signed_at: signedAt });
+    }
+
     if (!isGlobalWebmaster(actor)) return reply({ error: "Action réservée au Webmaster global." }, 403);
 
     if (action === "directory") {
