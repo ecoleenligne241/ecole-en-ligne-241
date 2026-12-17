@@ -2063,7 +2063,7 @@ async function renderCommercialAgentPortal(profile,user){
 async function renderSession(user){
  if(!user?.id)throw new Error("Compte authentifié introuvable.");
  currentUser=user;
- const {data:profile,error:profileError}=await client.from("profiles").select("user_id,display_name,first_name,last_name,gender,civility,birth_date,phone,phone_normalized,role,school_id,avatar_url,cover_url,must_change_password").eq("user_id",user.id).maybeSingle();
+ const {data:profile,error:profileError}=await client.from("profiles").select("user_id,display_name,first_name,last_name,gender,civility,birth_date,phone,phone_normalized,role,school_id,avatar_url,cover_url,must_change_password,must_sign_platform_contract,platform_contract_signed_at").eq("user_id",user.id).maybeSingle();
  if(profileError||!profile){
   console.error("[Web School 241] Profil après authentification",{userId:user.id,error:profileError});
   show("loginView");
@@ -2080,6 +2080,12 @@ async function renderSession(user){
   $("activationView")?.querySelector("h1")&&( $("activationView").querySelector("h1").textContent="Crée ton nouveau mot de passe");
   $("activationView")?.querySelector("p")&&( $("activationView").querySelector("p").textContent="Le mot de passe par défaut est temporaire. Choisis maintenant ton mot de passe personnel pour continuer.");
   show("activationView");return;
+ }
+ if(profile.must_sign_platform_contract===true){
+  const contractName=$("platformContractSignatureName");
+  if(contractName)contractName.value=[profile.first_name,profile.last_name].filter(Boolean).join(" ");
+  const contractPhone=$("platformContractPhone");if(contractPhone)contractPhone.value=profile.phone||"";
+  show("platformContractView");return;
  }
  if(new URLSearchParams(window.location.search).get("activate")==="1"){show("activationView");return}
  if(profile.role==="webmaster_admin"&&!profile.school_id){
@@ -3388,7 +3394,22 @@ $("schoolForm").addEventListener("submit",async e=>{
  }catch(err){$("schoolError").className="error show";$("schoolError").textContent=err.message+". Vérifie la fiche dans la liste avant de recommencer pour éviter un doublon."}
  finally{button.disabled=false;button.textContent="Créer l’établissement et le compte"}
 });
-$("activationForm").addEventListener("submit",async e=>{e.preventDefault();clearError("activationError");const p=$("activationPassword").value,c=$("activationPasswordConfirm").value;if(p.length<12){error("activationError","Le nouveau mot de passe doit contenir au moins 12 caractères.");return}if(p!==c){error("activationError","Les deux mots de passe ne correspondent pas.");return}const button=$("activateAccountButton");button.disabled=true;button.textContent="Activation…";try{const {error:upError}=await client.auth.updateUser({password:p});if(upError)throw upError;const {data:clearData,error:clearError}=await client.functions.invoke("password-reset-requests",{body:{action:"complete-password-change"}});if(clearError||clearData?.error)throw new Error(clearData?.error||clearError.message||"Validation du nouveau mot de passe impossible.");window.history.replaceState({},document.title,window.location.pathname);$("activationPassword").value="";$("activationPasswordConfirm").value="";await renderSession(currentUser)}catch(err){error("activationError","Activation impossible : "+err.message)}finally{button.disabled=false;button.textContent="Activer mon compte"}});
+$("activationForm").addEventListener("submit",async e=>{e.preventDefault();clearError("activationError");const p=$("activationPassword").value,c=$("activationPasswordConfirm").value;if(p.length<12){error("activationError","Le nouveau mot de passe doit contenir au moins 12 caractères.");return}if(p!==c){error("activationError","Les deux mots de passe ne correspondent pas.");return}const button=$("activateAccountButton");button.disabled=true;button.textContent="Activation…";try{const {error:upError}=await client.auth.updateUser({password:p});if(upError)throw upError;const {data:clearData,error:clearError}=await client.functions.invoke("password-reset-requests",{body:{action:"complete-password-change"}});if(clearError||clearData?.error)throw new Error(clearData?.error||clearError.message||"Validation du nouveau mot de passe impossible.");window.history.replaceState({},document.title,window.location.pathname);$("activationPassword").value="";$("activationPasswordConfirm").value="";await client.auth.signOut({scope:"local"});currentUser=null;currentProfile=null;show("loginView");error("loginError","Mot de passe personnel enregistré. À votre prochaine connexion, vous devrez remplir et signer le contrat d’utilisation avant d’accéder à votre compte.");}catch(err){error("activationError","Activation impossible : "+err.message)}finally{button.disabled=false;button.textContent="Activer mon compte"}});
+
+$("platformContractForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();clearError("platformContractError");
+ const name=$("platformContractSignatureName").value.trim(),phone=$("platformContractPhone").value.trim(),city=$("platformContractCity").value.trim(),accepted=$("platformContractAccept").checked;
+ if(name.length<4||!phone||!city||!accepted){error("platformContractError","Complète tous les champs et coche la case d’acceptation pour signer.");return}
+ const button=$("platformContractSubmit");button.disabled=true;button.textContent="Signature sécurisée…";
+ try{
+  const {data,error:invokeError}=await client.functions.invoke("password-reset-requests",{body:{action:"sign-platform-contract",signature_name:name,phone,city,accepted:true}});
+  if(invokeError||data?.error||!data?.success)throw new Error(data?.error||invokeError?.message||"Signature non enregistrée.");
+  currentProfile={...currentProfile,must_sign_platform_contract:false,platform_contract_signed_at:data.signed_at||new Date().toISOString()};
+  $("platformContractAccept").checked=false;
+  await renderSession(currentUser);
+ }catch(err){error("platformContractError","Impossible de valider le contrat : "+err.message)}
+ finally{button.disabled=false;button.textContent="Signer et continuer"}
+});
 
 $("refreshSchools").addEventListener("click",refreshSchools);
 $("cleanupOrphanedStorage")?.addEventListener("click",async()=>{const msg=$("storageCleanupMessage"),btn=$("cleanupOrphanedStorage");if(!confirm("Nettoyer les fichiers appartenant aux établissements, élèves et comptes supprimés ? Le logo de l’application et ton avatar Webmaster seront conservés."))return;btn.disabled=true;msg.textContent="Nettoyage du stockage en cours…";try{const {data,error}=await client.functions.invoke("webmaster-cleanup-orphaned-storage",{body:{}});if(error||data?.error||!data?.success)throw new Error(data?.error||error?.message||data?.message||"Nettoyage incomplet.");msg.textContent=data.message+" Fichiers supprimés : "+data.removed_files;}catch(err){msg.textContent="Échec : "+(err.message||String(err));}finally{btn.disabled=false;}});
