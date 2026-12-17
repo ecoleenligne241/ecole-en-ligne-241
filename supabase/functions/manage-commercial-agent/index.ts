@@ -121,7 +121,7 @@ Deno.serve(async (req: Request) => {
 
     if (body.action === "agent-dashboard" || body.action === "register-school-origin" || body.action === "support-request") {
       if (actor.role !== "commercial_agent" || actor.school_id !== null) return reply({error:"Espace réservé aux agents commerciaux."},403);
-      const {data:agent,error:agentError}=await admin.from("commercial_agents").select("id,account_status,contract_status").eq("auth_user_id",actor.user_id).maybeSingle();
+      const {data:agent,error:agentError}=await admin.from("commercial_agents").select("id,first_name,last_name,account_status,contract_status").eq("auth_user_id",actor.user_id).maybeSingle();
       if(agentError||!agent)return reply({error:"Fiche agent introuvable."},404);
       if(body.action==="agent-dashboard"){
         const [{data:schools,error:schoolsError},{data:origins,error:originsError}]=await Promise.all([
