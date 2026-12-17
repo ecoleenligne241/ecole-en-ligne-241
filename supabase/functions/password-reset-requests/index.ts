@@ -102,7 +102,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "sign-platform-contract") {
-      const signatureName = String(body.signature_name || "").trim().replace(/\\s+/g, " ").slice(0, 160);
+      const signatureName = String(body.signature_name || "").trim().replace(/\s+/g, " ").slice(0, 160);
       const phone = String(body.phone || "").trim().slice(0, 40);
       const city = String(body.city || "").trim().slice(0, 100);
       if (body.accepted !== true || signatureName.length < 4 || !phone || !city)
