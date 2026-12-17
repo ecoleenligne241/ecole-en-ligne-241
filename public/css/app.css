@@ -1219,9 +1219,9 @@ body.member-dashboard main>:not(#memberView):not(#notificationPage):not(#parentP
 
 /* Repère discret de la rubrique active — sous la barre supérieure, sans modifier les effets saisonniers. */
 .active-section-ribbon{height:27px;min-height:27px;display:flex;align-items:center;justify-content:center;position:relative;z-index:1;pointer-events:none;background:linear-gradient(90deg,transparent,#ffffffd9 18%,#ffffffed 50%,#ffffffd9 82%,transparent);color:#1769a6;font-size:10px;font-weight:900;letter-spacing:.19em;text-transform:uppercase;text-align:center;line-height:1;border-bottom:1px solid #14764b22;box-shadow:0 2px 7px #18332a0a}
-.active-section-ribbon::before,.active-section-ribbon::after{content:"";width:clamp(18px,8vw,76px);height:2px;margin:0 11px;border-radius:9px;background:linear-gradient(90deg,#14764b,#f3c623,#1769a6);opacity:.8}
+.active-section-ribbon::before,.active-section-ribbon::after{content:"";display:block;flex:0 0 clamp(24px,9vw,82px);width:clamp(24px,9vw,82px);height:3px;margin:0 11px;border-radius:9px;background:linear-gradient(90deg,#14764b 0 33.333%,#f3c623 33.333% 66.666%,#1769a6 66.666% 100%);opacity:1;box-shadow:0 1px 2px #18332a22}
 .active-section-ribbon.hidden{display:none!important}
-@media(max-width:640px){.active-section-ribbon{height:24px;min-height:24px;font-size:9px;letter-spacing:.16em}.active-section-ribbon::before,.active-section-ribbon::after{width:clamp(12px,6vw,34px);margin:0 7px}}
+@media(max-width:640px){.active-section-ribbon{height:24px;min-height:24px;font-size:9px;letter-spacing:.16em}.active-section-ribbon::before,.active-section-ribbon::after{flex-basis:clamp(22px,7vw,38px);width:clamp(22px,7vw,38px);height:3px;margin:0 7px}}
 
 
 /* CSS extrait du bloc 48 de l'ancien index.html */
