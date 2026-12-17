@@ -143,7 +143,7 @@ Deno.serve(async (req: Request) => {
         platform_contract_signature_name: signatureName,
         platform_contract_phone: phone,
         platform_contract_city: city,
-        platform_contract_version: "WS241-UTILISATION-2026-01",
+        platform_contract_version: "WS241-AGENT-COMMERCIAL-2026-01",
         platform_contract_signed_at: signedAt
       }).eq("user_id", auth.user.id).eq("must_sign_platform_contract", true);
       if (updateError) return reply({ error: "La signature n’a pas pu être enregistrée : " + updateError.message }, 500);
