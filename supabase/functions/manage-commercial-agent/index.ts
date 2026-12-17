@@ -163,6 +163,17 @@ Deno.serve(async (req: Request) => {
       if (error || !agent) return reply({ error: "Fiche agent introuvable. Contactez le Webmaster." }, 404);
 
       if (body.action === "agent-session") {
+        // Le Webmaster est automatiquement ami de chaque agent, sans demande ni action manuelle.
+        const {data:webmasters}=await admin.from("profiles").select("user_id").eq("role","webmaster_admin").is("school_id",null);
+        for (const webmaster of (webmasters||[])) {
+          const {data:existingFriendship}=await admin.from("ws241_friendships").select("id").or("and(requester_id.eq."+actor.user_id+",addressee_id.eq."+webmaster.user_id+"),and(requester_id.eq."+webmaster.user_id+",addressee_id.eq."+actor.user_id+")").maybeSingle();
+          if(!existingFriendship){
+            const {error:friendshipError}=await admin.from("ws241_friendships").insert({requester_id:actor.user_id,addressee_id:webmaster.user_id,status:"accepted",responded_at:new Date().toISOString()});
+            if(friendshipError)console.warn("Amitié automatique avec le Webmaster non créée :",friendshipError.message);
+          }else if(existingFriendship.status!=="accepted"){
+            await admin.from("ws241_friendships").update({status:"accepted",responded_at:new Date().toISOString()}).eq("id",existingFriendship.id);
+          }
+        }
         const { data: assignments } = await admin.from("school_agent_assignments")
           .select("school_id,assignment_reason,assigned_at").eq("agent_id",agent.id).is("ended_at",null);
         const schoolIds = [...new Set((assignments || []).map((x:any)=>x.school_id))];
