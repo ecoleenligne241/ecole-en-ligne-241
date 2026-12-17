@@ -2063,7 +2063,7 @@ async function renderCommercialAgentPortal(profile,user){
 async function renderSession(user){
  if(!user?.id)throw new Error("Compte authentifié introuvable.");
  currentUser=user;
- const {data:profile,error:profileError}=await client.from("profiles").select("user_id,display_name,first_name,last_name,gender,civility,birth_date,phone,phone_normalized,role,school_id,avatar_url,cover_url,must_change_password,must_sign_platform_contract,platform_contract_signed_at").eq("user_id",user.id).maybeSingle();
+ const {data:profile,error:profileError}=await client.from("profiles").select("user_id,display_name,first_name,last_name,gender,civility,birth_date,phone,phone_normalized,role,school_id,avatar_url,cover_url,must_change_password,must_sign_platform_contract,platform_contract_signed_at,platform_contract_signature_name,platform_contract_phone,platform_contract_city,platform_contract_version").eq("user_id",user.id).maybeSingle();
  if(profileError||!profile){
   console.error("[Web School 241] Profil après authentification",{userId:user.id,error:profileError});
   show("loginView");
@@ -2072,6 +2072,7 @@ async function renderSession(user){
   return;
  }
  currentProfile=profile;currentSchoolData=null;
+ refreshPlatformContractSettings();
  // Charger les préférences personnelles avant d’afficher l’espace, pour conserver la même interface à chaque connexion.
  loadWebmasterPreferences();
  void wsSessionTask("Présence globale",()=>startWebSchoolGlobalPresence(user));
@@ -3396,6 +3397,12 @@ $("schoolForm").addEventListener("submit",async e=>{
 });
 $("activationForm").addEventListener("submit",async e=>{e.preventDefault();clearError("activationError");const p=$("activationPassword").value,c=$("activationPasswordConfirm").value;if(p.length<12){error("activationError","Le nouveau mot de passe doit contenir au moins 12 caractères.");return}if(p!==c){error("activationError","Les deux mots de passe ne correspondent pas.");return}const button=$("activateAccountButton");button.disabled=true;button.textContent="Activation…";try{const {error:upError}=await client.auth.updateUser({password:p});if(upError)throw upError;const {data:clearData,error:clearError}=await client.functions.invoke("password-reset-requests",{body:{action:"complete-password-change"}});if(clearError||clearData?.error)throw new Error(clearData?.error||clearError.message||"Validation du nouveau mot de passe impossible.");window.history.replaceState({},document.title,window.location.pathname);$("activationPassword").value="";$("activationPasswordConfirm").value="";await client.auth.signOut({scope:"local"});currentUser=null;currentProfile=null;show("loginView");error("loginError","Mot de passe personnel enregistré. À votre prochaine connexion, vous devrez remplir et signer le contrat d’utilisation avant d’accéder à votre compte.");}catch(err){error("activationError","Activation impossible : "+err.message)}finally{button.disabled=false;button.textContent="Activer mon compte"}});
 
+
+$("settingsContractShortcut")?.addEventListener("click",()=>{refreshPlatformContractSettings();});
+$("viewPlatformContractBtn")?.addEventListener("click",()=>{const p=currentProfile||{};$("platformContractSignedName").textContent=p.platform_contract_signature_name||"—";$("platformContractSignedPhone").textContent=p.platform_contract_phone||"—";$("platformContractSignedCity").textContent=p.platform_contract_city||"—";$("platformContractSignedVersion").textContent=p.platform_contract_version||"WS241-UTILISATION-2026-01";$("platformContractSignedDate").textContent=p.platform_contract_signed_at?new Date(p.platform_contract_signed_at).toLocaleString("fr-FR"):"—";$("platformContractForm").classList.add("hidden");$("platformContractSignedView").classList.remove("hidden");show("platformContractView");});
+$("closeSignedContractBtn")?.addEventListener("click",()=>{show("memberView");document.querySelector('#drawerMenu [data-page="settings"]')?.click();});
+$("terminatePlatformContractBtn")?.addEventListener("click",async()=>{if(!confirm("Confirmer l’envoi d’une demande de résiliation de votre contrat ? Votre demande sera transmise au Webmaster. Votre compte et vos données ne seront pas supprimés automatiquement."))return;const b=$("terminatePlatformContractBtn"),m=$("settingsContractMessage");b.disabled=true;m.textContent="Envoi de la demande…";try{const {data,error}=await client.functions.invoke("password-reset-requests",{body:{action:"request-platform-contract-termination"}});if(error||data?.error||!data?.success)throw new Error(data?.error||error?.message||"Demande non transmise.");m.textContent="Demande de résiliation transmise au Webmaster.";b.textContent="Demande transmise";}catch(err){m.textContent="Échec : "+err.message;b.disabled=false;}});
+async function refreshPlatformContractSettings(){const p=currentProfile||{};$("settingsContractStatus").textContent=p.platform_contract_signed_at?"Contrat signé le "+new Date(p.platform_contract_signed_at).toLocaleString("fr-FR"):"Contrat non signé."; $("viewPlatformContractBtn").disabled=!p.platform_contract_signed_at;$("terminatePlatformContractBtn").disabled=!p.platform_contract_signed_at;}
 $("platformContractForm")?.addEventListener("submit",async e=>{
  e.preventDefault();clearError("platformContractError");
  const name=$("platformContractSignatureName").value.trim(),phone=$("platformContractPhone").value.trim(),city=$("platformContractCity").value.trim(),accepted=$("platformContractAccept").checked;
@@ -3404,7 +3411,8 @@ $("platformContractForm")?.addEventListener("submit",async e=>{
  try{
   const {data,error:invokeError}=await client.functions.invoke("password-reset-requests",{body:{action:"sign-platform-contract",signature_name:name,phone,city,accepted:true}});
   if(invokeError||data?.error||!data?.success)throw new Error(data?.error||invokeError?.message||"Signature non enregistrée.");
-  currentProfile={...currentProfile,must_sign_platform_contract:false,platform_contract_signed_at:data.signed_at||new Date().toISOString()};
+  currentProfile={...currentProfile,must_sign_platform_contract:false,platform_contract_signed_at:data.signed_at||new Date().toISOString(),platform_contract_signature_name:name,platform_contract_phone:phone,platform_contract_city:city,platform_contract_version:"WS241-UTILISATION-2026-01"};
+  refreshPlatformContractSettings();
   $("platformContractAccept").checked=false;
   await renderSession(currentUser);
  }catch(err){error("platformContractError","Impossible de valider le contrat : "+err.message)}
