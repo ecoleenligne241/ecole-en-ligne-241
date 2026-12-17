@@ -4059,3 +4059,43 @@ body.dashboard-fixed main>section#memberView:not(.hidden){
     max-width:52px!important;
   }
 }
+
+
+/* Correctif global de lisibilité — tous les rôles et toutes les pages.
+   Les champs éditables restent clairs, même si le thème ou un style local est sombre. */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]),
+textarea,select,[contenteditable="true"]){
+  color:#17251d!important;
+  -webkit-text-fill-color:#17251d!important;
+  caret-color:#14764b!important;
+  background-color:#fff!important;
+  opacity:1!important;
+  filter:none!important;
+  text-shadow:none!important;
+}
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]),
+textarea,select)::placeholder{
+  color:#68766d!important;
+  -webkit-text-fill-color:#68766d!important;
+  opacity:1!important;
+}
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="hidden"]),
+textarea,select):focus{
+  background-color:#fff!important;
+  color:#17251d!important;
+  -webkit-text-fill-color:#17251d!important;
+  border-color:#16804f!important;
+  outline:2px solid rgba(22,128,79,.16)!important;
+  outline-offset:1px!important;
+}
+:where(input,textarea,select):disabled{
+  color:#59665e!important;
+  -webkit-text-fill-color:#59665e!important;
+  background-color:#f1f4f2!important;
+  opacity:1!important;
+}
+/* Le décor de fêtes ne doit jamais former une feuille blanche au-dessus des pages. */
+#ws-festive-stage{
+  background:transparent!important;
+  background-image:none!important;
+}
