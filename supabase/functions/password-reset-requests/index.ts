@@ -77,10 +77,11 @@ Deno.serve(async (req: Request) => {
 
     if (action === "complete-password-change") {
       const { data: profile, error: lookupError } = await admin.from("profiles")
-        .select("user_id,must_change_password").eq("user_id", auth.user.id).maybeSingle();
+        .select("user_id,must_change_password,role").eq("user_id", auth.user.id).maybeSingle();
       if (lookupError || !profile) return reply({ error: "Profil utilisateur introuvable." }, 404);
       if (profile.must_change_password !== true) return reply({ success: true });
-      const { error: updateError } = await admin.from("profiles").update({ must_change_password: false }).eq("user_id", auth.user.id);
+      const contractRequired = profile.role === "commercial_agent";
+      const { error: updateError } = await admin.from("profiles").update({ must_change_password: false, must_sign_platform_contract: contractRequired }).eq("user_id", auth.user.id);
       if (updateError) return reply({ error: "Le changement de mot de passe n'a pas pu être validé." }, 500);
       const { data: resetCode } = await admin.from("password_reset_codes")
         .select("id,request_id,school_id,created_by").eq("user_id", auth.user.id)
@@ -98,7 +99,55 @@ Deno.serve(async (req: Request) => {
           if (auditError) console.error("[password-reset-requests] Audit completion:", auditError);
         } else console.error("[password-reset-requests] Code completion:", completionError);
       }
+      return reply({ success: true, contract_required: contractRequired });
+    }
+
+
+    if (action === "request-platform-contract-termination") {
+      const { data: profile, error: profileError } = await admin.from("profiles")
+        .select("user_id,school_id,role,display_name,first_name,last_name,platform_contract_signed_at")
+        .eq("user_id", auth.user.id).maybeSingle();
+      if (profileError || !profile) return reply({ error: "Profil utilisateur introuvable." }, 404);
+      if (profile.role !== "commercial_agent") return reply({ error: "Ce contrat est réservé aux agents commerciaux." }, 403);
+      if (!profile.platform_contract_signed_at) return reply({ error: "Aucun contrat signé à résilier." }, 409);
+      const { data: webmasters } = await admin.from("profiles").select("user_id")
+        .eq("role", "webmaster_admin").is("school_id", null);
+      if (!webmasters?.length) return reply({ error: "Aucun Webmaster disponible pour recevoir la demande." }, 503);
+      const displayName = profile.display_name || [profile.first_name, profile.last_name].filter(Boolean).join(" ") || "Utilisateur";
+      const { error: notifyError } = await admin.from("notifications").insert(webmasters.map((w: any) => ({
+        user_id: w.user_id, school_id: profile.school_id, notification_type: "platform_contract_termination",
+        title: "Demande de résiliation du contrat",
+        message: displayName + " demande la résiliation de son contrat Web School 241.",
+        reference_id: auth.user.id,
+      })));
+      if (notifyError) return reply({ error: "La demande n’a pas pu être transmise au Webmaster." }, 500);
       return reply({ success: true });
+    }
+
+    if (action === "sign-platform-contract") {
+      const signatureName = String(body.signature_name || "").trim().replace(/\s+/g, " ").slice(0, 160);
+      const phone = String(body.phone || "").trim().slice(0, 40);
+      const city = String(body.city || "").trim().slice(0, 100);
+      if (body.accepted !== true || signatureName.length < 4 || !phone || !city)
+        return reply({ error: "Le nom, le téléphone, la ville et l’acceptation des conditions sont obligatoires." }, 400);
+      const { data: profile, error: profileError } = await admin.from("profiles")
+        .select("user_id,role,must_sign_platform_contract,platform_contract_signed_at")
+        .eq("user_id", auth.user.id).maybeSingle();
+      if (profileError || !profile) return reply({ error: "Profil utilisateur introuvable." }, 404);
+      if (profile.role !== "commercial_agent") return reply({ error: "Ce contrat est réservé aux agents commerciaux." }, 403);
+      if (profile.must_sign_platform_contract !== true)
+        return reply({ error: "Aucun contrat n’est actuellement en attente pour ce compte." }, 409);
+      const signedAt = new Date().toISOString();
+      const { error: updateError } = await admin.from("profiles").update({
+        must_sign_platform_contract: false,
+        platform_contract_signature_name: signatureName,
+        platform_contract_phone: phone,
+        platform_contract_city: city,
+        platform_contract_version: "WS241-AGENT-COMMERCIAL-2026-01",
+        platform_contract_signed_at: signedAt
+      }).eq("user_id", auth.user.id).eq("must_sign_platform_contract", true);
+      if (updateError) return reply({ error: "La signature n’a pas pu être enregistrée : " + updateError.message }, 500);
+      return reply({ success: true, signed_at: signedAt });
     }
 
     if (!isGlobalWebmaster(actor)) return reply({ error: "Action réservée au Webmaster global." }, 403);
