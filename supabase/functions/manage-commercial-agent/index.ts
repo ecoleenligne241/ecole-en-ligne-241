@@ -139,8 +139,23 @@ Deno.serve(async (req: Request) => {
         if(!schoolId)return reply({error:"Choisissez un établissement."},400);
         const {data:school,error:schoolError}=await admin.from("schools").select("id,name").eq("id",schoolId).is("deleted_at",null).maybeSingle();
         if(schoolError||!school)return reply({error:"Établissement introuvable."},404);
-        const {data:existing}=await admin.from("commercial_agent_school_origins").select("id,agent_id,origin_status").eq("school_id",schoolId).maybeSingle();
-        if(existing)return reply({error:existing.agent_id===agent.id?"Cet apport est déjà enregistré dans votre dossier.":"Cet établissement est déjà attribué à un autre dossier d’apport."},409);
+        const {data:existing,error:existingError}=await admin.from("commercial_agent_school_origins").select("id,agent_id,origin_status").eq("school_id",schoolId).maybeSingle();
+        if(existingError)return reply({error:"Vérification du registre des apports impossible : "+existingError.message},500);
+        if(existing){
+          if(existing.agent_id===agent.id)return reply({error:"Cet établissement est déjà enregistré dans votre propre dossier. Aucune pénalité n’a été appliquée."},409);
+          const {data:originAgent,error:originAgentError}=await admin.from("commercial_agents").select("first_name,last_name,agent_code").eq("id",existing.agent_id).maybeSingle();
+          if(originAgentError)return reply({error:"Impossible d’identifier l’agent ayant déclaré cet établissement : "+originAgentError.message},500);
+          const {error:penaltyError}=await admin.from("commercial_agent_origin_penalties").insert({
+            agent_id:agent.id,school_id:schoolId,attempted_by:actor.user_id,penalty_amount_cfa:500,
+            reason:"duplicate_school_origin_attempt"
+          });
+          if(penaltyError)return reply({error:"L’établissement est déjà attribué à un autre agent, mais l’enregistrement de la pénalité a échoué : "+penaltyError.message},500);
+          const originAgentName=[originAgent?.first_name,originAgent?.last_name].filter(Boolean).join(" ")||originAgent?.agent_code||"un autre agent";
+          return reply({
+            error:"Attention : cet établissement a déjà été renseigné par l’agent "+originAgentName+". Toute tentative de déclaration en doublon est considérée comme une tentative de fraude et entraîne une pénalité de 500 FCFA par clic. Une pénalité de 500 FCFA vient d’être enregistrée.",
+            duplicate:true,penalty_amount_cfa:500,origin_agent_name:originAgentName
+          },409);
+        }
         const {error:insertError}=await admin.from("commercial_agent_school_origins").insert({school_id:schoolId,agent_id:agent.id,origin_status:"pending",commission_amount_cfa:10000,registered_by:actor.user_id});
         if(insertError)return reply({error:"Déclaration impossible : "+insertError.message},500);
         return reply({success:true,message:"Apport déclaré pour "+school.name+". Il attend la confirmation du Webmaster."});
