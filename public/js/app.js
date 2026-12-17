@@ -2339,48 +2339,54 @@ async function loadFriendsWorkspace(prefix="friends"){
  const showError=(node,msg)=>{if(node)node.innerHTML='<div class="empty">'+escapeHtml(msg)+'</div>'};
  try{
   await wsFriendHeartbeat();
-  const [requestRes,friendRes,onlineRes]=await Promise.all([
+  const [requestRes,sentRes,friendRes,onlineRes]=await Promise.all([
    client.rpc("ws241_list_friend_requests"),
+   client.rpc("ws241_list_sent_friend_requests"),
    client.rpc("ws241_list_friends"),
    client.rpc("ws241_online_contacts")
   ]);
-  for(const r of [requestRes,friendRes,onlineRes])if(r.error)throw r.error;
-  const requestRows=requestRes.data||[],friendRows=friendRes.data||[],onlineRows=onlineRes.data||[];
-  const personCard=(p,mode)=>{
-   const name=p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Membre Web School 241";
-   const sub=[p.position_title||p.role,p.school_name].filter(Boolean).join(" · ");
-   const avatar=p.avatar_url?'<img src="'+escapeHtml(p.avatar_url)+'" alt="" loading="lazy">':'<span class="ws-friend-avatar-fallback">'+escapeHtml(name.slice(0,1).toUpperCase())+'</span>';
+  for(const r of [requestRes,sentRes,friendRes,onlineRes])if(r.error)throw r.error;
+  const requestRows=requestRes.data||[],sentRows=sentRes.data||[],friendRows=friendRes.data||[],onlineRows=onlineRes.data||[];
+  const personName=p=>p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Membre Web School 241";
+  const personSub=p=>[p.position_title||p.role,p.school_name].filter(Boolean).join(" · ");
+  const avatar=p=>p.avatar_url?'<img src="'+escapeHtml(p.avatar_url)+'" alt="" loading="lazy">':'<span class="ws-friend-avatar-fallback">'+escapeHtml(personName(p).slice(0,1).toUpperCase())+'</span>';
+  const card=(p,mode)=>{
    let action="";
-   if(mode==="request")action='<div class="ws-friend-actions"><button type="button" class="btn primary" data-friend-accept="'+escapeHtml(p.requester_id)+'">Accepter</button><button type="button" class="btn secondary" data-friend-decline="'+escapeHtml(p.requester_id)+'">Décliner</button></div>';
+   if(mode==="request")action='<div class="ws-friend-actions"><button type="button" class="btn primary" data-friend-accept="'+escapeHtml(p.requester_id)+'">Accepter</button><button type="button" class="btn secondary" data-friend-decline="'+escapeHtml(p.requester_id)+'">Refuser</button></div>';
+   if(mode==="sent")action='<div class="ws-friend-actions"><span class="sub">En attente de réponse</span><button type="button" class="btn secondary" data-friend-cancel="'+escapeHtml(p.recipient_id)+'">Annuler</button></div>';
+   if(mode==="friend")action='<div class="ws-friend-actions"><button type="button" class="btn secondary" data-friend-remove="'+escapeHtml(p.user_id)+'">Retirer des amis</button></div>';
    if(mode==="search"){
-    const status=p.friendship_status==="accepted"?"Déjà ami(e)":p.friendship_status==="pending"?(p.requested_by_me?"Demande envoyée":"Demande reçue"):"Ajouter en ami";
-    action='<div class="ws-friend-actions"><button type="button" class="btn secondary" data-profile-like="'+escapeHtml(p.user_id)+'" data-liked="'+String(!!p.liked_by_me)+'">'+(p.liked_by_me?"♥":"♡")+' J’aime · '+Number(p.profile_likes||0)+'</button>'+(p.friendship_status==="accepted"?"":p.friendship_status==="pending"?"":'<button type="button" class="btn primary" data-friend-add="'+escapeHtml(p.user_id)+'">Ajouter en ami</button>')+'</div>';
+    const status=p.friendship_status==="accepted"?"Déjà ami(e)":p.friendship_status==="pending"?(p.requested_by_me?"Demande envoyée":"Demande reçue"):"";
+    action='<div class="ws-friend-actions"><button type="button" class="btn secondary" data-profile-like="'+escapeHtml(p.user_id)+'" data-liked="'+String(!!p.liked_by_me)+'">'+(p.liked_by_me?"♥":"♡")+' J’aime · '+Number(p.profile_likes||0)+'</button>'+(p.friendship_status==="accepted"?'<span class="sub">Ami(e)</span>':p.friendship_status==="pending"?'<span class="sub">'+status+'</span>':'<button type="button" class="btn primary" data-friend-add="'+escapeHtml(p.user_id)+'">Ajouter en ami</button>')+'</div>';
    }
-   return '<article class="ws-friend-row"><div class="ws-friend-avatar">'+avatar+'</div><div class="ws-friend-info"><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(sub||"Membre Web School 241")+'</small></div>'+action+'</article>';
+   return '<article class="ws-friend-row"><div class="ws-friend-avatar">'+avatar(p)+'</div><div class="ws-friend-info"><strong>'+escapeHtml(personName(p))+'</strong><small>'+escapeHtml(personSub(p)||"Membre Web School 241")+'</small></div>'+action+'</article>';
   };
-  requests.innerHTML=requestRows.map(p=>personCard(p,"request")).join("")||'<div class="empty">Aucune demande d’amitié en attente.</div>';
-  friends.innerHTML=friendRows.map(p=>personCard(p,"friend")).join("")||'<div class="empty">Ton répertoire d’amis est encore vide.</div>';
-  online.innerHTML=onlineRows.map(p=>'<article class="ws-friend-row ws-friend-online"><span class="ws-friend-presence-dot"></span><div class="ws-friend-info"><strong>'+escapeHtml(p.display_name||"Membre")+'</strong><small>'+escapeHtml([p.position_title||p.role,p.school_name].filter(Boolean).join(" · "))+'</small></div><span class="ws-friend-online-label">En ligne</span></article>').join("")||'<div class="empty">Aucun contact autorisé actuellement connecté.</div>';
-  const bindActions=()=>{
-   results.querySelectorAll("[data-friend-add]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await client.rpc("ws241_send_friend_request",{p_target:b.dataset.friendAdd});if(error){alert("Demande impossible : "+error.message);b.disabled=false;return}await runSearch();await loadFriendsWorkspace(prefix)});
-   requests.querySelectorAll("[data-friend-accept],[data-friend-decline]").forEach(b=>b.onclick=async()=>{b.disabled=true;const accept=b.hasAttribute("data-friend-accept"),id=b.dataset.friendAccept||b.dataset.friendDecline;const {error}=await client.rpc("ws241_respond_friend_request",{p_requester:id,p_accept:accept});if(error){alert("Réponse impossible : "+error.message);b.disabled=false;return}await loadFriendsWorkspace(prefix)});
-   results.querySelectorAll("[data-profile-like]").forEach(b=>b.onclick=async()=>{b.disabled=true;const liked=b.dataset.liked==="true";const {error}=await client.rpc("ws241_toggle_profile_like",{p_target:b.dataset.profileLike,p_like:!liked});if(error){alert("Action impossible : "+error.message);b.disabled=false;return}await runSearch()});
-  };
-  let searchVersion=0;
+  requests.innerHTML=requestRows.map(p=>card(p,"request")).join("")||'<div class="empty">Aucune demande d’amitié reçue.</div>';
+  let sent=host("SentRequests");
+  if(!sent){sent=document.createElement("div");sent.id=prefix+"SentRequests";sent.className="ws-friends-list";const heading=document.createElement("h3");heading.textContent="Demandes envoyées";requests.after(heading,sent);}
+  sent.innerHTML=sentRows.map(p=>card(p,"sent")).join("")||'<div class="empty">Aucune demande envoyée en attente.</div>';
+  friends.innerHTML=friendRows.map(p=>card(p,"friend")).join("")||'<div class="empty">Ton répertoire d’amis est encore vide.</div>';
+  online.innerHTML=onlineRows.map(p=>'<article class="ws-friend-row ws-friend-online"><span class="ws-friend-presence-dot"></span><div class="ws-friend-info"><strong>'+escapeHtml(personName(p))+'</strong><small>'+escapeHtml(personSub(p))+'</small></div><span class="ws-friend-online-label">En ligne</span></article>').join("")||'<div class="empty">Aucun ami connecté actuellement.</div>';
   const runSearch=async()=>{
-   const term=(search?.value||"").trim(),version=++searchVersion;
-   if(term.length<2){results.innerHTML='<div class="empty">Tape au moins deux lettres pour rechercher un membre dans Web School 241.</div>';return}
+   const term=(search?.value||"").trim();
+   if(term.length<2){results.innerHTML='<div class="empty">Tape au moins deux lettres pour rechercher un membre.</div>';return}
    results.innerHTML='<div class="empty">Recherche…</div>';
    const {data,error}=await client.rpc("ws241_search_people",{p_query:term});
-   if(version!==searchVersion)return;
    if(error){showError(results,"Recherche indisponible : "+error.message);return}
-   results.innerHTML=(data||[]).map(p=>personCard(p,"search")).join("")||'<div class="empty">Aucun profil trouvé.</div>';
-   bindActions();
+   results.innerHTML=(data||[]).map(p=>card(p,"search")).join("")||'<div class="empty">Aucun profil trouvé.</div>';
   };
-  if(search&&search.dataset.bound!=="true"){search.dataset.bound="true";search.addEventListener("input",runSearch)}
+  const bindActions=()=>{
+   results.querySelectorAll("[data-friend-add]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await client.rpc("ws241_send_friend_request",{p_target:b.dataset.friendAdd});if(error){alert("Demande impossible : "+error.message);b.disabled=false;return}await runSearch();await loadFriendsWorkspace(prefix)});
+   results.querySelectorAll("[data-profile-like]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await client.rpc("ws241_toggle_profile_like",{p_target:b.dataset.profileLike,p_like:b.dataset.liked!=="true"});if(error){alert("Action impossible : "+error.message);b.disabled=false;return}await runSearch()});
+   requests.querySelectorAll("[data-friend-accept],[data-friend-decline]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await client.rpc("ws241_respond_friend_request",{p_requester:b.dataset.friendAccept||b.dataset.friendDecline,p_accept:b.hasAttribute("data-friend-accept")});if(error){alert("Réponse impossible : "+error.message);b.disabled=false;return}await loadFriendsWorkspace(prefix)});
+   sent.querySelectorAll("[data-friend-cancel]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await client.rpc("ws241_cancel_friend_request",{p_recipient:b.dataset.friendCancel});if(error){alert("Annulation impossible : "+error.message);b.disabled=false;return}await loadFriendsWorkspace(prefix)});
+   friends.querySelectorAll("[data-friend-remove]").forEach(b=>b.onclick=async()=>{if(!confirm("Retirer cette personne de tes amis ?"))return;b.disabled=true;const {error}=await client.rpc("ws241_remove_friend",{p_target:b.dataset.friendRemove});if(error){alert("Retrait impossible : "+error.message);b.disabled=false;return}await loadFriendsWorkspace(prefix)});
+  };
+  if(search&&search.dataset.bound!=="true"){search.dataset.bound="true";search.addEventListener("input",async()=>{await runSearch();bindActions()})}
   bindActions();
   if(search?.value?.trim().length>=2)await runSearch();
-  if(!wsFriendHeartbeatTimer){wsFriendHeartbeatTimer=setInterval(async()=>{if(currentUser){await wsFriendHeartbeat();if((window.__wsCurrentPage||"")==="friends"||(window.__wsCurrentPage||"")==="friends-global")await loadFriendsWorkspace(prefix)}},45000)}
+  bindActions();
+  if(!wsFriendHeartbeatTimer){wsFriendHeartbeatTimer=setInterval(async()=>{if(currentUser){await wsFriendHeartbeat();if(["friends","friends-global"].includes(window.__wsCurrentPage||""))await loadFriendsWorkspace(prefix)}},45000)}
  }catch(error){
   showError(requests,"Chargement des demandes impossible : "+error.message);
   showError(friends,"Chargement du répertoire impossible : "+error.message);
