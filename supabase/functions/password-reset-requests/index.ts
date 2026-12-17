@@ -80,7 +80,7 @@ Deno.serve(async (req: Request) => {
         .select("user_id,must_change_password").eq("user_id", auth.user.id).maybeSingle();
       if (lookupError || !profile) return reply({ error: "Profil utilisateur introuvable." }, 404);
       if (profile.must_change_password !== true) return reply({ success: true });
-      const { error: updateError } = await admin.from("profiles").update({ must_change_password: false }).eq("user_id", auth.user.id);
+      const { error: updateError } = await admin.from("profiles").update({ must_change_password: false, must_sign_platform_contract: true }).eq("user_id", auth.user.id);
       if (updateError) return reply({ error: "Le changement de mot de passe n'a pas pu être validé." }, 500);
       const { data: resetCode } = await admin.from("password_reset_codes")
         .select("id,request_id,school_id,created_by").eq("user_id", auth.user.id)
