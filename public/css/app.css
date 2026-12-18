@@ -4042,6 +4042,11 @@ body.dashboard-fixed main>section#memberView:not(.hidden){
   font-size:10px!important;
   letter-spacing:.12em!important;
 }
+/* Les deux traits doivent se rapprocher du titre : le gauche s'aligne vers la droite,
+   le droit vers la gauche, sans déplacer le titre central. */
+.active-section-ribbon:not(.hidden)::before{justify-self:end!important}
+.active-section-ribbon:not(.hidden)::after{justify-self:start!important}
+
 @media(max-width:640px){
   body.dashboard-fixed main>section#memberView:not(.hidden){
     top:calc(var(--ws-top-height,96px) + var(--ws-ribbon-height,24px))!important;
