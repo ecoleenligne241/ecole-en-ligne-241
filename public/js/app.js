@@ -2639,7 +2639,7 @@ let schoolMessageContacts=[];
 function messageContactLabel(p){
  const name=p.display_name||"Membre";
  const role=roleName(p.role,p.gender||p.civility);
- const extra=p.role==="teacher"?(p.class_levels||[]).join(", "):p.service_title||"";
+ const extra=(p.role==="teacher"||(p.class_levels||[]).length)?(p.class_levels||[]).join(", "):p.service_title||"";
  return name+" — "+role+(extra?" · "+extra:"");
 }
 function populateMessageRecipients(kind){
@@ -2648,12 +2648,19 @@ function populateMessageRecipients(kind){
  let candidates=schoolMessageContacts.filter(p=>p.user_id!==self);
  if(kind==="direction")candidates=candidates.filter(p=>["school_founder","school_director"].includes(p.role));
  else if(kind==="secretariat")candidates=candidates.filter(p=>p.role==="school_staff"&&/secr[ée]tariat|secr[ée]taire/i.test(p.service_title||""));
- else if(kind==="all_staff")candidates=candidates.filter(p=>["school_staff"].includes(p.role)&&!/secr[ée]tariat|secr[ée]taire/i.test(p.service_title||""));
+ else if(kind==="teachers")candidates=candidates.filter(p=>p.role==="teacher"||(p.class_levels||[]).length>0);
+ else if(kind==="parents")candidates=candidates.filter(p=>p.role==="parent");
+ else if(kind==="all_staff")candidates=candidates.filter(p=>["school_staff","teacher"].includes(p.role));
  else if(kind==="direct")candidates=schoolMessageContacts.filter(p=>p.user_id!==self);
  candidates.sort((a,b)=>messageContactLabel(a).localeCompare(messageContactLabel(b),"fr"));
  select.innerHTML=candidates.map(p=>'<option value="'+p.user_id+'">'+escapeHtml(messageContactLabel(p))+'</option>').join("")||'<option disabled value="">Aucun destinataire disponible</option>';
  field.classList.toggle("hidden",!["direction","secretariat","teachers","parents","all_staff","direct"].includes(kind));
- hint.textContent=candidates.length?candidates.length+" personne(s) disponibles. Vous pouvez en sélectionner plusieurs.":"Aucun membre correspondant n’est encore enregistré.";
+ const singleRecipient=!["school_founder","school_director"].includes(currentProfile?.role)||kind==="parents";
+ hint.textContent=candidates.length?(candidates.length+" personne(s) autorisée(s). "+(singleRecipient?"Choisissez un seul correspondant pour préserver la confidentialité.":"Vous pouvez sélectionner plusieurs personnes.")):"Aucun membre correspondant n’est encore enregistré.";
+ select.multiple=!singleRecipient;
+ select.size=singleRecipient?1:6;
+ $("selectAllRecipients").classList.toggle("hidden",singleRecipient);
+ $("clearAllRecipients").classList.toggle("hidden",singleRecipient);
  $("selectAllRecipients").disabled=!candidates.length;$("clearAllRecipients").disabled=!candidates.length;
 }
 async function loadSchoolMessaging(){
@@ -2663,7 +2670,16 @@ async function loadSchoolMessaging(){
  const {data:people,error:peopleError}=await client.rpc("school_message_identity_directory",{p_school_id:schoolId});
  if(peopleError){$("schoolConversationList").textContent="Contacts indisponibles : "+peopleError.message;return}
  schoolMessageContacts=people||[];
- $("messageTargetType").onchange=()=>populateMessageRecipients($("messageTargetType").value);
+ const targetType=$("messageTargetType"),actorRole=currentProfile?.role;
+ const recipientOptions=actorRole==="parent"
+  ?[["direction","Direction / fondatrice"],["teachers","Enseignants de mes enfants"],["direct","Une personne autorisée"]]
+  :["school_founder","school_director"].includes(actorRole)
+   ?[["direction","Direction / fondatrice"],["secretariat","Secrétariat"],["teachers","Enseignants"],["parents","Parents d’élèves"],["all_staff","Équipe de l’établissement"],["direct","Une personne précise"]]
+   :[["direction","Direction / fondatrice"],["parents","Parents de mes élèves"],["all_staff","Équipe de l’établissement"],["direct","Une personne autorisée"]];
+ const previousKind=targetType.value;
+ targetType.innerHTML=recipientOptions.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join("");
+ targetType.value=recipientOptions.some(([value])=>value===previousKind)?previousKind:recipientOptions[0][0];
+ targetType.onchange=()=>populateMessageRecipients(targetType.value);
  $("selectAllRecipients").onclick=()=>[...$("messagePerson").options].forEach(o=>{if(!o.disabled)o.selected=true});
  $("clearAllRecipients").onclick=()=>[...$("messagePerson").options].forEach(o=>o.selected=false);
  populateMessageRecipients($("messageTargetType").value);
