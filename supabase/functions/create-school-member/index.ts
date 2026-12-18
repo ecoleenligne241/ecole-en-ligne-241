@@ -24,6 +24,8 @@ const roleTitles: Record<string,string> = {
 };
 const allowedStaffTitles = ["Personnel administratif", "Secrétariat", "Coordination pédagogique", "Vie scolaire", "Cantine", "Comptabilité", "Trésorerie"];
 const managedRoles = ["school_director","school_staff","teacher"];
+const rolePositionCodes: Record<string,string> = { school_director: "DIR", school_staff: "ADM", teacher: "ENS" };
+const managedPositionCodes = Object.values(rolePositionCodes);
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -98,9 +100,9 @@ Deno.serve(async (req: Request) => {
     const recordRole = async (uid: string, role: string, effectiveDate: string, customTitle?: string) => {
       await admin.from("staff_assignments").update({ is_active: false, ended_at: new Date(effectiveDate + "T00:00:00Z").toISOString() })
         .eq("school_id", schoolId).eq("user_id", uid).is("service_schedule_id", null)
-        .in("position_code", managedRoles).eq("is_active", true);
+        .in("position_code", managedPositionCodes).eq("is_active", true);
       const { error } = await admin.from("staff_assignments").insert({
-        school_id: schoolId, user_id: uid, position_code: role,
+        school_id: schoolId, user_id: uid, position_code: rolePositionCodes[role],
         position_title: role === "school_staff" && customTitle ? customTitle : roleTitles[role], assigned_at: new Date(effectiveDate + "T00:00:00Z").toISOString(),
         is_active: true, created_by: actor.user_id
       });
@@ -196,7 +198,7 @@ Deno.serve(async (req: Request) => {
         const [{ data: authUser }, { data: assignments }, { data: roleRows }] = await Promise.all([
           admin.auth.admin.getUserById(p.user_id),
           admin.from("classroom_teachers").select("classroom_id,classrooms(name)").eq("teacher_user_id", p.user_id).eq("school_id", schoolId),
-          admin.from("staff_assignments").select("assigned_at,position_title").eq("school_id", schoolId).eq("user_id", p.user_id).is("service_schedule_id", null).in("position_code", managedRoles).eq("is_active", true).order("assigned_at", {ascending:false}).limit(1)
+          admin.from("staff_assignments").select("assigned_at,position_title").eq("school_id", schoolId).eq("user_id", p.user_id).is("service_schedule_id", null).in("position_code", managedPositionCodes).eq("is_active", true).order("assigned_at", {ascending:false}).limit(1)
         ]);
         return { ...p, email: authUser?.user?.email || "", effective_date: roleRows?.[0]?.assigned_at || null, position_title: roleRows?.[0]?.position_title || roleTitles[p.role] || "", classrooms: (assignments || []).map((a: any) => ({ id: a.classroom_id, name: a.classrooms?.name || "" })) };
       }));
@@ -256,7 +258,7 @@ Deno.serve(async (req: Request) => {
         if (error) return reply({ error: "Retrait du poste impossible : " + error.message }, 500);
         await syncClass(uid, "former_staff", null);
         await admin.from("staff_assignments").update({ is_active: false, ended_at: new Date().toISOString() })
-          .eq("school_id", schoolId).eq("user_id", uid).is("service_schedule_id", null).in("position_code", managedRoles).eq("is_active", true);
+          .eq("school_id", schoolId).eq("user_id", uid).is("service_schedule_id", null).in("position_code", managedPositionCodes).eq("is_active", true);
         await notify(uid, "Fin de votre fonction", "Vos droits d’accès à cet établissement ont été retirés. Contactez la direction si vous pensez qu’il s’agit d’une erreur.");
         return reply({
           success: true,
@@ -272,7 +274,7 @@ Deno.serve(async (req: Request) => {
       const effectiveDate = String(body.effective_date || new Date().toISOString().slice(0,10));
       const classId = String(body.classroom_id || "");
       const requestedTitle = String(body.position_title || "").trim();
-      const { data: activeAssignment } = await admin.from("staff_assignments").select("position_title").eq("school_id", schoolId).eq("user_id", uid).is("service_schedule_id", null).in("position_code", managedRoles).eq("is_active", true).order("assigned_at", {ascending:false}).limit(1).maybeSingle();
+      const { data: activeAssignment } = await admin.from("staff_assignments").select("position_title").eq("school_id", schoolId).eq("user_id", uid).is("service_schedule_id", null).in("position_code", managedPositionCodes).eq("is_active", true).order("assigned_at", {ascending:false}).limit(1).maybeSingle();
       const currentPositionTitle = activeAssignment?.position_title || roleTitles[target.role] || "";
       const positionTitle = role === "school_staff" && allowedStaffTitles.includes(requestedTitle) ? requestedTitle : (role === "school_staff" ? (currentPositionTitle || roleTitles[role]) : roleTitles[role]);
       if (role === "school_staff" && requestedTitle && !allowedStaffTitles.includes(requestedTitle)) return reply({ error: "Fonction administrative non autorisée." }, 400);
