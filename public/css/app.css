@@ -4151,3 +4151,12 @@ body.ws241-opening-active>.shell{visibility:hidden!important;pointer-events:none
 body.ws241-opening-active>#platformOpeningSplash{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100vh!important;z-index:2147483647!important;display:grid!important;place-items:center!important;margin:0!important;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom)!important;box-sizing:border-box!important}
 #platformOpeningSplash img{opacity:1!important;animation:wsOpenPop 1s cubic-bezier(.2,.9,.3,1.3) both!important}
 body.ws241-opening-active>#platformOpeningSplash.leaving{pointer-events:none!important}
+
+
+/* Accueil fondateur : tableau de bord plus lisible et mieux réparti. */
+.school-summary-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px}
+.school-summary-metric{display:flex;flex-direction:column;justify-content:space-between;min-height:112px;padding:13px}
+.school-summary-metric>strong{font-size:1.45rem;font-variant-numeric:tabular-nums}
+.school-summary-inventory{margin-top:2px}
+.school-summary-resource-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+@media(max-width:520px){.school-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.school-summary-metric{min-height:104px;padding:10px}.school-summary-metric>strong{font-size:1.25rem}}
