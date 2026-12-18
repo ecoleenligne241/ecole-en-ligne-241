@@ -1935,7 +1935,7 @@ async function loadPasswordResetRequests(){
   else if(failed||expired||codeRow?.invalidated_at){stateTag.style.color="#b42318";stateTag.style.background="#fef0ef"}
   else{stateTag.style.color="#8a6500";stateTag.style.background="#fff7db"}
   const actions=card.querySelector(".profile-actions"),msg=card.querySelector('[role="status"]');
-  const b=document.createElement("button");b.className="btn primary";b.type="button";b.textContent="Générer un code de 7 minutes";
+  const b=document.createElement("button");b.className="btn primary";b.type="button";b.textContent="Générer un code de 24 heures";
   b.addEventListener("click",async()=>{
    if(!confirm("Générer un nouveau code temporaire pour "+r.requester_name+" ? Tout ancien code sera invalidé."))return;
    b.disabled=true;b.textContent="Génération…";
@@ -1949,7 +1949,7 @@ async function loadPasswordResetRequests(){
     messenger.addEventListener("click",()=>{document.querySelector('#drawerMenu [data-page="messaging-hub"]')?.click();setTimeout(()=>document.getElementById("openPlatformMessaging")?.click(),250);});
     msg.append(label,document.createTextNode(" "),copy,document.createTextNode(" "),messenger);
     const currentStateTag=card.querySelector(".tag");if(currentStateTag){currentStateTag.textContent="Code en attente d’utilisation";currentStateTag.style.color="#8a6500";currentStateTag.style.background="#fff7db";}
-    msg.style.fontWeight="800";msg.style.userSelect="text";b.textContent="Code généré · 7 min";
+    msg.style.fontWeight="800";msg.style.userSelect="text";b.textContent="Code généré · 24 h";
    }catch(err){msg.textContent="Échec : "+err.message;b.disabled=false;b.textContent="Réessayer";}
   });
   actions.append(b);box.append(card);
