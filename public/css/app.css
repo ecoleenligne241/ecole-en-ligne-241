@@ -4160,3 +4160,20 @@ body.ws241-opening-active>#platformOpeningSplash.leaving{pointer-events:none!imp
 .school-summary-inventory{margin-top:2px}
 .school-summary-resource-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
 @media(max-width:520px){.school-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.school-summary-metric{min-height:104px;padding:10px}.school-summary-metric>strong{font-size:1.25rem}}
+
+/* Service et promo : espace d’administration et fil public commun. */
+.service-promo-form{display:grid;gap:11px;padding:14px;border:1px solid var(--line,#e4e9e5);border-radius:14px;background:var(--surface,#fff);margin:12px 0 20px}
+.service-promo-period{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.service-promo-admin-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.service-promo-admin-card{min-width:0;border:1px solid var(--line,#e4e9e5);border-radius:13px;padding:12px;background:var(--surface,#fff);display:grid;gap:7px}
+.service-promo-admin-card h3,.service-promo-public-card h3{margin:2px 0;font-size:1rem}
+.service-promo-admin-card p,.service-promo-public-card p{margin:0;white-space:normal;overflow-wrap:anywhere}
+.service-promo-card-head{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.service-promo-type{display:inline-flex;align-items:center;width:max-content;padding:4px 8px;border-radius:20px;background:#e8f3ec;color:#14613d;font-size:.72rem;font-weight:750}
+.service-promo-status{font-size:.75rem;color:var(--muted,#667085)}
+.service-promo-card-actions{display:flex;justify-content:flex-end;margin-top:5px}
+.service-promo-school{display:block;margin-top:6px;font-size:.8rem;color:var(--muted,#667085)}
+.service-promo-responsible,.service-promo-conditions,.service-promo-dates{font-size:.82rem;color:var(--muted,#667085)}
+.service-promo-public-card{display:grid;gap:9px}
+.service-promo-public-card .blog-card-head{align-items:flex-start}
+@media(max-width:520px){.service-promo-period{grid-template-columns:1fr}.service-promo-form{padding:10px}}
