@@ -4143,3 +4143,11 @@ body:has(#platformOpeningSplash:not(.hidden)) .shell>header.top{
  from{opacity:1;transform:scale(.84) rotate(-4deg)}
  to{opacity:1;transform:scale(1) rotate(0)}
 }
+
+
+/* CODE 01 — ouverture universelle sans navbar ni interface avant la connexion */
+body.ws241-opening-active{overflow:hidden!important;min-height:100vh;min-height:100dvh}
+body.ws241-opening-active>.shell{visibility:hidden!important;pointer-events:none!important}
+body.ws241-opening-active>#platformOpeningSplash{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100vh!important;z-index:2147483647!important;display:grid!important;place-items:center!important;margin:0!important;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom)!important;box-sizing:border-box!important}
+#platformOpeningSplash img{opacity:1!important;animation:wsOpenPop 1s cubic-bezier(.2,.9,.3,1.3) both!important}
+body.ws241-opening-active>#platformOpeningSplash.leaving{pointer-events:none!important}
