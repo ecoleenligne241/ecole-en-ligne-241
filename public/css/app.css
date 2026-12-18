@@ -4129,3 +4129,17 @@ body.dashboard-fixed:has(#activeSectionRibbon.hidden) #ws-navbar-snow{top:var(--
 .message-compose .message-send-icon{width:44px!important;height:44px!important;min-width:44px!important;flex:0 0 44px!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center!important;font-size:0!important}
 .message-compose .message-send-icon::before{content:"➤";display:block;font-size:23px!important;line-height:1!important;transform:rotate(-20deg) translateX(-1px)!important}
 .message-compose .message-send-icon:disabled{opacity:.55!important}
+
+
+/* Démarrage : garder le logo du bandeau supérieur visible pendant l'animation plein écran. */
+body:has(#platformOpeningSplash:not(.hidden)) .shell>header.top{
+ position:relative!important;z-index:1201!important;
+}
+#platformOpeningSplash #platformOpeningSplashImage{
+ opacity:1!important;visibility:visible!important;
+ animation:wsOpenPop 1s cubic-bezier(.2,.9,.3,1.3) both!important;
+}
+@keyframes wsOpenPop{
+ from{opacity:1;transform:scale(.84) rotate(-4deg)}
+ to{opacity:1;transform:scale(1) rotate(0)}
+}
