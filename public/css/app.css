@@ -3991,15 +3991,17 @@ body.parent-scroll-mode main textarea::placeholder{
 #platformOpeningSplash #platformOpeningSplashImage{width:min(58vw,250px);height:min(58vw,250px);object-fit:contain;border-radius:50%;background:#fff;padding:10px;box-sizing:border-box;border:1px solid #e7eee9;box-shadow:0 14px 38px #14764b20}
 
 
-/* B 241 — bandeau commun à tous les espaces authentifiés. La ligne tricolore traverse toute la largeur; le titre reste centré et fixe sous la navbar. */
+/* B 241 — repère commun : libellé centré, deux courts traits tricolores latéraux.
+   La ligne fluorescente animée de la navbar reste indépendante. */
 body.dashboard-fixed #activeSectionRibbon:not(.hidden){
- display:flex!important;position:sticky!important;top:var(--ws-top-height,58px)!important;z-index:100009!important;
+ display:grid!important;position:sticky!important;top:var(--ws-top-height,58px)!important;z-index:100009!important;
  flex:0 0 var(--ws-ribbon-height,27px)!important;height:var(--ws-ribbon-height,27px)!important;min-height:var(--ws-ribbon-height,27px)!important;
- box-sizing:border-box!important;padding-top:3px!important;
- background:linear-gradient(90deg,#14764b 0%,#14764b 33.333%,#f3c623 33.333%,#f3c623 66.666%,#1769a6 66.666%,#1769a6 100%) top left/100% 3px no-repeat,linear-gradient(90deg,#ffffffef,#fff 50%,#ffffffef)!important;
+ box-sizing:border-box!important;padding:0!important;
+ background:linear-gradient(90deg,#ffffffef,#fff 50%,#ffffffef)!important;
  color:#1769a6!important;text-align:center!important;justify-content:center!important;align-items:center!important;
 }
-body.dashboard-fixed #activeSectionRibbon:not(.hidden)::before,body.dashboard-fixed #activeSectionRibbon:not(.hidden)::after{content:none!important}
+body.dashboard-fixed #activeSectionRibbon:not(.hidden)::before,
+body.dashboard-fixed #activeSectionRibbon:not(.hidden)::after{content:""!important;}
 
 
 /* PB PAGE 50 — le bandeau B241 doit rester entièrement visible au-dessus de chaque espace. */
@@ -4027,7 +4029,7 @@ body.dashboard-fixed main>section#memberView:not(.hidden){
   display:block!important;
   content:""!important;
   width:100%!important;
-  max-width:82px!important;
+  max-width:42px!important;
   height:3px!important;
   min-width:22px!important;
   margin:0!important;
@@ -4056,7 +4058,7 @@ body.dashboard-fixed main>section#memberView:not(.hidden){
   .active-section-ribbon:not(.hidden)::after{
     min-width:20px!important;
     height:3px!important;
-    max-width:52px!important;
+    max-width:34px!important;
   }
 }
 
