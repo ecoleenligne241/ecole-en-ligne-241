@@ -261,9 +261,6 @@ Deno.serve(async (req: Request) => {
         title: "Votre mot de passe a été réinitialisé",
         message: "La direction a réinitialisé votre mot de passe. Utilisez le mot de passe temporaire communiqué par votre responsable puis choisissez immédiatement un nouveau mot de passe personnel."
       });
-      await admin.from("password_reset_audit").insert({
-        user_id: uid, school_id: schoolId, handled_by: actor.user_id, action: "staff_password_reset_by_school_head"
-      });
       return reply({ success: true, temporary_password: temporaryPassword, person_name: target.display_name || [target.first_name, target.last_name].filter(Boolean).join(" "), message: "Mot de passe temporaire généré. Communiquez-le directement au membre concerné." });
     }
 
