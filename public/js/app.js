@@ -708,7 +708,7 @@ function setupQuickNav(view){
  /* Sécuriser la position du panneau : il doit être enfant direct de main, jamais enfermé dans une vue masquée. */
  if(jspPanel&&mainRoot&&jspPanel.parentElement!==mainRoot)mainRoot.insertBefore(jspPanel,$("studentWorkspace")||null);
  /* Les panneaux administratifs doivent être des enfants directs de main : certaines anciennes sections les enfermaient dans studentWorkspace/webmasterGlobalStats, ce qui les rendait invisibles malgré le clic du menu. */
- ["canteenWorkspace","schoolContractPanel","accountSettingsPanel","schoolBrandingPanel","adminManagementPanel"].forEach(id=>{const node=$(id);if(node&&mainRoot&&node.parentElement!==mainRoot)mainRoot.appendChild(node)});
+ ["canteenWorkspace","schoolContractPanel","accountSettingsPanel","schoolBrandingPanel","adminManagementPanel","platformMessagingPanel","schoolMessagingPanel","messagingHubPanel"].forEach(id=>{const node=$(id);if(node&&mainRoot&&node.parentElement!==mainRoot)mainRoot.appendChild(node)});
  if(role==="commercial_agent"){const schoolStorageHome=$("memberNewBase");schoolStorageHome?.classList.add("hidden");if(schoolStorageHome)schoolStorageHome.style.setProperty("display","none","important");}
  const items=role==="commercial_agent"?[...$("memberView").querySelectorAll("[data-nav-page]")].filter(node=>node.id!=="memberNewBase").concat([$("commercialAgentPortal"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("schoolMessagingPanel"),$("messagingHubPanel")].filter(Boolean)):
  wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("schoolMessagingPanel"),$("messagingHubPanel")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("messagingHubPanel")];
@@ -733,10 +733,10 @@ function setupQuickNav(view){
 
   if(role==="parent"&&!currentProfile?.school_id&&!currentSchoolData?.id&&(page==="home"||page==="blog"))page="establishments";
   nav.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  items.forEach(n=>{if(!n)return;const sharedPageById={commercialAgentPortal:"home",friendsPanel:"friends",parentJspPanel:"jsp",agentAlmadaPanel:"almada",accountSettingsPanel:"settings",messagingHubPanel:"messaging-hub",platformMessagingPanel:"messaging-hub",schoolMessagingPanel:"messaging-hub"};let p=n.dataset.navPage||sharedPageById[n.id]||(n.id==="studentWorkspace"?"students":"");const active=(p===page||(n.id==="canteenWorkspace"&&page==="canteen"&&role==="parent"))&&!(n.id==="classroomPlacesPanel"&&!["school_founder","school_director"].includes(role))&&!(n.id==="schoolPeoplePanel"&&!["school_founder","school_director"].includes(role))&&!(n.id==="adminManagementPanel"&&role==="school_staff"&&!(typeof adminIsSecretary==="function"&&adminIsSecretary()));n.classList.toggle("hidden",!active);n.classList.toggle("ws-page-hidden",!active);if(!active){n.style.setProperty("display","none","important");n.style.removeProperty("visibility");n.style.removeProperty("opacity");}else{n.style.removeProperty("display");n.style.setProperty("display",n.id==="messagingHubPanel"?"flex":"block","important");n.style.setProperty("visibility","visible","important");n.style.setProperty("opacity","1","important");n.style.setProperty("position","relative","important");n.style.setProperty("z-index","1","important");}});const selectedItems=items.filter(n=>n&&!n.classList.contains("hidden"));selectedItems.forEach(n=>{let parent=n.parentElement;while(parent&&parent!==mainRoot&&parent!==document.body){if(parent.id==="studentWorkspace"){parent.classList.remove("hidden");parent.style.removeProperty("display");parent.style.setProperty("display","block","important");parent.style.setProperty("visibility","visible","important");}parent=parent.parentElement;}});
+  items.forEach(n=>{if(!n)return;const sharedPageById={commercialAgentPortal:"home",friendsPanel:"friends",parentJspPanel:"jsp",agentAlmadaPanel:"almada",accountSettingsPanel:"settings",messagingHubPanel:"messaging-hub",platformMessagingPanel:"messaging-platform-thread",schoolMessagingPanel:"messaging-school-thread"};let p=sharedPageById[n.id]||n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");const active=(p===page||(n.id==="canteenWorkspace"&&page==="canteen"&&role==="parent"))&&!(n.id==="classroomPlacesPanel"&&!["school_founder","school_director"].includes(role))&&!(n.id==="schoolPeoplePanel"&&!["school_founder","school_director"].includes(role))&&!(n.id==="adminManagementPanel"&&role==="school_staff"&&!(typeof adminIsSecretary==="function"&&adminIsSecretary()));n.classList.toggle("hidden",!active);n.classList.toggle("ws-page-hidden",!active);if(!active){n.style.setProperty("display","none","important");n.style.removeProperty("visibility");n.style.removeProperty("opacity");}else{n.style.removeProperty("display");n.style.setProperty("display",n.id==="messagingHubPanel"?"flex":"block","important");n.style.setProperty("visibility","visible","important");n.style.setProperty("opacity","1","important");n.style.setProperty("position","relative","important");n.style.setProperty("z-index","1","important");}});const selectedItems=items.filter(n=>n&&!n.classList.contains("hidden"));selectedItems.forEach(n=>{let parent=n.parentElement;while(parent&&parent!==mainRoot&&parent!==document.body){if(parent.id==="studentWorkspace"){parent.classList.remove("hidden");parent.style.removeProperty("display");parent.style.setProperty("display","block","important");parent.style.setProperty("visibility","visible","important");}parent=parent.parentElement;}});
   document.body.classList.toggle("account-settings-open",page==="settings");
   /* Les pages partagées sont rendues directement dans <main>. Masquer la vue membre fixe pendant leur affichage évite qu’elle reste au-dessus et crée un écran blanc, notamment pour les agents. */
-  const standaloneMemberPage=["settings","messaging-hub","jsp"].includes(page);
+  const standaloneMemberPage=["settings","messaging-hub","messaging-platform-thread","messaging-school-thread","jsp"].includes(page);
   const memberRoot=$("memberView");
   if(memberRoot&&!wm){memberRoot.classList.toggle("hidden",standaloneMemberPage);if(standaloneMemberPage)memberRoot.style.setProperty("display","none","important");else memberRoot.style.removeProperty("display");}
   /* Le panneau JSP est un panneau partagé placé directement dans main : le gérer explicitement évite qu'un parent de navigation le laisse masqué. */
@@ -748,6 +748,8 @@ function setupQuickNav(view){
   if(page==="messaging-hub"&&pendingSharedPostId){setTimeout(()=>{const status=$("messageStartStatus");if(status)status.textContent="La photo est prête à être partagée. Choisissez un destinataire, puis envoyez-la dans la conversation."},0)}
   if(role==="parent"&&page!=="parent-school"){document.documentElement.style.setProperty("--g","#14764b");document.documentElement.style.setProperty("--gd","#0d5637");document.documentElement.style.setProperty("--y","#f3c623")}
   if(page==="messaging-hub"){activeSchoolConversationId=null;activePlatformConversationId=null;loadMessagingInbox();}
+  if(page==="messaging-platform-thread")loadPlatformMessaging();
+  if(page==="messaging-school-thread")loadSchoolMessaging();
   if(wm&&page==="accounting")refreshAccounting();
    if(wm&&page==="students")refreshWebmasterGlobalStats();
    if(page==="canteen")loadCanteenOperations();if(page==="students"){loadAttendanceWorkspace();if(["school_founder","school_director"].includes(role))loadClassroomPlaces();}if(page==="settings")loadAccountSettings();if(page==="home"&&role!=="commercial_agent"){loadSchoolHome();renderSchoolAllocatedMemory();}if(page==="services"){loadSchoolServiceSchedules();loadSchoolAnnouncementsAdmin();}
@@ -824,7 +826,9 @@ $("openPlatformMessaging")?.addEventListener("click",()=>showMessagingChannel("o
   }));
  }
  function setMessagingLegacyPage(kind){
-  const page="messaging-legacy";window.__webschoolNavigate?.(page);
+  const isWebmaster=currentProfile?.role==="webmaster_admin";
+  const page=isWebmaster?"messaging-legacy":(kind==="platform"?"messaging-platform-thread":"messaging-school-thread");
+  window.__webschoolNavigate?.(page);
   const panel=kind==="platform"?$("platformMessagingPanel"):$("schoolMessagingPanel");
   panel?.classList.remove("hidden");panel?.style.setProperty("display","block","important");
  }
@@ -864,6 +868,7 @@ $("openPlatformMessaging")?.addEventListener("click",()=>showMessagingChannel("o
    renderMessagingInbox();
   }catch(error){host.innerHTML='<div class="empty">Impossible de charger les messages : '+escapeHtml(error.message||String(error))+'</div>'}
  }
+ $("newMessageFab")?.addEventListener("click",()=>{const isWebmaster=currentProfile?.role==="webmaster_admin";const kind=isWebmaster?"platform":"school";setMessagingLegacyPage(kind);const panel=$(isWebmaster?"platformMessagingPanel":"schoolMessagingPanel");const form=$(isWebmaster?"platformMessageNewForm":"messageNewForm");if(panel&&form){setTimeout(()=>{form.classList.add("message-form-open");const toggle=panel.querySelector("[data-message-new-toggle]");if(toggle)toggle.textContent="Fermer le nouveau message";form.scrollIntoView({block:"nearest",behavior:"smooth"});},0);}});
  $("messagingHistorySearch")?.addEventListener("input",renderMessagingInbox);
  $("messagingRefresh")?.addEventListener("click",loadMessagingInbox);
  $("messagingHubPanel")?.querySelectorAll("[data-message-filter]").forEach(button=>button.addEventListener("click",()=>{messagingInboxFilter=button.dataset.messageFilter;$("messagingHubPanel").querySelectorAll("[data-message-filter]").forEach(b=>b.classList.toggle("active",b===button));renderMessagingInbox()}));
@@ -2620,7 +2625,7 @@ function ensureMessageInboxControls(panelId,formId,layoutId,threadId){
  const panel=$(panelId),form=$(formId),layout=$(layoutId);if(!panel||!form||!layout)return;
  let toggle=panel.querySelector("[data-message-new-toggle]");
  if(!toggle){toggle=document.createElement("button");toggle.type="button";toggle.className="btn secondary message-new-toggle";toggle.dataset.messageNewToggle="1";toggle.textContent="＋ Nouveau message";form.parentElement.insertBefore(toggle,form);toggle.addEventListener("click",()=>{form.classList.toggle("message-form-open");toggle.textContent=form.classList.contains("message-form-open")?"Fermer le nouveau message":"＋ Nouveau message";if(form.classList.contains("message-form-open"))form.scrollIntoView({block:"nearest",behavior:"smooth"})})}
- const thread=$(threadId);if(thread&&!thread.dataset.backControl){thread.dataset.backControl="1";thread.addEventListener("click",e=>{if(e.target.closest("[data-message-back]")){layout.classList.remove("message-thread-open");layout.classList.add("message-inbox-open");}})}
+ const thread=$(threadId);if(thread&&!thread.dataset.backControl){thread.dataset.backControl="1";thread.addEventListener("click",e=>{if(e.target.closest("[data-message-back]")){layout.classList.remove("message-thread-open");layout.classList.add("message-inbox-open");if(panelId==="platformMessagingPanel"||panelId==="schoolMessagingPanel"){window.__webschoolNavigate?.("messaging-hub");loadMessagingInbox();}}})}
  layout.classList.add("message-inbox-open");
 }
 
