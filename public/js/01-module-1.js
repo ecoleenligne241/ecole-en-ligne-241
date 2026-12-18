@@ -7,6 +7,11 @@
   var timer = window.setTimeout(function () {
     if (completed) return;
     var splash = document.getElementById("platformOpeningSplash");
+    if (!document.body.classList.contains("ws241-opening-active") && (!splash || splash.classList.contains("hidden"))) {
+      completed = true;
+      return;
+    }
+    var splashUnused = document.getElementById("platformOpeningSplash");
     var body = document.body;
     if (splash && !splash.classList.contains("hidden")) {
       splash.classList.add("leaving");
