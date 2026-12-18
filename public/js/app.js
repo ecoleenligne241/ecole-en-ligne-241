@@ -308,6 +308,8 @@ function renderWebmasterMapList(){
  }
 }
 
+function adminIsSecretary(){return currentProfile?.role==="school_staff"&&/secr[ée]taire|secr[ée]tariat/i.test(currentProfile?.position_title||"")}
+function isServicePromoAdmin(){return ["school_founder","school_director"].includes(currentProfile?.role)||adminIsSecretary()}
 function setupQuickNav(view){
  const nav=$(view==="webmasterView"?"webmasterNav":"memberNav");if(!nav)return;
  // Menu Webmaster : Accueil puis Personnel. Les paramètres du compte et la déconnexion
@@ -689,11 +691,11 @@ function setupQuickNav(view){
 
  // Pour les fondateurs/fondatrices, conserver uniquement Accueil, Personnel et Paramètres.
  if(role==="commercial_agent"){
-  const allowedAgentPages=new Set(["home","friends","messaging-hub","jsp","almada","settings"]);
+  const allowedAgentPages=new Set(["home","friends","messaging-hub","jsp","almada","settings","blog-general"]);
   nav.querySelectorAll("button[data-page]").forEach(button=>{if(!allowedAgentPages.has(button.dataset.page))button.remove()});
  }
  if(!wm&&role==="school_founder"){
-  const allowed=new Set(["home","admin","students","settings"]);
+  const allowed=new Set(["home","admin","students","settings","service-promo","blog-general"]);
   nav.querySelectorAll("button[data-page]").forEach(button=>{if(!allowed.has(button.dataset.page))button.remove()});
   if(!nav.querySelector('button[data-page="home"]')){
    const homeButton=document.createElement("button");homeButton.type="button";homeButton.dataset.page="home";homeButton.textContent="Accueil";nav.appendChild(homeButton);
@@ -702,6 +704,10 @@ function setupQuickNav(view){
   if(!personnelButton){personnelButton=document.createElement("button");personnelButton.type="button";personnelButton.dataset.page="admin";nav.appendChild(personnelButton)}
   personnelButton.textContent="Personnel";
  }
+ // Le Blog général est consultable par tous les comptes authentifiés.
+ if(!wm&&!nav.querySelector('button[data-page="blog-general"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="blog-general">Blog général</button>');
+ // Les offres ne peuvent être créées et administrées que par la direction, la fondatrice ou le secrétariat.
+ if(!wm&&isServicePromoAdmin()&&!nav.querySelector('button[data-page="service-promo"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="service-promo">Service et promo</button>');
  // Le répertoire Amis est accessible à tous les comptes authentifiés.
  if(!wm&&!nav.querySelector('button[data-page="friends"]')){const b=document.createElement("button");b.type="button";b.dataset.page="friends";b.textContent="Amis";nav.appendChild(b);}
  // Le Webmaster dispose également d’une entrée Messagerie dans son menu latéral.
@@ -724,7 +730,7 @@ function setupQuickNav(view){
  }).forEach(button=>nav.appendChild(button));
  // Menu plat : chaque rubrique est un bouton unique, sans accordéon ni sous-menu.
  const pageButtons=[...nav.querySelectorAll("button[data-page]")];
- const shortLabels={schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",almada:"Almada",settings:"Paramètres",home:"Accueil",friends:"Amis",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","parent-password":"Accès parent"};
+ const shortLabels={schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",almada:"Almada",settings:"Paramètres",home:"Accueil",friends:"Amis",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","blog-general":"Blog général","service-promo":"Service et promo","parent-password":"Accès parent"};
  pageButtons.forEach(button=>{const key=button.dataset.page;if(shortLabels[key])button.textContent=shortLabels[key]});
  nav.replaceChildren();
  pageButtons.forEach(button=>nav.appendChild(button));
@@ -762,7 +768,7 @@ function setupQuickNav(view){
   const sectionRibbon=$("activeSectionRibbon");
   if(sectionRibbon){
    const sectionButton=nav.querySelector('button[data-page="'+String(page).replace(/["\\]/g,"")+'"]');
-   const sectionTitle=sectionButton?.textContent?.trim()||({friends:"Amis",schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",settings:"Paramètres",home:"Accueil",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","parent-password":"Accès parent","messaging-hub":"Messagerie","messaging-platform-thread":"Messagerie","messaging-school-thread":"Messagerie"})[page]||"";
+   const sectionTitle=sectionButton?.textContent?.trim()||({friends:"Amis",schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",settings:"Paramètres",home:"Accueil",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","parent-password":"Accès parent","messaging-hub":"Messagerie","messaging-platform-thread":"Messagerie","messaging-school-thread":"Messagerie","blog-general":"Blog général","service-promo":"Service et promo"})[page]||"";
    sectionRibbon.textContent=sectionTitle.toLocaleUpperCase("fr");
    const ribbonEnabled=!!currentProfile; // Gabarit B 241 commun à tous les rôles authentifiés.
    sectionRibbon.classList.toggle("hidden",!ribbonEnabled||!sectionTitle);
@@ -780,7 +786,7 @@ function setupQuickNav(view){
   if(jspPanel){if(page==="jsp"){jspPanel.classList.remove("hidden");jspPanel.style.setProperty("display","block","important");jspPanel.style.setProperty("visibility","visible","important");jspPanel.style.setProperty("opacity","1","important");}else{jspPanel.classList.add("hidden");jspPanel.style.removeProperty("display");jspPanel.style.removeProperty("visibility");jspPanel.style.removeProperty("opacity");}}
   closeDrawer();
   if(page==="almada")loadAgentAlmada();if(page==="home"&&role==="commercial_agent")loadAgentDashboard();if(page==="settings")loadAccountSettings();if(page==="services")loadManagedServices();if(page==="admin"){if(wm)loadAdminSchoolOptions();else{setupSchoolPersonnelControls();loadSchoolPersonnelPanel();if(["school_founder","school_director"].includes(role))loadAdminClassOptions();}}
-  if(page==="blog")loadSchoolBlog();if(page==="friends")loadFriendsWorkspace("friends");
+  if(page==="blog")loadSchoolBlog();if(page==="service-promo")loadSchoolServicePromos();if(page==="blog-general")loadPlatformServicePromoBlog();if(page==="friends")loadFriendsWorkspace("friends");
    if(page==="accounting-school")loadSchoolCashbook();
   if(page==="messaging-hub"&&pendingSharedPostId){setTimeout(()=>{const status=$("messageStartStatus");if(status)status.textContent="La photo est prête à être partagée. Choisissez un destinataire, puis envoyez-la dans la conversation."},0)}
   if(role==="parent"&&page!=="parent-school"){document.documentElement.style.setProperty("--g","#14764b");document.documentElement.style.setProperty("--gd","#0d5637");document.documentElement.style.setProperty("--y","#f3c623")}
@@ -2538,6 +2544,60 @@ async function loadWebmasterGlobalBlog(){
  }catch(error){host.innerHTML='<div class="empty">Consultation globale impossible : '+escapeHtml(error.message)+'</div>';status.textContent="Vérifie les autorisations du blog Webmaster."}
 }
 
+async function loadSchoolServicePromos(){
+ const host=$("schoolServicePromoRows"),status=$("schoolServicePromoStatus"),form=$("schoolServicePromoForm");
+ if(!host||!currentProfile?.school_id)return;
+ if(!isServicePromoAdmin()){host.innerHTML='<div class="empty">Accès réservé à la haute administration.</div>';return}
+ if(form&&!form.dataset.bound){form.dataset.bound="true";
+  const type=$("schoolOfferType"),period=$("schoolOfferPeriod");
+  const syncType=()=>{period?.classList.toggle("hidden",type?.value!=="promotion");$("schoolOfferStartsAt").required=type?.value==="promotion";$("schoolOfferEndsAt").required=type?.value==="promotion"};
+  type?.addEventListener("change",syncType);syncType();
+  form.addEventListener("submit",async event=>{
+   event.preventDefault();const button=$("schoolOfferPublishButton"),message=$("schoolServicePromoStatus");
+   const offerType=type.value,title=$("schoolOfferTitle").value.trim(),description=$("schoolOfferDescription").value.trim(),responsible=$("schoolOfferResponsible"),responsibleOption=responsible.selectedOptions[0];
+   if(!responsible.value||!responsibleOption){message.textContent="Choisis le responsable de cette offre.";return}
+   const starts=$("schoolOfferStartsAt").value,ends=$("schoolOfferEndsAt").value;
+   if(offerType==="promotion"&&(!starts||!ends||new Date(ends)<=new Date(starts))){message.textContent="Pour une promotion, indique une période valide.";return}
+   const file=$("schoolOfferImage").files[0];if(file&&file.size>15*1024*1024){message.textContent="L’image ne doit pas dépasser 15 Mo.";return}
+   button.disabled=true;message.textContent="Publication en cours…";let imagePath=null;
+   try{
+    if(file){const blob=await compressPhoto(file,1400,1000000);imagePath=currentProfile.school_id+"/"+currentUser.id+"/"+crypto.randomUUID()+".webp";const {error:uploadError}=await client.storage.from("school-blog").upload(imagePath,blob,{contentType:"image/webp",upsert:false});if(uploadError)throw uploadError}
+    const payload={school_id:currentProfile.school_id,offer_type:offerType,title,description,responsible_user_id:responsible.value,responsible_name:responsibleOption.textContent.split(" · ")[0],conditions:$("schoolOfferConditions").value.trim()||null,starts_at:starts?new Date(starts+"T00:00:00").toISOString():null,ends_at:ends?new Date(ends+"T23:59:59").toISOString():null,image_path:imagePath,status:"published",created_by:currentUser.id};
+    const {error:insertError}=await client.from("school_service_promotions").insert(payload);if(insertError)throw insertError;
+    form.reset();syncType();message.textContent="Publication ajoutée au Blog général. Tous les utilisateurs peuvent maintenant la consulter.";
+    await loadSchoolServicePromos();
+   }catch(error){if(imagePath)await client.storage.from("school-blog").remove([imagePath]);message.textContent="Publication impossible : "+error.message}
+   finally{button.disabled=false}
+  });
+ }
+ host.innerHTML='<div class="empty">Chargement des offres…</div>';if(status&&!status.textContent)status.textContent="Les services et promotions publiés sont automatiquement visibles dans le Blog général.";
+ try{
+  const [{data:offers,error},{data:people,error:peopleError}]=await Promise.all([
+   client.from("school_service_promotions").select("id,offer_type,title,description,responsible_user_id,responsible_name,conditions,starts_at,ends_at,image_path,status,created_at").eq("school_id",currentProfile.school_id).order("created_at",{ascending:false}).limit(100),
+   client.from("profiles").select("user_id,display_name,first_name,last_name,role").eq("school_id",currentProfile.school_id).order("display_name")
+  ]);
+  if(error)throw error;if(peopleError)throw peopleError;
+  const select=$("schoolOfferResponsible");if(select){const current=select.value;select.innerHTML='<option value="">Choisir un responsable</option>'+(people||[]).filter(person=>["school_founder","school_director","school_staff","teacher"].includes(person.role)).map(person=>{const name=person.display_name||[person.first_name,person.last_name].filter(Boolean).join(" ")||"Membre";return '<option value="'+escapeHtml(person.user_id)+'">'+escapeHtml(name)+' · '+escapeHtml(roleName(person.role)||person.role)+'</option>'}).join("");if(current)select.value=current}
+  if(!offers?.length){host.innerHTML='<div class="empty">Aucun service ni promotion enregistré pour cet établissement.</div>';return}
+  host.innerHTML=offers.map(offer=>'<article class="service-promo-admin-card"><div class="service-promo-card-head"><span class="service-promo-type">'+(offer.offer_type==="promotion"?"Promotion":"Service")+'</span><span class="service-promo-status">'+(offer.status==="published"?"Publié":offer.status==="draft"?"Brouillon":"Archivé")+'</span></div><h3>'+escapeHtml(offer.title)+'</h3><p>'+escapeHtml(offer.description)+'</p><small>Responsable : '+escapeHtml(offer.responsible_name)+'</small>'+(offer.conditions?'<p class="service-promo-conditions">Conditions : '+escapeHtml(offer.conditions)+'</p>':"")+(offer.offer_type==="promotion"?'<small>Du '+escapeHtml(new Date(offer.starts_at).toLocaleDateString("fr-FR"))+' au '+escapeHtml(new Date(offer.ends_at).toLocaleDateString("fr-FR"))+'</small>':"")+'<div class="service-promo-card-actions">'+(offer.status==="published"?'<button type="button" class="btn secondary" data-offer-archive="'+offer.id+'">Retirer du blog</button>':'<button type="button" class="btn secondary" data-offer-publish="'+offer.id+'">Republier</button>')+'</div></article>').join("");
+  host.querySelectorAll("[data-offer-archive],[data-offer-publish]").forEach(button=>button.addEventListener("click",async()=>{const id=button.dataset.offerArchive||button.dataset.offerPublish,next=button.dataset.offerArchive?"archived":"published";button.disabled=true;const {error:updateError}=await client.from("school_service_promotions").update({status:next,updated_at:new Date().toISOString()}).eq("id",id).eq("school_id",currentProfile.school_id);if(updateError){status.textContent="Mise à jour impossible : "+updateError.message;button.disabled=false;return}status.textContent=next==="archived"?"Publication retirée du Blog général.":"Publication remise en ligne dans le Blog général.";await loadSchoolServicePromos()}));
+ }catch(error){host.innerHTML='<div class="empty">Chargement impossible : '+escapeHtml(error.message)+'</div>'}
+}
+async function loadPlatformServicePromoBlog(){
+ const host=$("platformServicePromoFeed");if(!host)return;host.innerHTML='<div class="empty">Chargement du Blog général…</div>';
+ try{
+  const {data:offers,error}=await client.from("school_service_promotions").select("id,school_id,offer_type,title,description,responsible_name,conditions,starts_at,ends_at,image_path,created_at,schools(name)").eq("status","published").order("created_at",{ascending:false}).limit(150);
+  if(error)throw error;if(!offers?.length){host.innerHTML='<div class="empty">Aucun service ou promotion publié pour le moment.</div>';return}
+  host.innerHTML="";
+  for(const offer of offers){
+   const card=document.createElement("article");card.className="blog-card service-promo-public-card";
+   const {data:signed}=offer.image_path?await client.storage.from("school-blog").createSignedUrl(offer.image_path,3600):{data:null};
+   const schoolName=offer.schools?.name||"Établissement";
+   card.innerHTML='<div class="blog-card-head"><div><span class="service-promo-type">'+(offer.offer_type==="promotion"?"PROMOTION":"NOUVEAU SERVICE")+'</span><strong class="service-promo-school">'+escapeHtml(schoolName)+'</strong></div><time class="blog-author-date">'+escapeHtml(blogPublicationDate(offer.created_at))+'</time></div><h3>'+escapeHtml(offer.title)+'</h3><p>'+escapeHtml(offer.description).replace(/\n/g,"<br>")+'</p>'+(signed?.signedUrl?'<img class="blog-card-photo" src="'+escapeHtml(signed.signedUrl)+'" alt="'+escapeHtml(offer.title)+'">':"")+'<p class="service-promo-responsible">Responsable : <b>'+escapeHtml(offer.responsible_name)+'</b></p>'+(offer.conditions?'<p class="service-promo-conditions">Conditions : '+escapeHtml(offer.conditions)+'</p>':"")+(offer.offer_type==="promotion"?'<small class="service-promo-dates">Offre valable du '+escapeHtml(new Date(offer.starts_at).toLocaleDateString("fr-FR"))+' au '+escapeHtml(new Date(offer.ends_at).toLocaleDateString("fr-FR"))+'</small>':"");
+   host.appendChild(card);
+  }
+ }catch(error){host.innerHTML='<div class="empty">Blog général indisponible : '+escapeHtml(error.message)+'</div>'}
+}
 async function loadSchoolBlog(schoolId=currentProfile?.school_id||currentSchoolData?.id,feedId="blogFeed"){
  if(typeof schoolId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(schoolId)){schoolId=currentProfile?.school_id||currentSchoolData?.id}
  const feed=$(feedId);if(!feed||!schoolId)return;
