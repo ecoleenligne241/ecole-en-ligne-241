@@ -170,9 +170,14 @@ Deno.serve(async (req: Request) => {
       catch (storageError) { return reply({ error: "Lecture des fichiers impossible : " + (storageError instanceof Error ? storageError.message : String(storageError)) }, 500); }
       const { data: databaseUsage, error: databaseUsageError } = await admin.rpc("webmaster_database_usage_bytes");
       if (databaseUsageError) return reply({ error: "Mesure de la base de données indisponible : " + databaseUsageError.message }, 500);
-      const databaseQuotaBytes = 500 * MB;
+      const planKey = String(settings.plan_label || "").toLowerCase();
+      // Quotas officiels des offres Supabase ; aucun quota de secours n'est inventé.
+      const databaseQuotaBytes = planKey.includes("free") ? 500 * MB
+        : (planKey.includes("pro") || planKey.includes("team")) ? 8 * 1024 * MB : 0;
+      const planStorageQuotaBytes = planKey.includes("free") ? 1024 * MB
+        : (planKey.includes("pro") || planKey.includes("team")) ? 100 * 1024 * MB : 0;
+      const globalQuotaBytes = planStorageQuotaBytes;
       const databaseUsageBytes = Math.max(0, Number(databaseUsage) || 0);
-      const globalQuotaBytes = Number(settings.global_quota_bytes);
       const allocatedQuotaBytes = (schools || []).reduce((sum: number, school: any) => sum + Math.max(0, Number(school.storage_quota_mb) || 0) * MB, 0);
       return reply({
         success: true,
