@@ -767,7 +767,11 @@ $("newMessageFab")?.addEventListener("click",async()=>{
  const form=$(wm?"platformMessageNewForm":"messageNewForm");
  panel?.classList.remove("hidden");
  panel?.style.setProperty("display","block","important");
- showMessagingChannel(wm?"official":"school");
+ const schoolPanel=$("schoolMessagingPanel"),officialPanel=$("platformMessagingPanel");
+ schoolPanel?.classList.toggle("hidden",wm);officialPanel?.classList.toggle("hidden",!wm);
+ const schoolTab=$("openSchoolMessaging"),officialTab=$("openPlatformMessaging");
+ schoolTab?.classList.toggle("primary",!wm);schoolTab?.classList.toggle("secondary",wm);
+ officialTab?.classList.toggle("primary",wm);officialTab?.classList.toggle("secondary",!wm);
  // Le formulaire est volontairement replié par défaut : le + doit explicitement le déplier.
  form?.classList.add("message-form-open");
  const toggle=panel?.querySelector("[data-message-new-toggle]");
