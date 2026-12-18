@@ -81,17 +81,54 @@ async function loadSchoolPersonnelPanel(){
  if(!host||!currentProfile?.school_id)return;
  const role=currentProfile.role,isSecretary=role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary();
  $("schoolPersonnelSubtitle").textContent=isSecretary?"Inscription des élèves et gestion de leur statut.":"Gestion du personnel, des élèves et des classes de votre établissement.";
- const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"list-students"}});
- if(error||data?.error){host.innerHTML='<div class="empty">Chargement impossible : '+escapeHtml(data?.error||error?.message||"erreur inconnue")+'</div>';return}
- const students=data.students||[];
- let staff=[];
- if(!isSecretary){
-  const r=await client.functions.invoke("create-school-member",{body:{action:"list-staff"}});
-  if(r.error||r.data?.error){status.textContent="Personnel indisponible : "+(r.data?.error||r.error?.message);return}
-  staff=r.data.staff||[];
- }
- host.innerHTML=[...staff.map(p=>({kind:"staff",id:p.user_id,name:[p.first_name,p.last_name].filter(Boolean).join(" "),detail:p.position_title||p.role,role:p.role})),...students.map(e=>({kind:"student",id:e.id,name:[e.students?.first_name,e.students?.last_name].filter(Boolean).join(" "),detail:(e.students?.student_number||"")+(e.classrooms?.name?" · "+e.classrooms.name:""),status:e.status}))].map(x=>'<article class="personnel-agent-row"><div class="personnel-agent-main"><strong>'+escapeHtml(x.name||"Sans nom")+'</strong><small>'+escapeHtml(x.detail||"")+'</small></div><span class="personnel-agent-status">'+(x.kind==="student"?(x.status==="suspended"?"Suspendu":"Élève"):escapeHtml(x.detail||"Personnel"))+'</span>'+(x.kind==="student"?'<button type="button" class="btn secondary" data-enrollment-status="'+escapeHtml(x.id)+'" data-next-status="'+(x.status==="suspended"?"active":"suspended")+'" '+(x.status==="suspended"&&secretary?"disabled":"")+'>'+(x.status==="suspended"?(secretary?"Réactivation direction":"Réactiver"):"Suspendre")+'</button>':"")+'</article>').join("")||'<div class="empty">Aucun membre ni élève enregistré.</div>';
-host.querySelectorAll("[data-enrollment-status]").forEach(button=>button.addEventListener("click",async()=>{const next=button.dataset.nextStatus;if(!confirm(next==="suspended"?"Suspendre cet élève ?":"Réactiver cet élève ?"))return;button.disabled=true;try{const r=await client.functions.invoke("create-school-member",{body:{action:"set-student-status",enrollment_id:button.dataset.enrollmentStatus,status:next}});if(r.error||r.data?.error)throw new Error(r.data?.error||r.error?.message);status.textContent=r.data.message||"Statut mis à jour.";await loadSchoolPersonnelPanel()}catch(e){status.textContent=e.message;button.disabled=false}}));
+ host.innerHTML='<div class="empty">Chargement des personnes de votre établissement…</div>';
+ status.textContent="Chargement en cours…";
+ const safeInvoke=async(action)=>{
+  const {data,error}=await client.functions.invoke("create-school-member",{body:{action}});
+  if(error){
+   let detail="";
+   try{const ctx=error.context;if(ctx?.clone){const body=await ctx.clone().json();detail=body?.error||body?.message||""}else if(ctx?.json){const body=await ctx.json();detail=body?.error||body?.message||""}}catch(_){}
+   throw new Error(detail||(error.name==="FunctionsHttpError"?"Le serveur n’a pas pu charger ces informations. Réessayez dans un instant.":"Chargement impossible. Vérifiez votre connexion puis réessayez."));
+  }
+  if(data?.error)throw new Error(data.error);
+  if(!data?.success)throw new Error(data?.message||"Le serveur n’a pas confirmé le chargement.");
+  return data;
+ };
+ // Le personnel et les élèves sont chargés indépendamment : une erreur sur l’un
+ // ne doit jamais empêcher l’affichage des données disponibles de l’autre.
+ const [staffResult,studentResult]=await Promise.allSettled([
+  isSecretary?Promise.resolve({staff:[]}):safeInvoke("list-staff"),
+  safeInvoke("list-students")
+ ]);
+ const staff=staffResult.status==="fulfilled"?(staffResult.value.staff||[]):[];
+ const students=studentResult.status==="fulfilled"?(studentResult.value.students||[]):[];
+ const staffError=staffResult.status==="rejected"?staffResult.reason?.message:"";
+ const studentError=studentResult.status==="rejected"?studentResult.reason?.message:"";
+ const entries=[
+  ...staff.map(p=>({kind:"staff",id:p.user_id,name:[p.first_name,p.last_name].filter(Boolean).join(" "),detail:p.position_title||({teacher:"Enseignant",school_director:"Directeur d’établissement",school_staff:"Personnel administratif"}[p.role]||p.role),search:[p.first_name,p.last_name,p.display_name,p.position_title,p.role,p.email,p.employee_number,p.matricule].filter(Boolean).join(" ")})),
+  ...students.map(e=>({kind:"student",id:e.id,name:[e.students?.first_name,e.students?.last_name].filter(Boolean).join(" "),detail:(e.students?.student_number||"")+(e.classrooms?.name?" · "+e.classrooms.name:""),status:e.status,search:[e.students?.first_name,e.students?.last_name,e.students?.display_name,e.students?.student_number,e.classrooms?.name].filter(Boolean).join(" ")}))
+ ];
+ host.innerHTML=entries.map(x=>'<article class="personnel-agent-row" data-personnel-search="'+escapeHtml(x.search||x.name||"")+'"><div class="personnel-agent-main"><strong>'+escapeHtml(x.name||"Sans nom")+'</strong><small>'+escapeHtml(x.detail||"")+'</small></div><span class="personnel-agent-status">'+(x.kind==="student"?(x.status==="suspended"?"Suspendu":"Élève"):escapeHtml(x.detail||"Personnel"))+'</span>'+(x.kind==="student"?'<button type="button" class="btn secondary" data-enrollment-status="'+escapeHtml(x.id)+'" data-next-status="'+(x.status==="suspended"?"active":"suspended")+'" '+(x.status==="suspended"&&isSecretary?"disabled":"")+'>'+(x.status==="suspended"?(isSecretary?"Réactivation direction":"Réactiver"):"Suspendre")+'</button>':"")+'</article>').join("")||'<div class="empty">Aucun membre ni élève enregistré dans cet établissement.</div>';
+ const searchInput=$("schoolPersonnelSearchInput");
+ const applyFilter=()=>{
+  const term=(searchInput?.value||"").trim().toLocaleLowerCase("fr");
+  host.querySelectorAll(".personnel-agent-row").forEach(row=>{
+   const haystack=(row.dataset.personnelSearch||row.textContent||"").toLocaleLowerCase("fr");
+   row.hidden=!!term&&!haystack.includes(term);
+  });
+ };
+ applyFilter();
+ if(staffError||studentError){
+  const parts=[];if(staffError)parts.push("Personnel : "+staffError);if(studentError)parts.push("Élèves : "+studentError);
+  status.textContent=parts.join(" · ")+(entries.length?" Les autres données chargées restent affichées.":"");
+ }else status.textContent=entries.length?staff.length+" membre(s) du personnel · "+students.length+" élève(s) chargé(s).":"Aucune personne enregistrée pour le moment.";
+ host.querySelectorAll("[data-enrollment-status]").forEach(button=>button.addEventListener("click",async()=>{
+  const next=button.dataset.nextStatus;if(!confirm(next==="suspended"?"Suspendre cet élève ?":"Réactiver cet élève ?"))return;
+  button.disabled=true;
+  try{const r=await safeInvoke("set-student-status",{enrollment_id:button.dataset.enrollmentStatus,status:next});status.textContent=r.message||"Statut mis à jour.";await loadSchoolPersonnelPanel()}
+  catch(e){status.textContent=e.message;button.disabled=false}
+  // Le statut est envoyé par la fonction dédiée, avec l'identifiant et la valeur demandés.
+ }));
 }
 function setupSchoolPersonnelControls(){
  const panel=$("schoolPersonnelPanel");if(!panel||panel.dataset.bound==="true")return;panel.dataset.bound="true";
