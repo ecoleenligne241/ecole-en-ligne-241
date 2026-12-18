@@ -177,7 +177,7 @@ Deno.serve(async (req: Request) => {
       const planStorageQuotaBytes = planKey.includes("free") ? 1024 * MB
         : (planKey.includes("pro") || planKey.includes("team")) ? 100 * 1024 * MB : 0;
       const configuredStorageQuotaBytes = Number(settings.global_quota_bytes);
-      const globalQuotaBytes = planStorageQuotaBytes > 0 ? planStorageQuotaBytes : configuredStorageQuotaBytes;
+      const globalQuotaBytes = planStorageQuotaBytes;
       const databaseUsageBytes = Math.max(0, Number(databaseUsage) || 0);
       const allocatedQuotaBytes = (schools || []).reduce((sum: number, school: any) => sum + Math.max(0, Number(school.storage_quota_mb) || 0) * MB, 0);
       return reply({
