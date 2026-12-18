@@ -945,24 +945,19 @@ function applyWebmasterAppIdentity(avatarUrl){const v=Date.now(),base=SUPABASE_U
 async function loadPlatformOpeningImage(){
  const sp=$("platformOpeningSplash"),splashLogo=$("platformOpeningSplashImage"),t0=window.__wsOpenT0||Date.now(),sleep=ms=>new Promise(r=>setTimeout(r,ms)),reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
  const fallbackLogo="./app-icon.svg";
- // Identité immédiatement visible avant toute requête réseau ou authentification.
- if(splashLogo){splashLogo.onerror=()=>{splashLogo.onerror=null;splashLogo.src=fallbackLogo};splashLogo.src=fallbackLogo;splashLogo.alt="Logo officiel de Web School 241";splashLogo.classList.remove("hidden")}
- applyBrandLogo(fallbackLogo);
+ // Charger le véritable logo officiel immédiatement, sans attendre la lecture des paramètres ni la connexion.
+ const identity=SUPABASE_URL+"/storage/v1/object/public/platform-assets/webmaster-logo.webp?v="+Date.now();
+ platformLogoUrl=identity;
+ const keepFallback=img=>{if(!img)return;img.onerror=()=>{img.onerror=null;img.src=fallbackLogo}};
+ keepFallback(splashLogo);keepFallback($("brandLogo"));
+ if(splashLogo){splashLogo.src=identity;splashLogo.alt="Logo officiel de Web School 241";splashLogo.classList.remove("hidden")}
+ applyWebmasterAppIdentity(identity);
+ // Les paramètres d'ouverture sont chargés en parallèle; leur indisponibilité ne masque jamais le logo.
  try{
   const {data,error:err}=await client.from("platform_settings").select("opening_image_url").eq("id",true).maybeSingle();
   if(err)throw err;
   platformOpeningImageUrl=data?.opening_image_url||null;
-  const assets=client.storage.from("platform-assets");
-  platformLogoUrl=assets.getPublicUrl("webmaster-logo.webp").data.publicUrl+"?v="+Date.now();
-  const identity=platformLogoUrl;
-  applyWebmasterAppIdentity(identity);
-  if(splashLogo){splashLogo.onerror=()=>{splashLogo.onerror=null;splashLogo.src=fallbackLogo};splashLogo.src=identity;splashLogo.alt="Logo officiel de Web School 241";splashLogo.classList.remove("hidden")}
- }catch(err){
-  console.warn("Logo officiel de Web School 241 indisponible, conservation du logo de secours :",err.message);
-  platformLogoUrl=fallbackLogo;
-  applyBrandLogo(fallbackLogo);
-  if(splashLogo){splashLogo.src=fallbackLogo;splashLogo.classList.remove("hidden")}
- }
+ }catch(err){console.warn("Paramètres de l'image d'ouverture indisponibles; le logo officiel reste affiché :",err.message)}
  await sleep(Math.max(0,(reduced?1200:3600)-(Date.now()-t0)));
  sp.classList.add("leaving");await sleep(650);sp.classList.add("hidden")
 }
