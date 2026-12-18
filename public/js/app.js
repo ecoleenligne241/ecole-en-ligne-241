@@ -2655,7 +2655,7 @@ function populateMessageRecipients(kind){
  candidates.sort((a,b)=>messageContactLabel(a).localeCompare(messageContactLabel(b),"fr"));
  select.innerHTML=candidates.map(p=>'<option value="'+p.user_id+'">'+escapeHtml(messageContactLabel(p))+'</option>').join("")||'<option disabled value="">Aucun destinataire disponible</option>';
  field.classList.toggle("hidden",!["direction","secretariat","teachers","parents","all_staff","direct"].includes(kind));
- const singleRecipient=!["school_founder","school_director"].includes(currentProfile?.role);
+ const singleRecipient=!["school_founder","school_director"].includes(currentProfile?.role)||kind==="parents";
  hint.textContent=candidates.length?(candidates.length+" personne(s) autorisée(s). "+(singleRecipient?"Choisissez un seul correspondant pour préserver la confidentialité.":"Vous pouvez sélectionner plusieurs personnes.")):"Aucun membre correspondant n’est encore enregistré.";
  select.multiple=!singleRecipient;
  select.size=singleRecipient?1:6;
