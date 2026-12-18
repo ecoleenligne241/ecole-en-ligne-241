@@ -101,6 +101,71 @@ Deno.serve(async (req: Request) => {
       return reply({ success: true });
     }
 
+
+    if (action === "generate-staff-temporary-code") {
+      const targetUserId = String(body.target_user_id || "");
+      if (!targetUserId) return reply({ error: "Sélectionne un membre du personnel." }, 400);
+      const isWebmaster = isGlobalWebmaster(actor);
+      const schoolId = actor?.school_id || null;
+      let isSecretary = false;
+      if (actor?.role === "school_staff" && schoolId) {
+        const { data: assignments } = await admin.from("staff_assignments")
+          .select("position_title,position_code").eq("school_id", schoolId)
+          .eq("user_id", auth.user.id).eq("is_active", true).is("service_schedule_id", null);
+        isSecretary = (assignments || []).some((a: any) =>
+          /secr[ée]tariat|secr[ée]taire/i.test(String(a.position_title || "")) ||
+          String(a.position_code || "").toLowerCase() === "secretariat"
+        );
+      }
+      const allowedActor = isWebmaster || ["school_founder","school_director"].includes(actor?.role) || isSecretary;
+      if (!allowedActor) return reply({ error: "Action réservée à la fondatrice, au directeur ou à la secrétaire autorisée." }, 403);
+      const { data: target, error: targetError } = await admin.from("profiles")
+        .select("user_id,display_name,first_name,last_name,role,school_id,phone,phone_normalized")
+        .eq("user_id", targetUserId).maybeSingle();
+      if (targetError || !target || !["school_director","school_staff","teacher"].includes(target.role)) return reply({ error: "Ce compte n’est pas un membre du personnel réinitialisable." }, 404);
+      if (!isWebmaster && (!schoolId || target.school_id !== schoolId)) return reply({ error: "Vous ne pouvez gérer que le personnel de votre propre établissement." }, 403);
+      if (target.user_id === auth.user.id) return reply({ error: "Vous ne pouvez pas générer un code pour votre propre compte depuis cette fiche." }, 403);
+      if (!isWebmaster && actor.role !== "school_founder" && target.role === "school_director") return reply({ error: "Seule la fondatrice ou le Webmaster peut réinitialiser le compte du directeur." }, 403);
+      const { data: activeAssignment } = await admin.from("staff_assignments").select("id")
+        .eq("school_id", target.school_id).eq("user_id", target.user_id).eq("is_active", true)
+        .is("service_schedule_id", null).limit(1).maybeSingle();
+      if (!activeAssignment) return reply({ error: "Aucune affectation active ne confirme ce membre du personnel." }, 404);
+      const { data: account, error: accountError } = await admin.auth.admin.getUserById(target.user_id);
+      if (accountError || !account?.user) return reply({ error: "Compte de connexion introuvable." }, 404);
+      const phone = String(target.phone || target.phone_normalized || "").trim();
+      const displayName = target.display_name || [target.first_name,target.last_name].filter(Boolean).join(" ") || "Membre du personnel";
+      const { data: request, error: requestError } = await admin.from("support_requests").insert({
+        school_id: target.school_id, requester_name: displayName,
+        requester_email: account.user.email || "non-renseigne@webschool241.invalid",
+        requester_phone: phone, description: "Réinitialisation du mot de passe demandée par l’administration de l’établissement",
+        request_type: "password_reset", requested_by: target.user_id, fee_cfa: 0, tip_cfa: 0,
+        status: "accepted", handled_by: auth.user.id, handled_at: new Date().toISOString(),
+      }).select("id").single();
+      if (requestError || !request) return reply({ error: "La demande de réinitialisation n’a pas pu être créée." }, 500);
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const random = new Uint8Array(10); crypto.getRandomValues(random);
+      const code = [...random].map(byte => alphabet[byte % alphabet.length]).join("");
+      const codeHash = await hashCode(code), now = new Date();
+      const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
+      const { error: invalidateError } = await admin.from("password_reset_codes").update({ invalidated_at: now.toISOString() })
+        .eq("user_id", target.user_id).is("used_at", null).is("invalidated_at", null);
+      if (invalidateError) return reply({ error: "Impossible d’invalider l’ancien code." }, 500);
+      const { error: insertError } = await admin.from("password_reset_codes").insert({
+        request_id: request.id, user_id: target.user_id, school_id: target.school_id,
+        phone_normalized: target.phone_normalized || phone.replace(/\D/g, ""),
+        code_hash: codeHash, created_by: auth.user.id, created_at: now.toISOString(), expires_at: expiresAt,
+      });
+      if (insertError) return reply({ error: "Le code temporaire n’a pas pu être enregistré." }, 500);
+      await admin.from("password_reset_audit").insert({ request_id: request.id, user_id: target.user_id, school_id: target.school_id, handled_by: auth.user.id, action: "temporary_code_generated" });
+      await admin.from("notifications").insert({
+        user_id: target.user_id, school_id: target.school_id, notification_type: "temporary_login_code_ready",
+        title: "Code de réinitialisation disponible",
+        message: "Un responsable de votre établissement a généré un code valable 24 heures. Utilisez-le une seule fois pour définir votre nouveau mot de passe.",
+        reference_id: request.id,
+      });
+      return reply({ success: true, person_name: displayName, temporary_code: code, expires_at: expiresAt });
+    }
+
     if (!isGlobalWebmaster(actor)) return reply({ error: "Action réservée au Webmaster global." }, 403);
 
     if (action === "directory") {
@@ -153,7 +218,7 @@ Deno.serve(async (req: Request) => {
       const code = [...random].map(byte => alphabet[byte % alphabet.length]).join("");
       const codeHash = await hashCode(code);
       const now = new Date();
-      const expiresAt = new Date(now.getTime() + 7 * 60 * 1000).toISOString();
+      const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
 
       const { error: invalidateError } = await admin.from("password_reset_codes")
         .update({ invalidated_at: now.toISOString() })
@@ -180,14 +245,14 @@ Deno.serve(async (req: Request) => {
       await admin.from("notifications").insert({
         user_id: profile.user_id, school_id: request.school_id, notification_type: "temporary_login_code_ready",
         title: "Code de connexion temporaire préparé",
-        message: "Le Webmaster a préparé un code valable 7 minutes. Demande-le à l'auditeur de ton établissement.",
+        message: "Le Webmaster a préparé un code valable 24 heures. Demande-le à l'auditeur de ton établissement.",
         reference_id: requestId,
       });
       return reply({
         success: true, person_name: profile.display_name || request.requester_name,
         school_name: (request.schools as any)?.name || "Établissement",
         temporary_code: code, expires_at: expiresAt,
-        message: (profile.display_name || request.requester_name) + " : code temporaire valable 7 minutes",
+        message: (profile.display_name || request.requester_name) + " : code temporaire valable 24 heures",
       });
     }
 
