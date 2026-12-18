@@ -2584,7 +2584,9 @@ async function loadSchoolServicePromos(){
  }catch(error){host.innerHTML='<div class="empty">Chargement impossible : '+escapeHtml(error.message)+'</div>'}
 }
 async function loadPlatformServicePromoBlog(){
- const host=$("platformServicePromoFeed");if(!host)return;host.innerHTML='<div class="empty">Chargement du Blog général…</div>';
+ const host=$("platformServicePromoFeed");if(!host)return;
+ const refresh=$("refreshPlatformServicePromoBlog");if(refresh&&!refresh.dataset.bound){refresh.dataset.bound="true";refresh.addEventListener("click",loadPlatformServicePromoBlog)}
+ host.innerHTML='<div class="empty">Chargement du Blog général…</div>';
  try{
   const {data:offers,error}=await client.from("school_service_promotions").select("id,school_id,offer_type,title,description,responsible_name,conditions,starts_at,ends_at,image_path,created_at,schools(name)").eq("status","published").order("created_at",{ascending:false}).limit(150);
   if(error)throw error;if(!offers?.length){host.innerHTML='<div class="empty">Aucun service ou promotion publié pour le moment.</div>';return}
