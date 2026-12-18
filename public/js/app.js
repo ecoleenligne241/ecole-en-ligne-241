@@ -959,7 +959,7 @@ async function loadPlatformOpeningImage(){
   platformOpeningImageUrl=data?.opening_image_url||null;
  }catch(err){console.warn("Paramètres de l'image d'ouverture indisponibles; le logo officiel reste affiché :",err.message)}
  await sleep(Math.max(0,(reduced?1200:3600)-(Date.now()-t0)));
- sp.classList.add("leaving");await sleep(650);sp.classList.add("hidden")
+ sp.classList.add("leaving");await sleep(650);sp.classList.add("hidden");document.body.classList.remove("ws241-opening-active")
 }
 function setPlatformOpeningPreview(url){const img=$("platformOpeningPreview"),fallback=$("platformOpeningFallback");if(url){img.src=url;img.classList.remove("hidden");fallback.classList.add("hidden")}else{img.removeAttribute("src");img.classList.add("hidden");fallback.classList.remove("hidden")}}
 $("savePlatformOpening").classList.add("hidden");$("platformOpeningFile").addEventListener("change",async()=>{const file=$("platformOpeningFile").files[0],save=$("savePlatformOpening");save.classList.add("hidden");if(!file){setPlatformOpeningPreview(platformOpeningImageUrl);return}try{const blob=await compressPhoto(file,1100,900000),url=URL.createObjectURL(blob);setPlatformOpeningPreview(url);$("platformOpeningMessage").textContent="Conversion terminée à 100 %. Aperçu prêt : tu peux maintenant enregistrer." ;save.classList.remove("hidden")}catch(err){$("platformOpeningMessage").textContent="Impossible de préparer cette image : "+err.message}});
