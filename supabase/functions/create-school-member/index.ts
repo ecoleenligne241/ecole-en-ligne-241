@@ -242,6 +242,28 @@ Deno.serve(async (req: Request) => {
       return reply({ success: true, message: "Compte créé : " + first + " " + last + " — " + positionTitle + ".", email });
     }
 
+    if (action === "reset-staff-password") {
+      const uid = String(body.user_id || "");
+      if (!uid) return reply({ error: "Membre non précisé." }, 400);
+      const { data: target, error: targetError } = await getTarget(uid);
+      if (targetError || !target) return reply({ error: targetError || "Membre introuvable." }, 403);
+      if (!["school_staff", "teacher"].includes(target.role)) return reply({ error: "La réinitialisation concerne uniquement les membres du personnel et les enseignants." }, 403);
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#";
+      const bytes = new Uint8Array(18);
+      crypto.getRandomValues(bytes);
+      const temporaryPassword = Array.from(bytes, b => alphabet[b % alphabet.length]).join("");
+      const { error: passwordError } = await admin.auth.admin.updateUserById(uid, { password: temporaryPassword });
+      if (passwordError) return reply({ error: "Réinitialisation impossible : " + passwordError.message }, 500);
+      const { error: profileError } = await admin.from("profiles").update({ must_change_password: true, updated_at: new Date().toISOString() }).eq("user_id", uid).eq("school_id", schoolId);
+      if (profileError) return reply({ error: "Mot de passe remplacé, mais l'obligation de changement n'a pas été enregistrée. Contactez le Webmaster." }, 500);
+      await admin.from("notifications").insert({
+        user_id: uid, school_id: schoolId, notification_type: "staff_password_reset",
+        title: "Votre mot de passe a été réinitialisé",
+        message: "La direction a réinitialisé votre mot de passe. Utilisez le mot de passe temporaire communiqué par votre responsable puis choisissez immédiatement un nouveau mot de passe personnel."
+      });
+      return reply({ success: true, temporary_password: temporaryPassword, person_name: target.display_name || [target.first_name, target.last_name].filter(Boolean).join(" "), message: "Mot de passe temporaire généré. Communiquez-le directement au membre concerné." });
+    }
+
     if (action === "update-staff" || action === "remove-staff" || action === "delete-staff") {
       const uid = String(body.user_id || "");
       if (!uid) return reply({ error: "Membre non précisé." }, 400);

@@ -57,6 +57,15 @@ Deno.serve(async (req: Request) => {
         request_type: "password_reset", requested_by: profile.user_id, fee_cfa: 0, tip_cfa: 0,
       }).select("id,created_at").single();
       if (error) return reply({ error: "Demande non enregistrée." }, 500);
+      const { data: schoolHeads } = await admin.from("profiles").select("user_id").eq("school_id", schoolId).in("role", ["school_founder", "school_director"]);
+      if (schoolHeads?.length) {
+        await admin.from("notifications").insert(schoolHeads.map((head: any) => ({
+          user_id: head.user_id, school_id: schoolId, notification_type: "password_reset_request",
+          title: "Demande de réinitialisation du personnel",
+          message: name + " (" + phone + ") demande l'aide de la direction pour réinitialiser son mot de passe.",
+          reference_id: request.id,
+        })));
+      }
       const { data: webmasters } = await admin.from("profiles").select("user_id").eq("role", "webmaster_admin").is("school_id", null);
       if (webmasters?.length) {
         await admin.from("notifications").insert(webmasters.map((w: any) => ({
