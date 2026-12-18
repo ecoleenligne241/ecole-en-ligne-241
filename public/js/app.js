@@ -3032,34 +3032,35 @@ async function loadStorageUsage(){
 }
 async function renderWebmasterMemory(){
  renderWebmasterCountsChart();
+ if(!window.__ws241MemoryRefreshTimer){
+  window.__ws241MemoryRefreshTimer=setInterval(()=>{
+   if(currentProfile?.role==="webmaster_admin"&&document.visibilityState==="visible")renderWebmasterMemory();
+  },60000);
+ }
  const ids=["memoryDatabaseGlobalBar","memoryFilesGlobalBar"];
  if(!$(ids[0])||currentProfile?.role!=="webmaster_admin")return;
  const data=await loadStorageUsage();
- const setGauge=(barId,percentId,percent,kind)=>{
+ const setGauge=(barId,percentId,percent)=>{
   const bar=$(barId),label=$(percentId);if(!bar||!label)return;
   const value=Math.max(0,Math.min(100,Number(percent)||0));
   label.textContent=value.toFixed(2).replace(".",",")+" %";
-  bar.classList.remove("level-green","level-yellow","level-red");
-  if(kind==="global"){
-   bar.classList.add("level-green");
-   bar.style.transform="scaleX("+value/100+")";
-  }else{
-   bar.classList.add(value<=10?"level-red":value<=40?"level-yellow":"level-green");
-   bar.style.transform="scaleX("+value/100+")";
-  }
+  bar.classList.remove("level-green","level-yellow","level-red","segmented");
+  bar.classList.add(value>=90?"level-red":value>=49?"level-yellow":"level-green");
+  bar.innerHTML="";
+  bar.style.display="";
+  bar.style.transform="scaleX("+(value/100)+")";
  };
  if(!data||data.success!==true){
-  ids.forEach(id=>{const bar=$(id);if(bar){bar.style.transform="scaleX(0)";bar.classList.remove("level-green","level-yellow","level-red")}});
+  ids.forEach(id=>{const bar=$(id);if(bar){bar.style.transform="scaleX(0)";bar.classList.remove("level-green","level-yellow","level-red","segmented");bar.innerHTML="";}});
   ["memoryDatabaseGlobalPercent","memoryFilesGlobalPercent"].forEach(id=>{if($(id))$(id).textContent="—"});
-  ["memoryDatabaseCapacityGlobal","memoryFilesCapacityGlobal"].forEach(id=>{if($(id))$(id).textContent="Mesure indisponible"});
+  ["memoryDatabaseCapacityGlobal","memoryFilesCapacityGlobal"].forEach(id=>{if($(id))$(id).textContent="Mesure Supabase indisponible"});
+  const legend=$("memoryFilesBucketLegend");if(legend)legend.textContent="Répartition des fichiers indisponible.";
   return;
  }
- const dbQuota=Math.max(0,Number(data.database_quota_bytes)||500*1048576);
- const dbUsed=Math.max(0,Number(data.database_usage_bytes)||0);
- const filesQuota=Math.max(0,Number(data.global_quota_bytes)||1073741824);
- const filesUsed=Math.max(0,Number(data.global_usage_bytes)||0);
- const dbRemaining=Math.max(0,dbQuota-dbUsed);
- const filesRemaining=Math.max(0,filesQuota-filesUsed);
+ const dbQuota=Number(data.database_quota_bytes);
+ const dbUsed=Number(data.database_usage_bytes);
+ const filesQuota=Number(data.global_quota_bytes);
+ const filesUsed=Number(data.global_usage_bytes);
  const formatBytes=bytes=>{
   const value=Math.max(0,Number(bytes)||0);
   if(value>=1073741824)return (value/1073741824).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" Go";
@@ -3067,16 +3068,27 @@ async function renderWebmasterMemory(){
   if(value>=1024)return (value/1024).toLocaleString("fr-FR",{minimumFractionDigits:1,maximumFractionDigits:1})+" Ko";
   return Math.round(value)+" octets";
  };
- const setCapacity=(id,used,quota,remaining)=>{
-  const node=$(id);if(node)node.textContent="Utilisé : "+formatBytes(used)+" / "+formatBytes(quota)+" · Restant : "+formatBytes(remaining);
+ const setCapacity=(id,used,quota)=>{
+  const node=$(id);
+  if(!node)return;
+  if(!Number.isFinite(quota)||quota<=0||!Number.isFinite(used)){
+   node.textContent="Capacité du forfait non confirmée · utilisation mesurée : "+formatBytes(used);
+   return;
+  }
+  node.textContent="Utilisé : "+formatBytes(used)+" / "+formatBytes(quota)+" · Restant : "+formatBytes(Math.max(0,quota-used));
  };
- setCapacity("memoryDatabaseCapacityGlobal",dbUsed,dbQuota,dbRemaining);
- setCapacity("memoryFilesCapacityGlobal",filesUsed,filesQuota,filesRemaining);
- const dbUsedPct=dbQuota?Math.min(100,dbUsed/dbQuota*100):0;
- const filesUsedPct=filesQuota?Math.min(100,filesUsed/filesQuota*100):0;
- setGauge("memoryDatabaseGlobalBar","memoryDatabaseGlobalPercent",dbUsedPct,"global");
- setGauge("memoryFilesGlobalBar","memoryFilesGlobalPercent",filesUsedPct,"global");
- renderStorageBucketSegments("memoryFilesGlobalBar","memoryFilesBucketLegend",data.bucket_usage);
+ setCapacity("memoryDatabaseCapacityGlobal",dbUsed,dbQuota);
+ setCapacity("memoryFilesCapacityGlobal",filesUsed,filesQuota);
+ if(Number.isFinite(dbQuota)&&dbQuota>0&&Number.isFinite(dbUsed))setGauge("memoryDatabaseGlobalBar","memoryDatabaseGlobalPercent",dbUsed/dbQuota*100);
+ else {const bar=$(ids[0]);if(bar){bar.style.transform="scaleX(0)";bar.classList.remove("level-green","level-yellow","level-red");}if($("memoryDatabaseGlobalPercent"))$("memoryDatabaseGlobalPercent").textContent="—";}
+ if(Number.isFinite(filesQuota)&&filesQuota>0&&Number.isFinite(filesUsed))setGauge("memoryFilesGlobalBar","memoryFilesGlobalPercent",filesUsed/filesQuota*100);
+ else {const bar=$(ids[1]);if(bar){bar.style.transform="scaleX(0)";bar.classList.remove("level-green","level-yellow","level-red");}if($("memoryFilesGlobalPercent"))$("memoryFilesGlobalPercent").textContent="—";}
+ const legend=$("memoryFilesBucketLegend");
+ if(legend){
+  const entries=Object.entries(data.bucket_usage||{}).map(([name,value])=>({name,bytes:Math.max(0,Number(value?.bytes)||0),files:Math.max(0,Number(value?.files)||0)})).filter(item=>item.bytes>0).sort((a,b)=>b.bytes-a.bytes);
+  const labels={"platform-assets":"Identité de la plateforme","profile-avatars":"Photos de profil","school-blog":"Médias du blog","school-logos":"Logos et couvertures des écoles","student-photos":"Photos des élèves"};
+  legend.innerHTML=entries.length?entries.map(item=>'<span><b>'+escapeHtml(labels[item.name]||item.name)+'</b> · '+formatBytes(item.bytes)+' ('+item.files+' fichier(s))</span>').join(""):"Aucun fichier stocké pour le moment.";
+ }
 }
 
 const webmasterDirectoryConfig={schools:{title:"Écoles"},agents:{title:"Agents"},staff:{title:"Personnel"},students:{title:"Élèves"},parents:{title:"Parent.E",empty:"Aucun parent enregistré."},"platform-opening":{title:"Image de démarrage"}};
