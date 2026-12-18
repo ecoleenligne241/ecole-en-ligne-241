@@ -2557,7 +2557,7 @@ async function loadSchoolServicePromos(){
    const offerType=type.value,title=$("schoolOfferTitle").value.trim(),description=$("schoolOfferDescription").value.trim(),responsible=$("schoolOfferResponsible"),responsibleOption=responsible.selectedOptions[0];
    if(!responsible.value||!responsibleOption){message.textContent="Choisis le responsable de cette offre.";return}
    const starts=$("schoolOfferStartsAt").value,ends=$("schoolOfferEndsAt").value;
-   if(offerType==="promotion"&&(!starts||!ends||new Date(ends)<=new Date(starts))){message.textContent="Pour une promotion, indique une période valide.";return}
+   if(offerType==="promotion"&&(!starts||!ends||new Date(ends+"T23:59:59")<=new Date(starts+"T00:00:00"))){message.textContent="Pour une promotion, indique une période valide.";return}
    const file=$("schoolOfferImage").files[0];if(file&&file.size>15*1024*1024){message.textContent="L’image ne doit pas dépasser 15 Mo.";return}
    button.disabled=true;message.textContent="Publication en cours…";let imagePath=null;
    try{
