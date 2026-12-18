@@ -2941,14 +2941,13 @@ async function renderSchoolAllocatedMemory(){
    }).join(""):'<div class="empty">'+escapeHtml(data.message||"Aucune classe ne vous est affectée.")+'</div>');
    return;
   }
-  const max=Math.max(1,Number(data.classroom_count||0),Number(data.student_count||0),Number(data.staff_count||0),Number(data.biscuit_stock||0),Number(data.total_capacity||0),Number(data.total_bench_tables||0),Number(data.total_individual_seats||0));
+  const max=Math.max(1,Number(data.classroom_count||0),Number(data.student_count||0),Number(data.staff_count||0),Number(data.total_capacity||0),Number(data.total_bench_tables||0),Number(data.total_individual_seats||0));
   const metrics=[
-   ["Salles de classe",number(data.classroom_count),""],
    ["Élèves inscrits",number(data.student_count),number(data.girls_count)+" filles · "+number(data.boys_count)+" garçons"],
+   ["Salles de classe",number(data.classroom_count),"Classes de l’établissement"],
    ["Personnel",number(data.staff_count),"Comptes actifs de l’établissement"],
-   ["Biscuits disponibles",data.biscuit_item_count?number(data.biscuit_stock)+" "+escapeHtml(data.biscuit_unit||"unité"):"Non renseigné","Stock cantine déclaré"],
-   ["Capacité des salles",number(data.total_capacity),number(data.configured_classroom_count)+" salle(s) configurée(s)"],
    ["Places disponibles",number(data.available_places),number(data.unconfigured_classroom_count)+" salle(s) sans capacité configurée"],
+   ["Capacité totale",number(data.total_capacity),number(data.configured_classroom_count)+" salle(s) configurée(s)"],
    ["Tables-bancs",number(data.total_bench_tables),"Mobilier déclaré dans les salles"],
    ["Places individuelles",number(data.total_individual_seats),"Tables et chaises configurées"]
   ];
