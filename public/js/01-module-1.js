@@ -11,7 +11,6 @@
       completed = true;
       return;
     }
-    var splashUnused = document.getElementById("platformOpeningSplash");
     var body = document.body;
     if (splash && !splash.classList.contains("hidden")) {
       splash.classList.add("leaving");
