@@ -171,14 +171,11 @@ Deno.serve(async (req: Request) => {
       });
       const knownRooms = roomStats.filter((room: any) => room.capacity !== null);
       const stock = (inventory || []).map((item: any) => ({ name: String(item.item_name || "Ressource"), unit: String(item.unit || "unité"), quantity: Math.max(0, Number(item.quantity_purchased || 0) - Number(item.quantity_sold || 0)) }));
-      const biscuitItems = stock.filter((item: any) => /biscuit/i.test(item.name));
-      const biscuitStock = biscuitItems.reduce((sum: number, item: any) => sum + item.quantity, 0);
       const resources = stock.filter((item: any) => !/biscuit/i.test(item.name) && item.quantity > 0).sort((a: any,b: any) => a.name.localeCompare(b.name, "fr"));
       return reply({
         success: true, role: actor.role, academic_year: year,
         classroom_count: roomRows.length, student_count: pupilRows.length,
         girls_count: girls, boys_count: boys, staff_count: Number(staffCount || 0),
-        biscuit_stock: biscuitStock, biscuit_item_count: biscuitItems.length, biscuit_unit: biscuitItems[0]?.unit || "unité",
         resource_count: resources.length, resources,
         configured_classroom_count: knownRooms.length,
         unconfigured_classroom_count: Math.max(0, roomRows.length - knownRooms.length),
