@@ -759,7 +759,32 @@ function setupQuickNav(view){
  window.__webschoolNavigate=set;
  nav.querySelectorAll("button[data-page]").forEach(b=>b.onclick=()=>set(b.dataset.page));
  $("globalMessagingShortcut").onclick=()=>nav.querySelector('button[data-page="messaging-hub"]')?.click();
-$("newMessageFab")?.addEventListener("click",async()=>{const wm=currentProfile?.role==="webmaster_admin";setMessagingLegacyPage(wm?"platform":"school");showMessagingChannel(wm?"official":"school");const panel=wm?$("platformMessagingPanel"):$("schoolMessagingPanel");panel?.classList.remove("hidden");panel?.style.setProperty("display","block","important");const details=$(wm?"platformMessageDetails":"schoolMessageDetails"),confirmButton=$(wm?"platformRecipientConfirm":"schoolRecipientConfirm");details?.classList.add("hidden");confirmButton?.classList.remove("hidden");if(wm){platformSelectedRecipientIds.clear();platformRecipientSelectionMode=false;await loadPlatformMessaging()}else{await loadSchoolMessaging()}$(wm?"platformSchoolFilter":"messageTargetType")?.focus({preventScroll:true});});
+$("newMessageFab")?.addEventListener("click",async()=>{
+ const wm=currentProfile?.role==="webmaster_admin";
+ // Le bouton + ouvre la nouvelle page unifiée, jamais l'ancienne route legacy.
+ window.__webschoolNavigate?.("messaging-hub");
+ const panel=wm?$("platformMessagingPanel"):$("schoolMessagingPanel");
+ const form=$(wm?"platformMessageNewForm":"messageNewForm");
+ panel?.classList.remove("hidden");
+ panel?.style.setProperty("display","block","important");
+ showMessagingChannel(wm?"official":"school");
+ // Le formulaire est volontairement replié par défaut : le + doit explicitement le déplier.
+ form?.classList.add("message-form-open");
+ const toggle=panel?.querySelector("[data-message-new-toggle]");
+ if(toggle)toggle.textContent="Fermer le nouveau message";
+ const details=$(wm?"platformMessageDetails":"schoolMessageDetails");
+ const confirmButton=$(wm?"platformRecipientConfirm":"schoolRecipientConfirm");
+ details?.classList.add("hidden");
+ confirmButton?.classList.remove("hidden");
+ if(wm){
+  platformSelectedRecipientIds.clear();platformRecipientSelectionMode=false;
+  await loadPlatformMessaging();
+ }else{
+  await loadSchoolMessaging();
+ }
+ $(wm?"platformSchoolFilter":"messageTargetType")?.focus({preventScroll:true});
+ form?.scrollIntoView({block:"nearest",behavior:"smooth"});
+});
  if(installButton&&installButton.parentElement!==$("drawerMenu"))$("drawerMenu").appendChild(installButton);
  $("drawerMenu").appendChild(nav);
  // Réinstaller explicitement l’entrée Paramètres après toute reconstruction du menu.
