@@ -835,38 +835,44 @@ $("openPlatformMessaging")?.addEventListener("click",()=>showMessagingChannel("o
  async function loadMessagingInbox(){
   const host=$("messagingInboxList");if(!host||!currentUser?.id)return;
   host.innerHTML='<div class="empty">Chargement des messages…</div>';
-  const wm=currentProfile?.role==="webmaster_admin";
-  try{
-   const memberTable=wm?"platform_conversation_members":"school_conversation_members";
-   const convTable=wm?"platform_conversations":"school_conversations";
-   const msgTable=wm?"platform_messages":"school_messages";
-   let membershipQuery=client.from(memberTable).select("conversation_id,last_read_at").eq("user_id",currentUser.id);
-   if(!wm&&messagingSchoolId())membershipQuery=membershipQuery.eq("school_id",messagingSchoolId());
-   const {data:members,error:me}=await membershipQuery;
-   if(me)throw me;
-   const ids=(members||[]).map(x=>x.conversation_id);
-   if(!ids.length){messagingInboxRows=[];renderMessagingInbox();return}
-   const {data:conversations,error:ce}=await client.from(convTable).select(wm?"id,subject,last_message_at,created_by":"id,subject,last_message_at,created_by,school_id").in("id",ids).order("last_message_at",{ascending:false});
-   if(ce)throw ce;
-   const {data:allMembers,error:ae}=await client.from(memberTable).select("conversation_id,user_id").in("conversation_id",ids);
-   if(ae)throw ae;
-   const {data:messages,error:me2}=await client.from(msgTable).select("conversation_id,sender_id,body,created_at").in("conversation_id",ids).order("created_at",{ascending:false});
-   if(me2)throw me2;
-   let contacts=[];
-   if(wm){const {data,error}=await client.rpc("platform_message_identity_directory");if(error)throw error;contacts=data||[];platformMessageContacts=contacts}
-   else{const {data,error}=await client.rpc("school_message_identity_directory",{p_school_id:messagingSchoolId()});if(error)throw error;contacts=data||[];schoolMessageContacts=contacts}
-   messagingInboxRows=(conversations||[]).map(c=>{
-    const membership=(members||[]).find(m=>m.conversation_id===c.id);
-    const latest=(messages||[]).find(m=>m.conversation_id===c.id);
-    const unread=!!latest&&(!membership?.last_read_at||new Date(latest.created_at)>new Date(membership.last_read_at));
-    const peers=(allMembers||[]).filter(m=>m.conversation_id===c.id&&m.user_id!==currentUser.id).map(m=>contacts.find(p=>p.user_id===m.user_id)?.display_name||contacts.find(p=>p.user_id===m.user_id)?.school_name||"Correspondant");
-    const peer=peers.join(", ")||(wm?"Échange officiel":"Conversation");
-    const date=c.last_message_at||latest?.created_at||"";
-    const preview=latest?.body||"";
-    return {id:c.id,kind:wm?"official":"school",peer,subject:c.subject,preview,dateLabel:date?new Date(date).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"",unread,received:!!latest&&latest.sender_id!==currentUser.id,sortDate:date};
-   }).sort((a,b)=>(Number(b.unread)-Number(a.unread))||(new Date(b.sortDate)-new Date(a.sortDate)));
-   renderMessagingInbox();
-  }catch(error){host.innerHTML='<div class="empty">Impossible de charger les messages : '+escapeHtml(error.message||String(error))+'</div>'}
+  const wm=currentProfile?.role==="webmaster_admin",schoolId=messagingSchoolId();
+  const channels=[{kind:"official",memberTable:"platform_conversation_members",conversationTable:"platform_conversations",messageTable:"platform_messages",directoryRpc:"platform_message_identity_directory"}];
+  if(!wm&&schoolId)channels.push({kind:"school",memberTable:"school_conversation_members",conversationTable:"school_conversations",messageTable:"school_messages",directoryRpc:"school_message_identity_directory",schoolId:schoolId});
+  const rows=[],failures=[];
+  for(const channel of channels){
+   try{
+    let membershipQuery=client.from(channel.memberTable).select("conversation_id,last_read_at").eq("user_id",currentUser.id);
+    if(channel.schoolId)membershipQuery=membershipQuery.eq("school_id",channel.schoolId);
+    const {data:members,error:memberError}=await membershipQuery;
+    if(memberError)throw memberError;
+    const ids=(members||[]).map(x=>x.conversation_id);
+    if(!ids.length)continue;
+    const fields=channel.schoolId?"id,subject,last_message_at,created_by,school_id":"id,subject,last_message_at,created_by";
+    const {data:conversations,error:conversationError}=await client.from(channel.conversationTable).select(fields).in("id",ids).order("last_message_at",{ascending:false});
+    if(conversationError)throw conversationError;
+    const {data:allMembers,error:allMembersError}=await client.from(channel.memberTable).select("conversation_id,user_id").in("conversation_id",ids);
+    if(allMembersError)throw allMembersError;
+    const {data:messages,error:messagesError}=await client.from(channel.messageTable).select("conversation_id,sender_id,body,created_at").in("conversation_id",ids).order("created_at",{ascending:false});
+    if(messagesError)throw messagesError;
+    let contacts=[];
+    const rpcArgs=channel.schoolId?{p_school_id:channel.schoolId}:undefined;
+    const directory=rpcArgs?await client.rpc(channel.directoryRpc,rpcArgs):await client.rpc(channel.directoryRpc);
+    if(!directory.error)contacts=directory.data||[];
+    if(channel.kind==="official")platformMessageContacts=contacts;else schoolMessageContacts=contacts;
+    (conversations||[]).forEach(conversation=>{
+     const membership=(members||[]).find(m=>m.conversation_id===conversation.id);
+     const latest=(messages||[]).find(m=>m.conversation_id===conversation.id);
+     const unread=!!latest&&(!membership?.last_read_at||new Date(latest.created_at)>new Date(membership.last_read_at));
+     const peers=(allMembers||[]).filter(m=>m.conversation_id===conversation.id&&m.user_id!==currentUser.id).map(m=>contacts.find(p=>p.user_id===m.user_id)?.display_name||contacts.find(p=>p.user_id===m.user_id)?.school_name||"Correspondant");
+     const peer=peers.join(", ")||(channel.kind==="official"?"Webmaster / Administration":"Conversation");
+     const date=conversation.last_message_at||latest?.created_at||"";
+     rows.push({id:conversation.id,kind:channel.kind,peer,subject:conversation.subject,preview:latest?.body||"",dateLabel:date?new Date(date).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"",unread,received:!!latest&&latest.sender_id!==currentUser.id,sortDate:date});
+    });
+   }catch(error){failures.push((channel.kind==="official"?"Messagerie officielle":"Messagerie de l’établissement")+": "+(error?.message||String(error)));}
+  }
+  messagingInboxRows=rows.sort((a,b)=>(Number(b.unread)-Number(a.unread))||(new Date(b.sortDate)-new Date(a.sortDate)));
+  renderMessagingInbox();
+  if(!rows.length&&failures.length)host.innerHTML='<div class="empty">Boîte de réception indisponible : '+escapeHtml(failures.join(" · "))+'</div>';
  }
  $("newMessageFab")?.addEventListener("click",()=>{const isWebmaster=currentProfile?.role==="webmaster_admin";const kind=isWebmaster?"platform":"school";setMessagingLegacyPage(kind);const panel=$(isWebmaster?"platformMessagingPanel":"schoolMessagingPanel");const form=$(isWebmaster?"platformMessageNewForm":"messageNewForm");if(panel&&form){setTimeout(()=>{form.classList.add("message-form-open");const toggle=panel.querySelector("[data-message-new-toggle]");if(toggle)toggle.textContent="Fermer le nouveau message";form.scrollIntoView({block:"nearest",behavior:"smooth"});},0);}});
  $("messagingHistorySearch")?.addEventListener("input",renderMessagingInbox);
