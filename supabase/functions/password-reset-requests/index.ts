@@ -133,6 +133,8 @@ Deno.serve(async (req: Request) => {
       const { data: account, error: accountError } = await admin.auth.admin.getUserById(target.user_id);
       if (accountError || !account?.user) return reply({ error: "Compte de connexion introuvable." }, 404);
       const phone = String(target.phone || target.phone_normalized || "").trim();
+      const normalizedPhone = String(target.phone_normalized || phone.replace(/\\D/g, ""));
+      if (normalizedPhone.length < 8) return reply({ error: "Ce membre ne possède pas de numéro de téléphone valide pour utiliser le code temporaire." }, 400);
       const displayName = target.display_name || [target.first_name,target.last_name].filter(Boolean).join(" ") || "Membre du personnel";
       const { data: request, error: requestError } = await admin.from("support_requests").insert({
         school_id: target.school_id, requester_name: displayName,
