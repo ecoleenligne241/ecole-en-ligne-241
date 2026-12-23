@@ -48,6 +48,33 @@ $ws241$;
 revoke all on function private.ws241_is_current_user_teacher() from public, anon;
 grant execute on function private.ws241_is_current_user_teacher() to authenticated;
 
+create or replace function private.ws241_teacher_has_student(p_student_id uuid, p_school_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $ws241$
+  select exists (
+    select 1
+    from public.profiles actor
+    join public.student_enrollments e
+      on e.school_id = actor.school_id
+     and e.student_id = p_student_id
+     and e.school_id = p_school_id
+    join public.classroom_teachers ct
+      on ct.classroom_id = e.classroom_id
+     and ct.school_id = e.school_id
+    where actor.user_id = (select auth.uid())
+      and actor.role = 'teacher'
+      and e.status in ('active', 'suspended')
+      and ct.teacher_user_id = (select auth.uid())
+  )
+$ws241$;
+
+revoke all on function private.ws241_teacher_has_student(uuid, uuid) from public, anon;
+grant execute on function private.ws241_teacher_has_student(uuid, uuid) to authenticated;
+
 -- Teachers may read guardian links only for pupils enrolled in a class
 -- explicitly assigned to that teacher.
 drop policy if exists student_guardians_read_assigned_teacher on public.student_guardians;
@@ -57,17 +84,7 @@ for select
 to authenticated
 using (
   is_active is true
-  and exists (
-    select 1
-    from public.student_enrollments e
-    join public.classroom_teachers ct
-      on ct.classroom_id = e.classroom_id
-     and ct.school_id = e.school_id
-    where e.student_id = student_guardians.student_id
-      and e.school_id = student_guardians.school_id
-      and e.status in ('active', 'suspended')
-      and ct.teacher_user_id = (select auth.uid())
-  )
+  and (select private.ws241_teacher_has_student(student_guardians.student_id,student_guardians.school_id))
 );
 
 -- Replace the former same-school-wide profile read rule. A teacher can now
