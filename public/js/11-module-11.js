@@ -15,9 +15,16 @@
   if(name==="search"){openGlobalSearch();$("globalSearchToggle")?.classList.remove("ws-search-toggle-hidden");}
   if(name==="notifications")openNotifications();
   if(name==="messaging"){
-   if(typeof window.__webschoolNavigate==="function"){window.__webschoolNavigate("messaging-hub");return;}
-   const view=dashboardView();show(view);setupQuickNav(view);
-   if(typeof window.__webschoolNavigate==="function")window.__webschoolNavigate("messaging-hub");
+   // Ouvrir directement le moteur de messagerie : la navigation historique
+   // pouvait ne pas être définie et laisser l'écran dans un état intermédiaire.
+   if(typeof window.__ws241OpenMessaging==="function"){window.__ws241OpenMessaging();return;}
+   const view=dashboardView();
+   if(typeof show==="function")show(view);
+   if(typeof setupQuickNav==="function")setupQuickNav(view);
+   window.setTimeout(()=>{
+    if(typeof window.__ws241OpenMessaging==="function")window.__ws241OpenMessaging();
+    else console.error("[WS241] Moteur de messagerie indisponible.");
+   },0);
   }
  }
  document.addEventListener("click",function(e){
