@@ -129,7 +129,7 @@ function renderFestiveStage(){
 }
 
 let W=0,H=0,dpr=1;
-function resize(){dpr=Math.min(window.devicePixelRatio||1,2);W=canvas.clientWidth||innerWidth;H=canvas.clientHeight||innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);g.setTransform(dpr,0,0,dpr,0,0);underDrawerCanvas.width=canvas.width;underDrawerCanvas.height=canvas.height;underDrawerG.setTransform(dpr,0,0,dpr,0,0);fillAmbient()}
+function resize(){dpr=Math.min(window.devicePixelRatio||1,1.5);W=canvas.clientWidth||innerWidth;H=canvas.clientHeight||innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);g.setTransform(dpr,0,0,dpr,0,0);underDrawerCanvas.width=canvas.width;underDrawerCanvas.height=canvas.height;underDrawerG.setTransform(dpr,0,0,dpr,0,0);fillAmbient()}
 addEventListener("resize",resize);
 
 /* ---------- Sprites ---------- */
@@ -145,7 +145,7 @@ function newAmb(top){
   if(mode==="valentine"){const h=Math.random()<.3;return {t:h?"heart":"petal",x:rnd(0,W),y:top?rnd(-H,0):rnd(0,H),r:rnd(7,13),vy:rnd(38,80),sw:rnd(14,34),f:rnd(.5,1.2),ph:rnd(0,PI2),a:1,rot:rnd(0,PI2),vr:rnd(-1.4,1.4),col:pick(ROSE),fl:rnd(0,PI2)}}
   if(mode==="gabon"){return {t:"conf",x:rnd(0,W),y:top?rnd(-H,0):rnd(0,H),r:rnd(4,7),vy:rnd(45,95),sw:rnd(12,30),f:rnd(.6,1.4),ph:rnd(0,PI2),a:1,rot:rnd(0,PI2),vr:rnd(-3,3),col:pick(GAB),fl:rnd(0,PI2)}}
   return null}
-function fillAmbient(){amb=[];if(RM||mode==="none")return;let n=snowy()?clamp(Math.round(W*H/6500),42,95):mode==="valentine"?24:mode==="gabon"?34:0;if(mode==="newyear")n=Math.round(n*.7);for(let i=0;i<n;i++)amb.push(newAmb(false))}
+function fillAmbient(){amb=[];if(RM||mode==="none")return;let n=snowy()?clamp(Math.round(W*H/11000),24,55):mode==="valentine"?24:mode==="gabon"?34:0;if(mode==="newyear")n=Math.round(n*.7);for(let i=0;i<n;i++)amb.push(newAmb(false))}
 
 /* ---------- Vent (inclinaison du téléphone) ---------- */
 let wind=0,windAsked=false;
@@ -212,7 +212,7 @@ function releaseSnow(){
   acc=0;snowHoldUntil=0}
 function topCheck(){if(RM||!snowy())return;let mx=0;const list=[document.scrollingElement,...document.querySelectorAll(SCROLLERS)];for(const el of list){if(el&&el.clientHeight>120)mx=Math.max(mx,el.scrollTop||0)}if(mx<=2&&!snowHoldUntil)acc=0}
 document.addEventListener("scroll",onScroll,{capture:true,passive:true});
-setInterval(()=>{findLedge();topCheck()},220);
+setInterval(()=>{if(!document.hidden&&mode!=="none"){findLedge();topCheck()}},500);
 
 function bump(x){return .6+.22*Math.sin(x*.045+1.3)+.12*Math.sin(x*.13+.4)+.06*Math.sin(x*.31+2.1)}
 function drawDrift(ctx=underDrawerG){
@@ -301,8 +301,14 @@ function draw(){
     if(p.k==="ring"){g.strokeStyle="rgba("+p.col+","+(f*.9).toFixed(2)+")";g.lineWidth=2.2;g.beginPath();g.arc(p.x,p.y,p.r,0,PI2);g.stroke();continue}
     if(p.k==="spark"){g.globalAlpha=Math.min(1,f*1.6);g.strokeStyle=p.col;g.lineWidth=p.r;g.lineCap="round";g.beginPath();g.moveTo(p.x-p.vx*.035,p.y-p.vy*.035);g.lineTo(p.x,p.y);g.stroke();g.globalAlpha=1;continue}
     drawItem(p,Math.min(1,f*2))}}
-let last=performance.now(),running=false;
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt,now/1000);draw();requestAnimationFrame(frame)}
+let last=performance.now(),lastPaint=0;
+function frame(now){
+ if(document.hidden){last=now;requestAnimationFrame(frame);return}
+ if(now-lastPaint<33){requestAnimationFrame(frame);return}
+ const dt=Math.min(.05,(now-last)/1000);last=now;lastPaint=now;
+ if(mode!=="none"){update(dt,now/1000);draw()}else{g.clearRect(0,0,W,H);underDrawerG.clearRect(0,0,W,H)}
+ requestAnimationFrame(frame)
+}
 
 
 // Les flocons se déposent aussi sur la scène de Noël et les éléments de la navbar.
@@ -318,7 +324,10 @@ function dress(root){
   if(mode==="none")return;const list=root.matches&&root.matches(BTN)?[root]:[];root.querySelectorAll&&root.querySelectorAll(BTN).forEach(b=>list.push(b));
   for(const b of list){if(b.__wsFx||b.closest("#platformOpeningSplash"))continue;b.__wsFx=1;b.classList.add("ws-fxbtn");let bi="none";try{bi=getComputedStyle(b).backgroundImage}catch(_){}if(bi==="none")b.classList.add("ws-fxtex")}dressWinterSurfaces()}
 let dressQ=false;
-new MutationObserver(m=>{if(dressQ)return;dressQ=true;requestAnimationFrame(()=>{dressQ=false;dress(document.body)})}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(records=>{
+ if(dressQ)return;dressQ=true;
+ requestAnimationFrame(()=>{dressQ=false;for(const record of records){for(const node of record.addedNodes){if(node&&node.nodeType===1&&node!==canvas&&node!==underDrawerCanvas&&node!==stage)dress(node)}}});
+}).observe(document.body,{childList:true,subtree:true});
 
 /* ---------- Touche n'importe où ---------- */
 let lastTap=0;
@@ -348,7 +357,7 @@ function applyMode(){
   document.querySelectorAll(".ws-fxbtn").forEach(b=>{b.classList.remove("ws-fxbtn","ws-fxtex","ws-cracked");b.__wsFx=0});
   acc=0;depth=0;snowHoldUntil=0;P.length=0;fillAmbient();dress(document.body)}
 function banner(){if(document.querySelector(".ws-newyear-banner"))return;const b=document.createElement("div");b.className="ws-newyear-banner";b.textContent="🎉 Bonne année ! 🎆";document.body.appendChild(b);setTimeout(()=>b.remove(),6500);for(let i=0;i<5;i++)setTimeout(()=>firework(W*(.15+Math.random()*.7),H*(.2+Math.random()*.3),NY,44),i*450)}
-setInterval(()=>{const d=localParts();if(!forcedMode()&&!window.__wsFxManual){const m=dateMode();if(m!==mode){mode=m;applyMode()}}
+setInterval(()=>{if(document.hidden)return;const d=localParts();if(!forcedMode()&&!window.__wsFxManual){const m=dateMode();if(m!==mode){mode=m;applyMode()}}
   if(mode==="newyear"&&d.month===12&&d.day===28&&d.hour===0){let seen=false;try{seen=localStorage.getItem("webschool-newyear-"+d.year)==="shown"}catch(_){}if(!seen){banner();try{localStorage.setItem("webschool-newyear-"+d.year,"shown")}catch(_){}}}},60000);
 
 window.wsFx={mode:()=>mode,setMode(m){if(!VALID.includes(m))return;window.__wsFxManual=true;mode=m;applyMode()},tap(x,y,el){tapEffect(x,y,el)},drawerOpen(rect){if(!snowy()||RM)return;document.body.classList.add("ws-drawer-open");drawerSnowTarget=Math.max(0,Math.min(W,rect.right));const x=drawerSnowTarget;for(let y=Math.max(8,rect.top+12);y<Math.min(H,rect.bottom);y+=Math.max(24,H/18))snowPuff(x,y)},drawerClose(){drawerSnowTarget=0;document.body.classList.remove("ws-drawer-open")},banner};
