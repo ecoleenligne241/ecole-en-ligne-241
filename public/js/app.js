@@ -182,6 +182,7 @@ function setupSchoolPersonnelControls(){
   form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{const r=await invoke({action:"assign-staff",user_id:member.value,classroom_id:room.value});message.textContent=r.message;submit.textContent="Terminer";submit.disabled=false;form.onsubmit=ev=>{ev.preventDefault();modal.remove()}}catch(err){message.textContent=err.message;submit.disabled=false}};
  };
  $("schoolPersonnelAddButton").onclick=()=>{setMode("add");add()};
+ $("studentRegistryAddButton")?.addEventListener("click",()=>{if($("schoolPersonnelAddButton")?.disabled){alert("Vous n’êtes pas autorisé à inscrire un élève.");return}$("schoolPersonnelAddButton")?.click()});
  $("schoolPersonnelRemoveButton").onclick=()=>{setMode("remove");remove()};
  $("schoolPersonnelAssignButton").onclick=()=>{setMode("assign");assign()};
  $("schoolPersonnelRemoveButton").disabled=secretary();
