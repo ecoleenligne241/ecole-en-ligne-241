@@ -39,7 +39,7 @@ async function startConversation(e){
  try{let id;
   if(isWM()){
    const {data:c,error:ce}=await client.from("platform_conversations").insert({created_by:uid(),subject}).select("id").single();if(ce)throw ce;id=c.id;
-   const {error:me}=await client.from("platform_conversation_members").insert([uid(),...recipients].map(user_id=>({conversation_id:id,user_id})));if(me)throw me;
+   const {error:me}=await client.from("platform_conversation_members").insert(recipients.map(user_id=>({conversation_id:id,user_id})));if(me)throw me;
    const {error:se}=await client.from("platform_messages").insert({conversation_id:id,sender_id:uid(),body});if(se)throw se;
   }else{
    if(!sid())throw new Error("Aucun établissement n’est associé à ce compte.");
