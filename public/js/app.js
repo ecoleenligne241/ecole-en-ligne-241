@@ -673,7 +673,7 @@ function setupQuickNav(view){
  if((wm||["school_founder","school_director"].includes(role)||(role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary()))&&!nav.querySelector('[data-page="admin"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="admin">Personnel</button>');
  const financeAccess=!wm&&(role==="school_founder"||(role==="school_staff"&&/(comptab|tr[eé]sor)/i.test(currentProfile?.position_title||"")));
  if(financeAccess&&!nav.querySelector('[data-page="accounting-school"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="accounting-school">Comptabilité & trésorerie</button>');
- if(!wm)nav.querySelectorAll('[data-page="parent-password"]').forEach(b=>b.remove());
+ if(!wm&&role==="teacher")nav.querySelectorAll('[data-page="parent-password"]').forEach(b=>b.remove());
  if(!wm)nav.querySelectorAll('[data-page="my-services"]').forEach(b=>b.remove());
  // Paramètres obligatoires et visibles dans tous les menus de profils.
  let universalSettingsButton=nav.querySelector('button[data-page="settings"]');
