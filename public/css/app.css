@@ -4224,3 +4224,20 @@ body.ws-drawer-open #ws-fx-canvas{z-index:0!important}
   isolation:isolate;
 }
 #ws-navbar-snow{z-index:72!important;pointer-events:none!important}
+
+
+/* Correction demandée : conserver les flocons qui tombent, supprimer uniquement
+   la bande transversale d'accumulation au-dessus des fenêtres et panneaux. */
+#ws-navbar-snow,
+#ws-navbar-snow::before,
+#ws-navbar-snow::after{
+  display:none!important;
+  visibility:hidden!important;
+  height:0!important;
+  min-height:0!important;
+  max-height:0!important;
+  background:none!important;
+  box-shadow:none!important;
+  border:0!important;
+  pointer-events:none!important;
+}
