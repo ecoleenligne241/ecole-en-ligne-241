@@ -4288,3 +4288,42 @@ body.dashboard-fixed main>#parentJspPanel:not(.hidden){
 @media(max-width:640px){
  body.dashboard-fixed main{padding-bottom:max(18px,env(safe-area-inset-bottom))!important}
 }
+
+
+/* Correctif durable messagerie : ne jamais transformer la page en calque
+   fixe plein écran qui bloque les commandes globales et le menu. */
+body.dashboard-fixed #messagingHubPanel:not(.hidden){
+  position:relative!important;
+  inset:auto!important;
+  top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+  z-index:auto!important;
+  display:flex!important;
+  box-sizing:border-box!important;
+  width:100%!important;max-width:100%!important;
+  height:auto!important;min-height:calc(100dvh - var(--ws-top-height,58px) - var(--ws-ribbon-height,27px))!important;
+  max-height:none!important;
+  margin:0!important;
+  overflow:visible!important;
+  padding:8px 12px calc(170px + env(safe-area-inset-bottom,0px))!important;
+  pointer-events:auto!important;
+}
+body.dashboard-fixed #messagingHubPanel .messaging-inbox-list{
+  flex:1 1 auto!important;
+  min-height:180px!important;
+  max-height:calc(100dvh - 250px)!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior:contain!important;
+  touch-action:pan-y!important;
+}
+body.dashboard-fixed #messagingHubPanel .new-message-fab{
+  position:sticky!important;
+  align-self:flex-end!important;
+  right:auto!important;bottom:auto!important;
+  z-index:2!important;
+}
+@media(max-width:640px){
+  body.dashboard-fixed #messagingHubPanel:not(.hidden){
+    padding:7px 9px calc(170px + env(safe-area-inset-bottom,0px))!important;
+  }
+}
