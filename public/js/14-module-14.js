@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);
-let directory=[],conversations=[],activeConversation=null,busy=false,booted=false;
+let directory=[],conversations=[],activeConversation=null,busy=false,booted=false,opening=false,refreshPromise=null,refreshTimer=null;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const isWM=()=>typeof currentProfile!=="undefined"&&currentProfile?.role==="webmaster_admin";
 const uid=()=>typeof currentUser!=="undefined"?currentUser?.id:null;
@@ -75,12 +75,36 @@ async function sendReply(e){
  catch(err){console.error("[WS241 messagerie] Réponse :",err);$("wsMsgReplyStatus").textContent="Échec de l’envoi : "+(err.message||"Erreur inconnue.")}
  finally{busy=false;$("wsMsgReplySend").disabled=false}
 }
-async function refreshAll(){if(!uid()||!ensureUI())return;try{await loadDirectory();await loadConversations();if(activeConversation&&conversations.some(c=>c.id===activeConversation))await openConversation(activeConversation)}catch(err){console.error("[WS241 messagerie] Chargement :",err);$("wsMsgStatus").textContent="Messagerie indisponible : "+(err.message||"Erreur de chargement.")}}
+async function refreshAll(){
+ if(!uid()||!ensureUI())return;
+ if(refreshPromise)return refreshPromise;
+ refreshPromise=(async()=>{
+  try{await loadDirectory();await loadConversations();if(activeConversation&&conversations.some(c=>c.id===activeConversation))await openConversation(activeConversation)}
+  catch(err){console.error("[WS241 messagerie] Chargement :",err);const status=$("wsMsgStatus");if(status)status.textContent="Messagerie indisponible : "+(err.message||"Erreur de chargement.")}
+ })();
+ try{return await refreshPromise}finally{refreshPromise=null}
+}
 function openMessaging(){
- if(!uid()||!ensureUI())return;const host=$("messagingHubPanel");document.querySelectorAll("[data-nav-page]").forEach(el=>{if(el!==host)el.classList.add("hidden")});host.classList.remove("hidden");
- const view=isWM()?"webmasterView":"memberView";["webmasterView","memberView"].forEach(id=>$(id)?.classList.toggle("hidden",id!==view));$("studentWorkspace")?.classList.add("hidden");
- document.body.classList.add("dashboard-fixed");document.body.classList.toggle("webmaster-dashboard",isWM());document.body.classList.toggle("member-dashboard",!isWM());
- if(!booted){booted=true;refreshAll();setInterval(()=>{if(!document.hidden&&uid()&&!busy)refreshAll()},15000)}
+ if(opening)return;
+ opening=true;
+ try{
+  if(!uid()||!ensureUI())return;
+  const host=$("messagingHubPanel");
+  document.querySelectorAll("[data-nav-page]").forEach(el=>{if(el!==host)el.classList.add("hidden")});
+  host.classList.remove("hidden");
+  const view=isWM()?"webmasterView":"memberView";
+  ["webmasterView","memberView"].forEach(id=>$(id)?.classList.toggle("hidden",id!==view));
+  $("studentWorkspace")?.classList.add("hidden");
+  document.body.classList.add("dashboard-fixed");
+  document.body.classList.toggle("webmaster-dashboard",isWM());
+  document.body.classList.toggle("member-dashboard",!isWM());
+  if(!booted){
+   booted=true;
+   void refreshAll();
+   if(refreshTimer)clearInterval(refreshTimer);
+   refreshTimer=setInterval(()=>{if(!document.hidden&&uid()&&!busy)void refreshAll()},30000);
+  }
+ }finally{opening=false}
 }
 function bind(){
  document.addEventListener("click",e=>{
