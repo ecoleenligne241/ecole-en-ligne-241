@@ -323,7 +323,7 @@ as $$
   select exists (
     select 1 from public.student_disciplinary_records r
     where r.student_id=p_student_id and r.school_id=p_school_id
-      and r.action_type='partial_exclusion' and r.status='active'
+      and r.action_type='partial_exclusion' and r.status in ('active','under_review')
       and p_on between r.starts_on and r.ends_on
   );
 $$;
