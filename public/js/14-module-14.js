@@ -23,12 +23,18 @@ function ensureUI(){
 async function rpc(name,args){const {data,error}=await client.rpc(name,args||{});if(error)throw error;return data||[]}
 function selected(){return Array.from($("wsMsgRecipients")?.selectedOptions||[]).map(o=>o.value).filter(Boolean)}
 async function loadDirectory(){
- const rows=isWM()?await rpc("platform_message_identity_directory"):await rpc("school_message_identity_directory",{p_school_id:sid()});
- directory=(rows||[]).filter(p=>p.user_id&&p.user_id!==uid());const sel=$("wsMsgRecipients"),old=new Set(selected());
- sel.innerHTML=directory.map(p=>'<option value="'+esc(p.user_id)+'">'+esc(personName(p))+' · '+esc(p.recipient_group||p.service_title||p.role||"Membre")+(p.school_name?' · '+esc(p.school_name):"")+'</option>').join("");
- Array.from(sel.options).forEach(o=>{if(old.has(o.value))o.selected=true});
- $("wsMsgHint").textContent=directory.length?(isWM()||["school_founder","school_director"].includes(role())?"Plusieurs destinataires autorisés peuvent être sélectionnés.":"Pour ce rôle, sélectionnez une personne à la fois."):"Aucun destinataire n’est autorisé pour ce compte.";
- $("wsMsgSend").disabled=!directory.length;
+ const sel=$("wsMsgRecipients"),hint=$("wsMsgHint"),send=$("wsMsgSend");
+ try{
+  const rows=isWM()?await rpc("platform_message_identity_directory"):await rpc("school_message_identity_directory",{p_school_id:sid()});
+  directory=(rows||[]).filter(p=>p.user_id&&p.user_id!==uid());const old=new Set(selected());
+  sel.innerHTML=directory.map(p=>'<option value="'+esc(p.user_id)+'">'+esc(personName(p))+' · '+esc(p.recipient_group||p.service_title||p.role||"Membre")+(p.school_name?' · '+esc(p.school_name):"")+'</option>').join("");
+  Array.from(sel.options).forEach(o=>{if(old.has(o.value))o.selected=true});
+  hint.textContent=directory.length?(isWM()||["school_founder","school_director"].includes(role())?"Plusieurs destinataires autorisés peuvent être sélectionnés.":"Pour ce rôle, sélectionnez une seule personne à la fois."):"Aucun destinataire n’est autorisé pour ce compte.";
+  send.disabled=!directory.length;
+ }catch(err){
+  directory=[];if(sel)sel.replaceChildren();if(hint)hint.textContent="Répertoire des destinataires indisponible : "+(err.message||"erreur de chargement");
+  if(send)send.disabled=true;console.error("[WS241 messagerie] Répertoire :",err);
+ }
 }
 async function startConversation(e){
  e.preventDefault();if(busy)return;const recipients=selected(),subject=$("wsMsgSubject").value.trim(),body=$("wsMsgFirstBody").value.trim(),canGroup=isWM()||["school_founder","school_director"].includes(role());
@@ -53,7 +59,7 @@ async function startConversation(e){
 }
 async function loadConversations(){
  const mt=isWM()?"platform_conversation_members":"school_conversation_members";let q=client.from(mt).select("conversation_id,last_read_at").eq("user_id",uid());if(!isWM())q=q.eq("school_id",sid());
- const {data:m,error}=await q.order("joined_at",{ascending:false});if(error)throw error;const ids=[...new Set((m||[]).map(x=>x.conversation_id))];if(!ids.length){conversations=[];renderList();return}
+ const {data:m,error}=await q;if(error)throw error;const ids=[...new Set((m||[]).map(x=>x.conversation_id))];if(!ids.length){conversations=[];renderList();return}
  const {data:c,error:ce}=await client.from(isWM()?"platform_conversations":"school_conversations").select("*").in("id",ids).order("last_message_at",{ascending:false});if(ce)throw ce;conversations=c||[];renderList();
 }
 function renderList(){
@@ -79,8 +85,11 @@ async function refreshAll(){
  if(!uid()||!ensureUI())return;
  if(refreshPromise)return refreshPromise;
  refreshPromise=(async()=>{
-  try{await loadDirectory();await loadConversations();if(activeConversation&&conversations.some(c=>c.id===activeConversation))await openConversation(activeConversation)}
-  catch(err){console.error("[WS241 messagerie] Chargement :",err);const status=$("wsMsgStatus");if(status)status.textContent="Messagerie indisponible : "+(err.message||"Erreur de chargement.")}
+  try{
+   await Promise.all([loadDirectory(),loadConversations()]);
+   if(activeConversation&&conversations.some(c=>c.id===activeConversation))await openConversation(activeConversation);
+   else if(activeConversation){activeConversation=null;$("wsMsgThreadHead").textContent="Sélectionnez une conversation";$("wsMsgThreadBody").innerHTML='<div class="empty">Vos échanges apparaîtront ici.</div>';$("wsMsgReplyBody").disabled=true;$("wsMsgReplySend").disabled=true}
+  }catch(err){console.error("[WS241 messagerie] Chargement :",err);const status=$("wsMsgStatus");if(status)status.textContent="Messagerie indisponible : "+(err.message||"Erreur de chargement.");const list=$("wsMsgList");if(list)list.innerHTML='<div class="empty">Impossible de charger les conversations. Réessayez dans quelques instants.</div>'}
  })();
  try{return await refreshPromise}finally{refreshPromise=null}
 }
@@ -100,10 +109,10 @@ function openMessaging(){
   document.body.classList.toggle("member-dashboard",!isWM());
   if(!booted){
    booted=true;
-   void refreshAll();
-   if(refreshTimer)clearInterval(refreshTimer);
    refreshTimer=setInterval(()=>{if(!document.hidden&&uid()&&!busy)void refreshAll()},30000);
   }
+  // Chaque ouverture réinitialise l’état de chargement, sans effacer les conversations.
+  void refreshAll();
  }finally{opening=false}
 }
 function bind(){
