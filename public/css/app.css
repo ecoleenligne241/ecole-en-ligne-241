@@ -4196,3 +4196,17 @@ body.ws241-opening-active>#platformOpeningSplash.leaving{pointer-events:none!imp
 .school-summary-inventory-link .school-summary-resource-list{width:100%}
 .school-summary-inventory-link .school-summary-note{display:block;width:100%;text-align:left}
 @media(max-width:520px){.school-summary-grid{gap:8px}.school-summary-link{padding:11px}.school-summary-action{font-size:.68rem}.school-summary-metric-label{font-size:.76rem}.school-summary-inventory-head{align-items:flex-start}}
+
+
+/* Rubrique Classes : navigation tactile claire et listes d’élèves lisibles. */
+.ws-class-card{padding:12px;border:1px solid var(--line,#e4e9e5);border-radius:15px}
+.ws-class-open{appearance:none;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0;border:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.ws-class-open>span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ws-class-open strong{font-size:1rem;color:var(--g,#14764b)}
+.ws-class-open small{font-size:.78rem;color:var(--muted,#667085)}
+.ws-class-open>b{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:#eaf4ee;color:#14764b}
+.class-roster{margin-top:10px;padding-top:9px;border-top:1px solid var(--line,#e4e9e5)}
+.class-roster-student{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line,#e4e9e5)}
+.class-roster-student:last-child{border-bottom:0}
+.class-roster-student strong{font-size:.84rem}
+.class-roster-student small{font-size:.72rem;color:var(--muted,#667085)}
