@@ -3009,17 +3009,27 @@ async function renderSchoolAllocatedMemory(){
   }
   const max=Math.max(1,Number(data.classroom_count||0),Number(data.student_count||0),Number(data.staff_count||0),Number(data.total_capacity||0),Number(data.total_bench_tables||0),Number(data.total_individual_seats||0));
   const metrics=[
-   ["Élèves inscrits",number(data.student_count),number(data.girls_count)+" filles · "+number(data.boys_count)+" garçons"],
-   ["Salles de classe",number(data.classroom_count),"Classes de l’établissement"],
-   ["Personnel",number(data.staff_count),"Comptes actifs de l’établissement"],
-   ["Places disponibles",number(data.available_places),number(data.unconfigured_classroom_count)+" salle(s) sans capacité configurée"],
-   ["Capacité totale",number(data.total_capacity),number(data.configured_classroom_count)+" salle(s) configurée(s)"],
-   ["Tables-bancs",number(data.total_bench_tables),"Mobilier déclaré dans les salles"],
-   ["Places individuelles",number(data.total_individual_seats),"Tables et chaises configurées"]
+   ["Élèves inscrits",number(data.student_count),number(data.girls_count)+" filles · "+number(data.boys_count)+" garçons","students","👩‍🎓"],
+   ["Salles de classe",number(data.classroom_count),"Classes de l’établissement","places","🏫"],
+   ["Personnel",number(data.staff_count),"Comptes actifs de l’établissement","admin","👥"],
+   ["Places disponibles",number(data.available_places),number(data.unconfigured_classroom_count)+" salle(s) sans capacité configurée","places","🪑"],
+   ["Capacité totale",number(data.total_capacity),number(data.configured_classroom_count)+" salle(s) configurée(s)","places","📐"],
+   ["Tables-bancs",number(data.total_bench_tables),"Mobilier déclaré dans les salles","places","🪑"],
+   ["Places individuelles",number(data.total_individual_seats),"Tables et chaises configurées","places","🧑‍🎓"]
   ];
-  target.innerHTML='<div class="school-summary-heading"><h3>Vue générale de l’administration</h3><span>Année '+escapeHtml(data.academic_year||"")+'</span></div><div class="school-summary-grid">'+metrics.map(item=>'<article class="school-summary-metric"><span>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small>'+bar(Number(item[1])||0,max)+'</article>').join("")+'</div><div class="school-summary-inventory"><div><strong>Mobilier et autres ressources</strong><span>'+(data.resource_count?number(data.resource_count)+" référence(s) en stock":"Inventaire non renseigné")+'</span></div><div class="school-summary-resource-list">'+((data.resources||[]).length?data.resources.map(item=>'<span><b>'+escapeHtml(item.name)+'</b><small>'+number(item.quantity)+' '+escapeHtml(item.unit)+'</small></span>').join(""):'<p class="empty">Les quantités apparaîtront dès que l’inventaire sera renseigné.</p>')+'</div><p class="school-summary-note">Les indicateurs sont agrégés : aucun nom ni aucune photo d’élève ou de membre du personnel n’est affiché ici.</p></div>';
+  target.innerHTML='<div class="school-summary-heading"><div><h3>Vue générale de l’administration</h3><p class="school-summary-intro">Chaque indicateur est un accès direct à sa rubrique de gestion.</p></div><span>Année '+escapeHtml(data.academic_year||"")+'</span></div><div class="school-summary-grid">'+metrics.map(item=>'<button type="button" class="school-summary-metric school-summary-link" data-dashboard-route="'+item[3]+'" aria-label="Ouvrir la gestion : '+item[0]+'"><span class="school-summary-metric-label"><i aria-hidden="true">'+item[4]+'</i>'+item[0]+'</span><strong>'+item[1]+'</strong><small>'+item[2]+'</small>'+bar(Number(item[1])||0,max)+'<span class="school-summary-action">Gérer <b aria-hidden="true">↗</b></span></button>').join("")+'</div><button type="button" class="school-summary-inventory school-summary-inventory-link" data-dashboard-route="places" aria-label="Ouvrir la gestion du mobilier et des ressources"><span class="school-summary-inventory-head"><strong>Mobilier et autres ressources</strong><span>'+(data.resource_count?number(data.resource_count)+" référence(s) en stock":"Inventaire non renseigné")+'</span><b aria-hidden="true">↗</b></span><span class="school-summary-resource-list">'+((data.resources||[]).length?data.resources.map(item=>'<span><b>'+escapeHtml(item.name)+'</b><small>'+number(item.quantity)+' '+escapeHtml(item.unit)+'</small></span>').join(""):'<span class="empty">Les quantités apparaîtront dès que l’inventaire sera renseigné.</span>')+'</span><span class="school-summary-note">Consulter, ajouter, modifier ou retirer les équipements dans la gestion des locaux.</span></button>';
  }catch(error){
   target.innerHTML='<div class="empty">Indicateurs indisponibles : '+escapeHtml(error.message||"Erreur de chargement.")+'</div>';
+ }
+ if(!target.dataset.dashboardLinksBound){
+  target.dataset.dashboardLinksBound="1";
+  target.addEventListener("click",event=>{
+   const link=event.target.closest("[data-dashboard-route]");
+   if(!link)return;
+   const route=link.dataset.dashboardRoute;
+   const navButton=document.querySelector('#drawerMenu button[data-page="'+route+'"]')||document.querySelector('button[data-page="'+route+'"]');
+   if(navButton)navButton.click();
+  });
  }
  if(isDirector){
   const setText=(id,value)=>{if($(id))$(id).textContent=value};
