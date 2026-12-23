@@ -377,7 +377,7 @@ function setupQuickNav(view){
    }else if(page==="messaging-hub"){
     const inbox=$("messagingHubPanel");
     if(inbox){inbox.classList.remove("hidden");inbox.style.removeProperty("display");inbox.style.setProperty("display","flex","important");}
-    loadMessagingInbox();
+    if(typeof window.__ws241OpenMessaging==="function")window.__ws241OpenMessaging();else loadMessagingInbox();
    }else if(page==="messaging-legacy"){
     const official=$("platformMessagingPanel");
     if(official){official.classList.remove("hidden");official.style.removeProperty("display");official.style.setProperty("display","block","important");}
@@ -3208,10 +3208,11 @@ let webmasterDirectoryType=null,webmasterDirectoryRows=[];
 function ensureWebmasterDirectoryScreen(){
  let root=$("webmasterDirectoryScreen");if(root)return root;
  root=document.createElement("section");root.id="webmasterDirectoryScreen";root.className="hidden";root.setAttribute("aria-hidden","true");root.setAttribute("role","region");root.setAttribute("aria-label","Répertoire Webmaster");
- root.innerHTML='<div class="wd-head"><button type="button" class="btn secondary" id="webmasterDirectoryBack">← Accueil</button><h2 id="webmasterDirectoryTitle">Rubrique</h2><button type="button" class="btn secondary" id="webmasterDirectoryClose">Fermer</button></div><div id="webmasterDirectoryList" class="wd-list"></div><div id="webmasterDirectoryDetail" class="wd-detail hidden"></div>';
+ root.innerHTML='<div class="wd-head"><button type="button" class="btn secondary" id="webmasterDirectoryBack">← Accueil</button><h2 id="webmasterDirectoryTitle">Rubrique</h2><button type="button" class="btn primary hidden" id="webmasterDirectoryCreateSchool">＋ Créer un établissement</button><button type="button" class="btn secondary" id="webmasterDirectoryClose">Fermer</button></div><div id="webmasterDirectoryList" class="wd-list"></div><div id="webmasterDirectoryDetail" class="wd-detail hidden"></div>';
  document.body.appendChild(root);
  $("webmasterDirectoryBack").addEventListener("click",()=>closeWebmasterDirectory());
  $("webmasterDirectoryClose").addEventListener("click",()=>closeWebmasterDirectory());
+ $("webmasterDirectoryCreateSchool").addEventListener("click",()=>{closeWebmasterDirectory();window.__webschoolNavigate?.("home");window.setTimeout(()=>{$("schoolForm")?.scrollIntoView({behavior:"smooth",block:"start"});$("schoolName")?.focus({preventScroll:true});},120)});
  return root;
 }
 function closeWebmasterDirectory(){const root=$("webmasterDirectoryScreen");if(root){root.classList.add("hidden");root.setAttribute("aria-hidden","true");root.style.removeProperty("display");}document.body.classList.remove("webmaster-directory-open");}
@@ -3261,7 +3262,7 @@ async function openWebmasterDirectory(type){
  if(currentProfile?.role!=="webmaster_admin")return;
  const config=webmasterDirectoryConfig[type];if(!config)return;
  webmasterDirectoryType=type;webmasterDirectoryRows=[];
- const screen=ensureWebmasterDirectoryScreen();screen.classList.remove("hidden");screen.setAttribute("aria-hidden","false");screen.style.display="flex";document.body.classList.add("webmaster-directory-open");
+ const screen=ensureWebmasterDirectoryScreen();$("webmasterDirectoryCreateSchool")?.classList.toggle("hidden",type!=="schools");screen.classList.remove("hidden");screen.setAttribute("aria-hidden","false");screen.style.display="flex";document.body.classList.add("webmaster-directory-open");
  $("webmasterDirectoryTitle").textContent=config.title;
  $("webmasterDirectoryList").replaceChildren();$("webmasterDirectoryList").classList.remove("hidden");
  $("webmasterDirectoryDetail").classList.add("hidden");$("webmasterDirectoryBack").classList.remove("hidden");
