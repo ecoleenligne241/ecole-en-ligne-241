@@ -4210,3 +4210,81 @@ body.ws241-opening-active>#platformOpeningSplash.leaving{pointer-events:none!imp
 .class-roster-student:last-child{border-bottom:0}
 .class-roster-student strong{font-size:.84rem}
 .class-roster-student small{font-size:.72rem;color:var(--muted,#667085)}
+
+
+/* Web School 241 — navigation fixe + défilement naturel des contenus longs. */
+body:has(#loginView:not(.hidden)){
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+ height:auto!important;
+ min-height:100dvh!important;
+}
+body:has(#loginView:not(.hidden)) .shell{
+ height:auto!important;
+ min-height:100dvh!important;
+ max-height:none!important;
+ overflow:visible!important;
+}
+body:has(#loginView:not(.hidden)) header.top{
+ position:sticky!important;
+ top:0!important;
+ z-index:100!important;
+ flex:0 0 60px!important;
+}
+body:has(#loginView:not(.hidden)) main{
+ flex:1 0 auto!important;
+ min-height:calc(100dvh - 60px)!important;
+ overflow:visible!important;
+ padding-bottom:max(24px,env(safe-area-inset-bottom))!important;
+}
+body:has(#loginView:not(.hidden)) #loginView{
+ height:auto!important;
+ min-height:calc(100dvh - 60px)!important;
+ overflow:visible!important;
+}
+body:has(#loginView:not(.hidden)) .login-screen,
+body:has(#loginView:not(.hidden)) .login-screen .columns,
+body:has(#loginView:not(.hidden)) .login-screen .login-panel{
+ overflow:visible!important;
+}
+body:has(#loginView:not(.hidden)) #brandLogo{
+ display:block!important;visibility:visible!important;opacity:1!important;
+ flex:0 0 40px!important;width:40px!important;height:40px!important;
+ min-width:40px!important;max-width:40px!important;
+ object-fit:contain!important;object-position:center!important;
+ border-radius:50%!important;background:#fff!important;
+}
+body.dashboard-fixed .shell{
+ height:100dvh!important;min-height:0!important;
+}
+body.dashboard-fixed header.top,
+body.dashboard-fixed #activeSectionRibbon{
+ flex:none!important;
+}
+body.dashboard-fixed main{
+ min-height:0!important;
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+ overscroll-behavior-y:contain!important;
+ -webkit-overflow-scrolling:touch!important;
+}
+body.dashboard-fixed main>section:not(.hidden){
+ height:auto!important;min-height:100%!important;
+ overflow:visible!important;
+}
+body.dashboard-fixed main>section>.panel[data-nav-page]{
+ flex:0 0 auto!important;min-height:0!important;
+ overflow:visible!important;
+}
+body.dashboard-fixed main>section>.dashhead{
+ position:sticky!important;top:0!important;z-index:20!important;
+ background:var(--bg)!important;padding:4px 0 8px!important;
+}
+body.dashboard-fixed main>section>#studentWorkspace,
+body.dashboard-fixed main>#parentJspPanel,
+body.dashboard-fixed main>#parentJspPanel:not(.hidden){
+ overflow:visible!important;
+}
+@media(max-width:640px){
+ body.dashboard-fixed main{padding-bottom:max(18px,env(safe-area-inset-bottom))!important}
+}
