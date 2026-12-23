@@ -348,7 +348,7 @@ Deno.serve(async (req: Request) => {
       let parentUserId = existingParent?.user_id || null;
       let parentCreated = false;
       if (!parentUserId) {
-        const loginEmail = parentEmail || ("parent." + parentPhone + "@accounts.webschool241.invalid");
+        const loginEmail = parentEmail || ("parent." + parentPhone + "@login.webschool241.com");
         const { data: createdParent, error: parentCreateError } = await admin.auth.admin.createUser({
           email: loginEmail, password: "123456789012345", email_confirm: true,
           user_metadata: { display_name: parentFirst + " " + parentLast, account_kind: "parent" }
@@ -371,10 +371,21 @@ Deno.serve(async (req: Request) => {
           return reply({ error: "Profil Parent.E non enregistré : " + profileError.message }, 500);
         }
       }
-      const { error: guardianError } = await admin.from("student_guardians").upsert({
-        student_id: student.student_id, parent_user_id: parentUserId, school_id: schoolId,
-        relationship, is_active: true, created_by: actor.user_id
-      }, { onConflict: "student_id,parent_user_id,school_id" });
+      const { data: existingLink, error: linkLookupError } = await admin.from("student_guardians")
+        .select("id").eq("student_id", student.student_id).eq("parent_user_id", parentUserId)
+        .eq("school_id", schoolId).maybeSingle();
+      if (linkLookupError) {
+        if (parentCreated) { await admin.from("profiles").delete().eq("user_id", parentUserId); await admin.auth.admin.deleteUser(parentUserId); }
+        await admin.from("student_enrollments").update({ status: "withdrawn" }).eq("student_id", student.student_id).eq("school_id", schoolId).eq("academic_year", academicYear()).eq("status","active");
+        return reply({ error: "Vérification du lien parent-élève impossible : " + linkLookupError.message }, 500);
+      }
+      const guardianWrite = existingLink
+        ? await admin.from("student_guardians").update({ relationship, is_active: true }).eq("id", existingLink.id)
+        : await admin.from("student_guardians").insert({
+            student_id: student.student_id, parent_user_id: parentUserId, school_id: schoolId,
+            relationship, is_active: true, created_by: actor.user_id
+          });
+      const guardianError = guardianWrite.error;
       if (guardianError) {
         if (parentCreated) { await admin.from("profiles").delete().eq("user_id", parentUserId); await admin.auth.admin.deleteUser(parentUserId); }
         await admin.from("student_enrollments").update({ status: "withdrawn" }).eq("student_id", student.student_id).eq("school_id", schoolId).eq("academic_year", academicYear()).eq("status","active");
