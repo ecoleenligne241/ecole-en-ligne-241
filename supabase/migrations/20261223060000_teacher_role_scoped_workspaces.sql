@@ -2,21 +2,35 @@
 -- enrolled pupils in those classes, and the parents linked to those pupils.
 -- School leadership keeps its existing school-wide access; Webmaster remains global.
 
-create or replace function private.ws241_current_user_role()
-returns text
+create or replace function private.ws241_teacher_can_view_parent_profile(p_parent_user_id uuid)
+returns boolean
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select p.role
-  from public.profiles p
-  where p.user_id = (select auth.uid())
-  limit 1
+  select exists (
+    select 1
+    from public.profiles actor
+    join public.student_guardians g
+      on g.school_id = actor.school_id
+     and g.parent_user_id = p_parent_user_id
+     and g.is_active is true
+    join public.student_enrollments e
+      on e.student_id = g.student_id
+     and e.school_id = g.school_id
+    join public.classroom_teachers ct
+      on ct.classroom_id = e.classroom_id
+     and ct.school_id = e.school_id
+    where actor.user_id = (select auth.uid())
+      and actor.role = 'teacher'
+      and e.status in ('active', 'suspended')
+      and ct.teacher_user_id = (select auth.uid())
+  )
 $$;
 
-revoke all on function private.ws241_current_user_role() from public, anon;
-grant execute on function private.ws241_current_user_role() to authenticated;
+revoke all on function private.ws241_teacher_can_view_parent_profile(uuid) from public, anon;
+grant execute on function private.ws241_teacher_can_view_parent_profile(uuid) to authenticated;
 
 -- Teachers may read guardian links only for pupils enrolled in a class
 -- explicitly assigned to that teacher.
@@ -53,26 +67,12 @@ using (
   or (select private.is_webmaster_admin())
   or (
     school_id = (select private.current_user_school_id())
+    and (select private.ws241_teacher_can_view_parent_profile(user_id)) is not true
     and (select private.ws241_current_user_role()) <> 'teacher'
   )
   or (
-    (select private.ws241_current_user_role()) = 'teacher'
-    and role = 'parent'
-    and exists (
-      select 1
-      from public.student_guardians g
-      join public.student_enrollments e
-        on e.student_id = g.student_id
-       and e.school_id = g.school_id
-      join public.classroom_teachers ct
-        on ct.classroom_id = e.classroom_id
-       and ct.school_id = e.school_id
-      where g.parent_user_id = profiles.user_id
-        and g.school_id = (select private.current_user_school_id())
-        and g.is_active is true
-        and e.status in ('active', 'suspended')
-        and ct.teacher_user_id = (select auth.uid())
-    )
+    role = 'parent'
+    and (select private.ws241_teacher_can_view_parent_profile(user_id))
   )
 );
 
