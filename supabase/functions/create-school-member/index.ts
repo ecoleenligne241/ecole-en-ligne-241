@@ -322,6 +322,20 @@ Deno.serve(async (req: Request) => {
       if (!classId) return reply({ error: "Choisissez une classe." }, 400);
       if (!first || !last) return reply({ error: "Prénom et nom de l’élève obligatoires." }, 400);
       if (birth && !/^\d{4}-\d{2}-\d{2}$/.test(birth)) return reply({ error: "Date de naissance invalide." }, 400);
+      const parentFirst = String(body.parent_first_name || "").trim();
+      const parentLast = String(body.parent_last_name || "").trim();
+      const parentPhone = String(body.parent_phone || "").replace(/[^\\d]/g, "");
+      const parentEmail = String(body.parent_email || "").trim().toLowerCase();
+      const relationship = String(body.parent_relationship || "parent");
+      if (!parentFirst || !parentLast || parentPhone.length < 8) return reply({ error: "Prénom, nom et téléphone valide du parent obligatoires." }, 400);
+      if (parentEmail && !/^\\S+@\\S+\\.\\S+$/.test(parentEmail)) return reply({ error: "Adresse e-mail du parent invalide." }, 400);
+      if (!["parent","mother","father","guardian"].includes(relationship)) return reply({ error: "Lien familial invalide." }, 400);
+      const { data: existingParent, error: parentLookupError } = await admin.from("profiles")
+        .select("user_id,role,school_id").eq("phone_normalized", parentPhone).maybeSingle();
+      if (parentLookupError) return reply({ error: "Vérification du téléphone du parent impossible : " + parentLookupError.message }, 500);
+      if (existingParent && existingParent.role !== "parent") {
+        return reply({ error: "Ce numéro est déjà associé à un compte " + (existingParent.role === "webmaster_admin" ? "Webmaster" : "administrateur") + ". Pour protéger les accès, utilisez un numéro propre au parent ou demandez au Webmaster de vérifier ce compte." }, 409);
+      }
       const { data: enrolled, error: enrollmentError } = await admin.rpc("ws241_create_student_enrollment", {
         p_school_id: schoolId, p_classroom_id: classId, p_academic_year: academicYear(),
         p_first_name: first, p_last_name: last, p_birth_date: birth, p_gender: gender
@@ -331,7 +345,53 @@ Deno.serve(async (req: Request) => {
         return reply({ error: message }, 409);
       }
       const student = enrolled[0];
-      return reply({ success: true, student_number: student.student_number, message: "Élève inscrit dans la classe " + student.classroom_name + ".", enrolled_count: student.enrolled_count, capacity: student.capacity });
+      let parentUserId = existingParent?.user_id || null;
+      let parentCreated = false;
+      if (!parentUserId) {
+        const loginEmail = parentEmail || ("parent." + parentPhone + "@accounts.webschool241.invalid");
+        const { data: createdParent, error: parentCreateError } = await admin.auth.admin.createUser({
+          email: loginEmail, password: "123456789012345", email_confirm: true,
+          user_metadata: { display_name: parentFirst + " " + parentLast, account_kind: "parent" }
+        });
+        if (parentCreateError || !createdParent.user) {
+          await admin.from("student_enrollments").update({ status: "withdrawn" }).eq("student_id", student.student_id).eq("school_id", schoolId).eq("academic_year", academicYear()).eq("status","active");
+          return reply({ error: "Élève inscrit, mais création du compte Parent.E impossible : " + (parentCreateError?.message || "Erreur inconnue") + ". Contactez le Webmaster avant toute nouvelle tentative." }, 500);
+        }
+        parentUserId = createdParent.user.id;
+        parentCreated = true;
+        const { error: profileError } = await admin.from("profiles").insert({
+          user_id: parentUserId, school_id: schoolId, role: "parent",
+          first_name: parentFirst, last_name: parentLast,
+          display_name: parentFirst + " " + parentLast, phone: String(body.parent_phone || "").trim(),
+          phone_normalized: parentPhone, must_change_password: true
+        });
+        if (profileError) {
+          await admin.auth.admin.deleteUser(parentUserId);
+          await admin.from("student_enrollments").update({ status: "withdrawn" }).eq("student_id", student.student_id).eq("school_id", schoolId).eq("academic_year", academicYear()).eq("status","active");
+          return reply({ error: "Profil Parent.E non enregistré : " + profileError.message }, 500);
+        }
+      }
+      const { error: guardianError } = await admin.from("student_guardians").upsert({
+        student_id: student.student_id, parent_user_id: parentUserId, school_id: schoolId,
+        relationship, is_active: true, created_by: actor.user_id
+      }, { onConflict: "student_id,parent_user_id,school_id" });
+      if (guardianError) {
+        if (parentCreated) { await admin.from("profiles").delete().eq("user_id", parentUserId); await admin.auth.admin.deleteUser(parentUserId); }
+        await admin.from("student_enrollments").update({ status: "withdrawn" }).eq("student_id", student.student_id).eq("school_id", schoolId).eq("academic_year", academicYear()).eq("status","active");
+        return reply({ error: "Association de l’élève à son parent impossible : " + guardianError.message }, 500);
+      }
+      if (parentCreated) await admin.from("notifications").insert({
+        user_id: parentUserId, school_id: schoolId, notification_type: "parent_account_created",
+        title: "Votre compte Parent.E est prêt",
+        message: "Votre identifiant de connexion est votre numéro de téléphone. Mot de passe initial : 123456789012345. Vous devrez le remplacer après la première connexion."
+      });
+      return reply({
+        success: true, student_number: student.student_number,
+        message: "Élève inscrit dans la classe " + student.classroom_name + ".",
+        enrolled_count: student.enrolled_count, capacity: student.capacity,
+        parent_account_created: parentCreated, parent_login_identifier: String(body.parent_phone || "").trim(),
+        parent_temporary_password: parentCreated ? "123456789012345" : null
+      });
     }
     return reply({ error: "Action inconnue." }, 400);
   } catch (error) {
