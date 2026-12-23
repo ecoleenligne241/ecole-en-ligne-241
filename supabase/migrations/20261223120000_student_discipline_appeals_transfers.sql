@@ -309,8 +309,10 @@ end;
 $$;
 drop trigger if exists trg_ws241_block_permanent_student_reenrollment on public.student_enrollments;
 create trigger trg_ws241_block_permanent_student_reenrollment
-before insert on public.student_enrollments
-for each row execute function private.ws241_block_permanently_excluded_student();
+before insert or update of status, student_id, academic_year on public.student_enrollments
+for each row
+when (new.status in ('active','suspended'))
+execute function private.ws241_block_permanently_excluded_student();
 
 -- Partial exclusion is time-bounded. This helper lets attendance/classroom workflows
 -- check the restriction without changing or deleting the pupil's academic record.
@@ -436,3 +438,51 @@ end;
 $$;
 revoke all on function public.ws241_decide_student_transfer(uuid,text,uuid) from public, anon;
 grant execute on function public.ws241_decide_student_transfer(uuid,text,uuid) to authenticated;
+
+-- Only school leadership and the global Webmaster can inspect disciplinary history.
+drop policy if exists student_disciplinary_read_scope on public.student_disciplinary_records;
+create policy student_disciplinary_read_scope on public.student_disciplinary_records
+for select to authenticated using (
+  exists (select 1 from public.profiles p where p.user_id = (select auth.uid())
+    and p.school_id = student_disciplinary_records.school_id
+    and p.role in ('school_founder','school_director'))
+  or exists (select 1 from public.student_guardians g where g.student_id = student_disciplinary_records.student_id
+    and g.school_id = student_disciplinary_records.school_id
+    and g.parent_user_id = (select auth.uid()) and g.is_active = true)
+  or (select private.is_webmaster_admin())
+);
+
+-- Exceptional reversal is reserved to the global Webmaster and is fully audited.
+create or replace function public.ws241_webmaster_reverse_permanent_exclusion(
+  p_disciplinary_record_id uuid, p_reason text
+)
+returns void language plpgsql security definer
+set search_path = pg_catalog, public, private
+as $$
+declare v_record public.student_disciplinary_records%rowtype;
+begin
+  if not coalesce((select private.is_webmaster_admin()),false) then
+    raise exception 'Cette opération est réservée au Webmaster global.';
+  end if;
+  if length(trim(coalesce(p_reason,''))) < 10 then
+    raise exception 'Une justification détaillée est obligatoire.';
+  end if;
+  select * into v_record from public.student_disciplinary_records
+    where id=p_disciplinary_record_id for update;
+  if not found or v_record.action_type <> 'permanent_exclusion' then
+    raise exception 'Décision d’exclusion définitive introuvable.';
+  end if;
+  delete from public.student_reenrollment_blocks where disciplinary_record_id=v_record.id;
+  update public.student_disciplinary_records set status='cancelled',
+    decision_note='Annulation exceptionnelle par le Webmaster : '||trim(p_reason),
+    decided_by=auth.uid(),decided_at=now(),updated_at=now()
+    where id=v_record.id;
+  update public.student_enrollments set status='active'
+    where id=v_record.enrollment_id and status='withdrawn';
+  perform private.ws241_notify_student_guardians(v_record.student_id,v_record.school_id,
+    'student_permanent_exclusion_reversed','Réexamen de la décision d’exclusion',
+    'La décision d’exclusion définitive a été annulée. Motif : '||trim(p_reason),v_record.id);
+end;
+$$;
+revoke all on function public.ws241_webmaster_reverse_permanent_exclusion(uuid,text) from public, anon;
+grant execute on function public.ws241_webmaster_reverse_permanent_exclusion(uuid,text) to authenticated;
