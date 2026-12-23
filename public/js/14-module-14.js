@@ -112,10 +112,10 @@ function bind(){
   if(e.target.closest('[data-nav-target="messaging-hub"],[data-page="messaging-hub"],[data-nav-page-link="messaging-hub"]'))setTimeout(openMessaging,0);
   if(e.target.closest("#messagingRefresh"))refreshAll();
  },true);
- ["messagingHubPanel","schoolMessagingPanel","platformMessagingPanel"].forEach(id=>{const panel=$(id);if(panel)new MutationObserver(()=>{if(!panel.classList.contains("hidden")&&uid())openMessaging()}).observe(panel,{attributes:true,attributeFilter:["class"]})});
+ ["schoolMessagingPanel","platformMessagingPanel"].forEach(id=>{const panel=$(id);if(panel)new MutationObserver(()=>{if(!panel.classList.contains("hidden")&&uid())openMessaging()}).observe(panel,{attributes:true,attributeFilter:["class"]})});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&booted)refreshAll()});
 }
-function start(){if(!ensureUI())return;bind();if(uid()&&["messagingHubPanel","schoolMessagingPanel","platformMessagingPanel"].some(id=>$(id)&&!$(id).classList.contains("hidden")))openMessaging()}
+function start(){if(!ensureUI())return;bind();if(uid()&&["schoolMessagingPanel","platformMessagingPanel"].some(id=>$(id)&&!$(id).classList.contains("hidden")))openMessaging()}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
 window.__ws241OpenMessaging=openMessaging;
 })();
