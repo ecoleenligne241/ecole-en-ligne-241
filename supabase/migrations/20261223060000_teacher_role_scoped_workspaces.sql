@@ -32,6 +32,22 @@ $$;
 revoke all on function private.ws241_teacher_can_view_parent_profile(uuid) from public, anon;
 grant execute on function private.ws241_teacher_can_view_parent_profile(uuid) to authenticated;
 
+create or replace function private.ws241_is_current_user_teacher()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1 from public.profiles p
+    where p.user_id = (select auth.uid()) and p.role = 'teacher'
+  )
+$;
+
+revoke all on function private.ws241_is_current_user_teacher() from public, anon;
+grant execute on function private.ws241_is_current_user_teacher() to authenticated;
+
 -- Teachers may read guardian links only for pupils enrolled in a class
 -- explicitly assigned to that teacher.
 drop policy if exists student_guardians_read_assigned_teacher on public.student_guardians;
@@ -67,8 +83,7 @@ using (
   or (select private.is_webmaster_admin())
   or (
     school_id = (select private.current_user_school_id())
-    and (select private.ws241_teacher_can_view_parent_profile(user_id)) is not true
-    and (select private.ws241_current_user_role()) <> 'teacher'
+    and not (select private.ws241_is_current_user_teacher())
   )
   or (
     role = 'parent'
