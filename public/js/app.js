@@ -1494,7 +1494,20 @@ async function openSchoolPersonProfile(userId,navOptions={}){
 }
 async function loadStudents(reset){if(reset){studentOffset=0;$("studentList").innerHTML='<div class="empty">Recherche en cours…</div>';showStudentList(studentSearchTerm?"Résultats de recherche":"Liste des élèves")}
 const term=studentSearchTerm.trim();let q=client.from("students").select("id,student_number,first_name,last_name,birth_date,gender,student_enrollments!inner(school_id,academic_year,status,classrooms(name,grade_level),schools(name))").in("student_enrollments.status",["active","suspended"]).eq("student_enrollments.academic_year",currentAcademicYear()).order("last_name",{ascending:true}).order("first_name",{ascending:true}).range(studentOffset,studentOffset+PAGE_SIZE-1);
-if(dashboardSchoolId)q=q.eq("student_enrollments.school_id",dashboardSchoolId);if(term)q=q.or("student_number.ilike.%"+term+"%,first_name.ilike.%"+term+"%,last_name.ilike.%"+term+"%");
+if(dashboardSchoolId)q=q.eq("student_enrollments.school_id",dashboardSchoolId);
+if(term&&/[+\\d]/.test(term)&&term.replace(/[^\\d]/g,"").length>=5){
+ const phone=term.replace(/[^\\d]/g,"");
+ const {data:parents}=await client.from("profiles").select("user_id").ilike("phone","%"+phone+"%");
+ const parentIds=(parents||[]).map(x=>x.user_id);
+ if(parentIds.length){
+  let guardianQuery=client.from("student_guardians").select("student_id").in("parent_user_id",parentIds).eq("is_active",true);
+  if(dashboardSchoolId)guardianQuery=guardianQuery.eq("school_id",dashboardSchoolId);
+  const {data:links}=await guardianQuery;
+  const ids=[...new Set((links||[]).map(x=>x.student_id).filter(Boolean))];
+  if(!ids.length){$("studentList").innerHTML='<div class="empty">Aucun élève associé à ce numéro de parent.</div>';$("loadMoreStudents").classList.add("hidden");return}
+  q=q.in("id",ids);
+ }else{$("studentList").innerHTML='<div class="empty">Aucun parent trouvé avec ce numéro.</div>';$("loadMoreStudents").classList.add("hidden");return}
+}else if(term)q=q.or("student_number.ilike.%"+term+"%,first_name.ilike.%"+term+"%,last_name.ilike.%"+term+"%");
 const {data,error:err}=await q;if(err){$("studentList").innerHTML='<div class="empty">Recherche impossible : '+escapeHtml(err.message)+'</div>';$("loadMoreStudents").classList.add("hidden");return}
 const rows=data||[],seen=new Set(),unique=rows.filter(s=>{if(seen.has(s.id))return false;seen.add(s.id);return true});if(reset)$("studentList").innerHTML="";
 if(!unique.length&&reset)$("studentList").innerHTML='<div class="empty">Aucun élève trouvé avec les accès de votre compte.</div>';
