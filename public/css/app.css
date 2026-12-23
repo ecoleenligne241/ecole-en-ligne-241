@@ -4210,3 +4210,17 @@ body.ws241-opening-active>#platformOpeningSplash.leaving{pointer-events:none!imp
 .class-roster-student:last-child{border-bottom:0}
 .class-roster-student strong{font-size:.84rem}
 .class-roster-student small{font-size:.72rem;color:var(--muted,#667085)}
+
+
+/* Correctif hiver : la neige est un décor de fond et ne recouvre jamais les formulaires. */
+#ws-fx-canvas{
+  position:fixed!important;
+  z-index:0!important;
+  pointer-events:none!important;
+}
+body.ws-drawer-open #ws-fx-canvas{z-index:0!important}
+.shell, main, .panel, .rolebox, .accounting-modal, .modal, .modal-card,
+#studentDetailPanel, #schoolProfilePanel, #loginView, .app-drawer{
+  isolation:isolate;
+}
+#ws-navbar-snow{z-index:72!important;pointer-events:none!important}
