@@ -667,13 +667,13 @@ function setupQuickNav(view){
   if(!nav.querySelector('[data-page="parent-school"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="parent-school" style="display:none">Établissement ouvert</button>');
  }
  if(!wm&&["parent","school_founder","school_director","school_staff","teacher"].includes(role)&&!nav.querySelector('[data-page="students"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="students">Élèves</button>');
- if(!wm&&(["school_founder","school_director"].includes(role)||(role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary()))&&!nav.querySelector('[data-page="classes"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="classes">Classes</button>');
+ if(!wm&&(["school_founder","school_director","teacher"].includes(role)||(role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary()))&&!nav.querySelector('[data-page="classes"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="classes">Classes</button>');
  if(!wm&&["school_founder","school_director","school_staff"].includes(role)){let b=nav.querySelector('[data-page="services"]');if(!b){nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="services">Mes services</button>');b=nav.querySelector('[data-page="services"]')}if(b)b.textContent="Mes services";}
  if(!wm&&["school_founder","school_director"].includes(role)&&!nav.querySelector('[data-page="contract"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="contract">Contrat</button>');
  if((wm||["school_founder","school_director"].includes(role)||(role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary()))&&!nav.querySelector('[data-page="admin"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="admin">Personnel</button>');
  const financeAccess=!wm&&(role==="school_founder"||(role==="school_staff"&&/(comptab|tr[eé]sor)/i.test(currentProfile?.position_title||"")));
  if(financeAccess&&!nav.querySelector('[data-page="accounting-school"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="accounting-school">Comptabilité & trésorerie</button>');
- if(!wm&&role==="teacher"&&!nav.querySelector('[data-page="parent-password"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="parent-password">Mot de passe d’un parent</button>');
+ if(!wm)nav.querySelectorAll('[data-page="parent-password"]').forEach(b=>b.remove());
  if(!wm)nav.querySelectorAll('[data-page="my-services"]').forEach(b=>b.remove());
  // Paramètres obligatoires et visibles dans tous les menus de profils.
  let universalSettingsButton=nav.querySelector('button[data-page="settings"]');
@@ -777,7 +777,7 @@ function setupQuickNav(view){
 
   if(role==="parent"&&!currentProfile?.school_id&&!currentSchoolData?.id&&(page==="home"||page==="blog"))page="establishments";
   nav.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page||(b.dataset.page==="messaging-hub"&&["messaging-platform-thread","messaging-school-thread"].includes(page))));
-  items.forEach(n=>{if(!n)return;const sharedPageById={commercialAgentPortal:"home",friendsPanel:"friends",parentJspPanel:"jsp",agentAlmadaPanel:"almada",accountSettingsPanel:"settings",messagingHubPanel:"messaging-hub",platformMessagingPanel:"messaging-platform-thread",schoolMessagingPanel:"messaging-school-thread"};let p=sharedPageById[n.id]||n.dataset.navPage||(n.id==="studentWorkspace"?"students":"");const active=(p===page||(n.id==="classroomPlacesPanel"&&page==="classes")||(n.id==="canteenWorkspace"&&page==="canteen"&&role==="parent"))&&!(n.id==="classroomPlacesPanel"&&!["school_founder","school_director"].includes(role)&&!(role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary()))&&!(n.id==="schoolPeoplePanel"&&!["school_founder","school_director"].includes(role))&&!(n.id==="adminManagementPanel"&&role==="school_staff"&&!(typeof adminIsSecretary==="function"&&adminIsSecretary()));n.classList.toggle("hidden",!active);n.classList.toggle("ws-page-hidden",!active);if(!active){n.style.setProperty("display","none","important");n.style.removeProperty("visibility");n.style.removeProperty("opacity");}else{n.style.removeProperty("display");n.style.setProperty("display",n.id==="messagingHubPanel"?"flex":"block","important");n.style.setProperty("visibility","visible","important");n.style.setProperty("opacity","1","important");n.style.setProperty("position","relative","important");n.style.setProperty("z-index","1","important");}});/* Séparation stricte des espaces Élèves et Classes :
+  items.forEach(n=>{if(!n)return;const sharedPageById={commercialAgentPortal:"home",friendsPanel:"friends",parentJspPanel:"jsp",agentAlmadaPanel:"almada",accountSettingsPanel:"settings",messagingHubPanel:"messaging-hub",platformMessagingPanel:"messaging-platform-thread",schoolMessagingPanel:"messaging-school-thread"};let p=sharedPageById[n.id]||n.dataset.navPage||(n.id==="studentWorkspace"?(role==="teacher"&&page==="classes"?"classes":"students"):"");const active=(p===page||(n.id==="classroomPlacesPanel"&&page==="classes")||(n.id==="canteenWorkspace"&&page==="canteen"&&role==="parent"))&&!(n.id==="classroomPlacesPanel"&&!["school_founder","school_director"].includes(role)&&!(role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary()))&&!(n.id==="schoolPeoplePanel"&&!["school_founder","school_director"].includes(role))&&!(n.id==="adminManagementPanel"&&role==="school_staff"&&!(typeof adminIsSecretary==="function"&&adminIsSecretary()));n.classList.toggle("hidden",!active);n.classList.toggle("ws-page-hidden",!active);if(!active){n.style.setProperty("display","none","important");n.style.removeProperty("visibility");n.style.removeProperty("opacity");}else{n.style.removeProperty("display");n.style.setProperty("display",n.id==="messagingHubPanel"?"flex":"block","important");n.style.setProperty("visibility","visible","important");n.style.setProperty("opacity","1","important");n.style.setProperty("position","relative","important");n.style.setProperty("z-index","1","important");}});/* Séparation stricte des espaces Élèves et Classes :
    le panneau de création/configuration des salles ne doit jamais rester visible
    lorsque la route Élèves est sélectionnée. */
   if(page==="students"){
@@ -785,6 +785,12 @@ function setupQuickNav(view){
    if(classPanel){classPanel.classList.add("hidden");classPanel.classList.add("ws-page-hidden");classPanel.style.setProperty("display","none","important");}
    const studentPanel=$("studentWorkspace");
    if(studentPanel){studentPanel.classList.remove("hidden");studentPanel.classList.remove("ws-page-hidden");studentPanel.style.setProperty("display","block","important");studentPanel.style.setProperty("visibility","visible","important");}
+  }else if(page==="classes"&&role==="teacher"){
+   const classPanel=$("classroomPlacesPanel");
+   if(classPanel){classPanel.classList.add("hidden");classPanel.classList.add("ws-page-hidden");classPanel.style.setProperty("display","none","important");}
+   const studentPanel=$("studentWorkspace");
+   if(studentPanel){studentPanel.classList.remove("hidden");studentPanel.classList.remove("ws-page-hidden");studentPanel.style.setProperty("display","block","important");studentPanel.style.setProperty("visibility","visible","important");}
+   $("studentListPanel")?.classList.add("hidden");$("studentDetailPanel")?.classList.add("hidden");
   }else if(page==="classes"){
    const studentPanel=$("studentWorkspace");
    if(studentPanel){studentPanel.classList.add("hidden");studentPanel.classList.add("ws-page-hidden");studentPanel.style.setProperty("display","none","important");}
@@ -811,7 +817,7 @@ function setupQuickNav(view){
   if(wm&&page==="accounting")refreshAccounting();
    if(wm&&page==="students")refreshWebmasterGlobalStats();
    if(page==="canteen")loadCanteenOperations();if(page==="students"){loadAttendanceWorkspace();}
-  if(page==="classes"){if(["school_founder","school_director"].includes(role)||(role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary()))loadClassroomPlaces();}if(page==="settings")loadAccountSettings();if(page==="home"&&role!=="commercial_agent"){loadSchoolHome();renderSchoolAllocatedMemory();}if(page==="services"){loadSchoolServiceSchedules();loadSchoolAnnouncementsAdmin();}
+  if(page==="classes"){if(role==="teacher")loadClasses();else if(["school_founder","school_director"].includes(role)||(role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary()))loadClassroomPlaces();}if(page==="settings")loadAccountSettings();if(page==="home"&&role!=="commercial_agent"){loadSchoolHome();renderSchoolAllocatedMemory();}if(page==="services"){loadSchoolServiceSchedules();loadSchoolAnnouncementsAdmin();}
   if(wm)parentViewMode=(page==="jsp");
   setupDrawerProfile();
   if(page==="jsp"){loadParentJSP();requestAnimationFrame(()=>{jspPanel?.scrollIntoView({block:"start",behavior:"smooth"});$("parentChildSearch")?.focus({preventScroll:true})});}
