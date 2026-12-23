@@ -328,3 +328,111 @@ $$;
 revoke all on function public.ws241_student_is_partially_excluded(uuid,uuid,date) from public, anon;
 grant execute on function public.ws241_student_is_partially_excluded(uuid,uuid,date) to authenticated, service_role;
 
+
+-- Attendance guard: a partially excluded pupil cannot be marked present in class
+-- during the recorded exclusion window.
+create or replace function private.ws241_guard_partial_exclusion_attendance()
+returns trigger language plpgsql security definer
+set search_path = pg_catalog, public, private
+as $$
+begin
+  if new.arrival_status = 'present'
+    and public.ws241_student_is_partially_excluded(new.student_id,new.school_id,new.attendance_date) then
+    raise exception 'Accès en classe interdit : une exclusion partielle est en cours pour cet élève.';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists trg_ws241_guard_partial_exclusion_attendance on public.attendance_records;
+create trigger trg_ws241_guard_partial_exclusion_attendance
+before insert or update of arrival_status, attendance_date on public.attendance_records
+for each row execute function private.ws241_guard_partial_exclusion_attendance();
+
+-- Transfers are two-step: the source school requests, the receiving school's
+-- founder/director accepts and chooses the destination class.
+create or replace function public.ws241_request_student_transfer(
+  p_from_enrollment_id uuid, p_to_school_id uuid, p_reason text default null
+)
+returns uuid language plpgsql security definer
+set search_path = pg_catalog, public, private
+as $$
+declare v_source public.student_enrollments%rowtype; v_id uuid; v_year text;
+begin
+  select * into v_source from public.student_enrollments where id=p_from_enrollment_id for update;
+  if not found then raise exception 'Inscription source introuvable.'; end if;
+  if not private.ws241_can_manage_student_discipline(v_source.school_id) then raise exception 'Demande réservée à la direction de l’établissement source.'; end if;
+  if v_source.status not in ('active','suspended') then raise exception 'Seule une inscription active peut être transférée.'; end if;
+  if p_to_school_id is null or p_to_school_id=v_source.school_id then raise exception 'Choisissez un autre établissement.'; end if;
+  if not exists(select 1 from public.schools where id=p_to_school_id and status='active') then raise exception 'Établissement destinataire indisponible.'; end if;
+  if exists(select 1 from public.student_reenrollment_blocks b where b.student_id=v_source.student_id and b.academic_year=v_source.academic_year) then
+    raise exception 'Transfert impossible : une exclusion définitive bloque cet élève pour cette année scolaire.';
+  end if;
+  if exists(select 1 from public.student_enrollments e where e.student_id=v_source.student_id and e.school_id=p_to_school_id and e.academic_year=v_source.academic_year) then
+    raise exception 'Cet élève possède déjà une inscription dans cet établissement pour cette année.';
+  end if;
+  insert into public.student_transfer_records(student_id,from_school_id,to_school_id,from_enrollment_id,academic_year,reason,initiated_by)
+  values(v_source.student_id,v_source.school_id,p_to_school_id,v_source.id,v_source.academic_year,nullif(trim(p_reason),''),auth.uid())
+  returning id into v_id;
+  insert into public.notifications(user_id,school_id,notification_type,title,message,reference_id)
+  select p.user_id,p_to_school_id,'student_transfer_request','Demande de transfert d’un élève',
+    'Un établissement demande le transfert d’un élève. Consultez les demandes de transfert en attente.',v_id
+  from public.profiles p where p.school_id=p_to_school_id and p.role in ('school_founder','school_director');
+  return v_id;
+end;
+$$;
+revoke all on function public.ws241_request_student_transfer(uuid,uuid,text) from public, anon;
+grant execute on function public.ws241_request_student_transfer(uuid,uuid,text) to authenticated;
+
+create or replace function public.ws241_decide_student_transfer(
+  p_transfer_id uuid, p_decision text, p_target_classroom_id uuid default null
+)
+returns uuid language plpgsql security definer
+set search_path = pg_catalog, public, private
+as $$
+declare v_transfer public.student_transfer_records%rowtype; v_room public.classrooms%rowtype;
+  v_capacity integer; v_count integer; v_new_enrollment uuid; v_source_parent record;
+begin
+  select * into v_transfer from public.student_transfer_records where id=p_transfer_id for update;
+  if not found then raise exception 'Demande de transfert introuvable.'; end if;
+  if not private.ws241_can_manage_student_discipline(v_transfer.to_school_id) then raise exception 'Décision réservée à la direction de l’établissement destinataire.'; end if;
+  if v_transfer.status <> 'pending' then raise exception 'Cette demande a déjà été traitée.'; end if;
+  if p_decision='refused' then
+    update public.student_transfer_records set status='cancelled' where id=p_transfer_id;
+    insert into public.notifications(user_id,school_id,notification_type,title,message,reference_id)
+    select distinct g.parent_user_id,v_transfer.from_school_id,'student_transfer_refused','Transfert refusé',
+      'La demande de transfert de votre enfant a été refusée par l’établissement destinataire.',p_transfer_id
+    from public.student_guardians g where g.student_id=v_transfer.student_id and g.school_id=v_transfer.from_school_id and g.is_active=true;
+    return null;
+  end if;
+  if p_decision <> 'accepted' or p_target_classroom_id is null then raise exception 'Choisissez une décision et une classe de destination.'; end if;
+  if exists(select 1 from public.student_reenrollment_blocks b where b.student_id=v_transfer.student_id and b.academic_year=v_transfer.academic_year) then
+    raise exception 'Transfert bloqué : exclusion définitive enregistrée pour cette année scolaire.';
+  end if;
+  select * into v_room from public.classrooms where id=p_target_classroom_id and school_id=v_transfer.to_school_id for update;
+  if not found then raise exception 'Classe de destination introuvable.'; end if;
+  v_capacity:=case when coalesce(v_room.seating_configured,false)
+    then greatest(0,coalesce(v_room.individual_seat_count,0))+greatest(0,coalesce(v_room.bench_table_count,0))*greatest(0,coalesce(v_room.seats_per_bench,0))
+    else greatest(0,coalesce(v_room.capacity,0)) end;
+  if v_capacity<1 then raise exception 'La capacité de la classe destinataire doit être configurée.'; end if;
+  select count(*)::integer into v_count from public.student_enrollments
+    where school_id=v_transfer.to_school_id and classroom_id=p_target_classroom_id
+      and academic_year=v_transfer.academic_year and status='active';
+  if v_count>=v_capacity then raise exception 'La classe de destination est complète (%/%).',v_count,v_capacity; end if;
+  insert into public.student_enrollments(student_id,school_id,classroom_id,academic_year,status)
+  values(v_transfer.student_id,v_transfer.to_school_id,p_target_classroom_id,v_transfer.academic_year,'active')
+  returning id into v_new_enrollment;
+  update public.student_enrollments set status='transferred' where id=v_transfer.from_enrollment_id and status in ('active','suspended');
+  update public.student_transfer_records set status='completed',to_enrollment_id=v_new_enrollment,completed_at=now() where id=p_transfer_id;
+  -- Carry the linked parent relationship to the destination school without changing the parent's account.
+  insert into public.student_guardians(student_id,parent_user_id,school_id,relationship,is_active,created_by)
+  select g.student_id,g.parent_user_id,v_transfer.to_school_id,g.relationship,true,auth.uid()
+  from public.student_guardians g
+  where g.student_id=v_transfer.student_id and g.school_id=v_transfer.from_school_id and g.is_active=true
+    and not exists(select 1 from public.student_guardians x where x.student_id=g.student_id and x.parent_user_id=g.parent_user_id and x.school_id=v_transfer.to_school_id);
+  perform private.ws241_notify_student_guardians(v_transfer.student_id,v_transfer.to_school_id,'student_transfer_completed',
+    'Transfert scolaire confirmé','Le transfert de votre enfant vers un nouvel établissement a été accepté. Nouvelle classe : '||v_room.name||'.',p_transfer_id);
+  return v_new_enrollment;
+end;
+$$;
+revoke all on function public.ws241_decide_student_transfer(uuid,text,uuid) from public, anon;
+grant execute on function public.ws241_decide_student_transfer(uuid,text,uuid) to authenticated;
