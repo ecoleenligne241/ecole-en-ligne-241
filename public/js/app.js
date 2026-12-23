@@ -695,7 +695,7 @@ function setupQuickNav(view){
   nav.querySelectorAll("button[data-page]").forEach(button=>{if(!allowedAgentPages.has(button.dataset.page))button.remove()});
  }
  if(!wm&&role==="school_founder"){
-  const allowed=new Set(["home","admin","students","settings","service-promo","blog-general"]);
+  const allowed=new Set(["home","admin","students","places","settings","service-promo","blog-general"]);
   nav.querySelectorAll("button[data-page]").forEach(button=>{if(!allowed.has(button.dataset.page))button.remove()});
   if(!nav.querySelector('button[data-page="home"]')){
    const homeButton=document.createElement("button");homeButton.type="button";homeButton.dataset.page="home";homeButton.textContent="Accueil";nav.appendChild(homeButton);
