@@ -88,7 +88,7 @@ function bind(){
   if(e.target.closest('[data-nav-target="messaging-hub"],[data-page="messaging-hub"],[data-nav-page-link="messaging-hub"]'))setTimeout(openMessaging,0);
   if(e.target.closest("#messagingRefresh"))refreshAll();
  },true);
- const host=$("messagingHubPanel");if(host)new MutationObserver(()=>{if(!host.classList.contains("hidden")&&uid())openMessaging()}).observe(host,{attributes:true,attributeFilter:["class"]});
+ ["messagingHubPanel","schoolMessagingPanel","platformMessagingPanel"].forEach(id=>{const panel=$(id);if(panel)new MutationObserver(()=>{if(!panel.classList.contains("hidden")&&uid())openMessaging()}).observe(panel,{attributes:true,attributeFilter:["class"]})});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&booted)refreshAll()});
 }
 function start(){if(!ensureUI())return;bind();if(uid()&&!$("messagingHubPanel").classList.contains("hidden"))openMessaging()}
