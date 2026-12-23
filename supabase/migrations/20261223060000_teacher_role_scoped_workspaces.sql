@@ -38,12 +38,12 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $ws241$
   select exists (
     select 1 from public.profiles p
     where p.user_id = (select auth.uid()) and p.role = 'teacher'
   )
-$;
+$ws241$;
 
 revoke all on function private.ws241_is_current_user_teacher() from public, anon;
 grant execute on function private.ws241_is_current_user_teacher() to authenticated;
