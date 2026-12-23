@@ -4327,3 +4327,58 @@ body.dashboard-fixed #messagingHubPanel .new-message-fab{
     padding:7px 9px calc(170px + env(safe-area-inset-bottom,0px))!important;
   }
 }
+
+
+/* Correctif global final — Notifications et Messagerie restent dans le flux
+   normal du document : aucune couche fixe ne recouvre les commandes de l'app. */
+body.dashboard-fixed main>#notificationPage:not(.hidden){
+  position:relative!important;inset:auto!important;top:auto!important;right:auto!important;bottom:auto!important;left:auto!important;
+  display:block!important;box-sizing:border-box!important;
+  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+  margin:0!important;padding:10px 10px calc(40px + env(safe-area-inset-bottom,0px))!important;
+  overflow:visible!important;overscroll-behavior:auto!important;
+  touch-action:pan-y!important;z-index:auto!important;
+}
+body.dashboard-fixed #notificationPage .notification-page-head{
+  position:relative!important;inset:auto!important;flex:none!important;
+}
+body.dashboard-fixed #notificationPage #notificationItems{
+  display:block!important;box-sizing:border-box!important;
+  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;overscroll-behavior:auto!important;
+  -webkit-overflow-scrolling:auto!important;touch-action:pan-y!important;
+  padding:8px!important;
+}
+body.dashboard-fixed #notificationPage #enableBrowserAlerts,
+body.dashboard-fixed #notificationPage #browserAlertStatus{position:relative!important;flex:none!important}
+body.dashboard-fixed #messagingHubPanel:not(.hidden){
+  position:relative!important;inset:auto!important;z-index:auto!important;
+  display:block!important;width:100%!important;height:auto!important;
+  min-height:0!important;max-height:none!important;overflow:visible!important;
+  touch-action:pan-y!important;
+}
+body.dashboard-fixed #messagingHubPanel #ws241MessagingApp{
+  box-sizing:border-box!important;height:auto!important;
+  min-height:calc(100dvh - var(--ws-top-height,58px) - var(--ws-ribbon-height,27px))!important;
+  max-height:none!important;overflow:visible!important;
+}
+body.dashboard-fixed #messagingHubPanel #ws241MessagingApp .main{
+  min-height:360px!important;overflow:visible!important;
+}
+body.dashboard-fixed #messagingHubPanel #ws241MessagingApp .list,
+body.dashboard-fixed #messagingHubPanel #ws241MessagingApp .body{
+  min-height:180px!important;max-height:55dvh!important;
+  overflow:auto!important;-webkit-overflow-scrolling:touch!important;
+  overscroll-behavior:contain!important;touch-action:pan-y!important;
+}
+@media(max-width:680px){
+ body.dashboard-fixed #messagingHubPanel #ws241MessagingApp .main{
+  display:flex!important;flex-direction:column!important;min-height:0!important;
+ }
+ body.dashboard-fixed #messagingHubPanel #ws241MessagingApp .list{
+  display:flex!important;flex:0 0 auto!important;width:100%!important;
+  min-height:92px!important;max-height:24dvh!important;overflow-x:auto!important;overflow-y:hidden!important;
+ }
+ body.dashboard-fixed #messagingHubPanel #ws241MessagingApp .thread{min-height:320px!important;overflow:visible!important}
+ body.dashboard-fixed #messagingHubPanel #ws241MessagingApp .body{max-height:38dvh!important}
+}
