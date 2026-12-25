@@ -4503,3 +4503,48 @@ body.member-dashboard .app-drawer .quicknav button.active::after,
   content:none!important;
   display:none!important;
 }
+
+
+/* Priorité finale : neutralise les anciennes règles qui imposaient des boutons de 44 px. */
+body.dashboard-fixed .app-drawer #drawerMenu .quicknav>button[data-page],
+body.webmaster-dashboard .app-drawer #drawerMenu .quicknav>button[data-page],
+body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page]{
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  width:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:5px 2px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:var(--ink,#18332a)!important;
+  font-size:13px!important;
+  font-weight:550!important;
+  line-height:1.35!important;
+  text-align:left!important;
+  justify-content:flex-start!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+}
+body.dashboard-fixed .app-drawer #drawerMenu .quicknav>button[data-page]:hover,
+body.webmaster-dashboard .app-drawer #drawerMenu .quicknav>button[data-page]:hover,
+body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page]:hover{
+  color:#14764b!important;
+  text-decoration:none!important;
+}
+body.dashboard-fixed .app-drawer #drawerMenu .quicknav>button[data-page].active,
+body.webmaster-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active,
+body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  color:#159447!important;
+  font-weight:750!important;
+  text-decoration:none!important;
+}
