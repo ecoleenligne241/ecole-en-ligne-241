@@ -4475,3 +4475,31 @@ body.member-dashboard .app-drawer .quicknav button.active::after,
   from{filter:brightness(.92);opacity:.82}
   to{filter:brightness(1.22);opacity:1}
 }
+
+
+/* Rubrique active : seule la couleur du texte change, sans soulignement ni barre. */
+body.dashboard-fixed .app-drawer .quicknav button:hover,
+body.webmaster-dashboard .app-drawer .quicknav button:hover,
+body.member-dashboard .app-drawer .quicknav button:hover,
+#webmasterNav.quicknav button:hover,
+#memberNav.quicknav button:hover{
+  text-decoration:none!important;
+}
+body.dashboard-fixed .app-drawer .quicknav button.active,
+body.webmaster-dashboard .app-drawer .quicknav button.active,
+body.member-dashboard .app-drawer .quicknav button.active,
+#webmasterNav.quicknav button.active,
+#memberNav.quicknav button.active{
+  color:#159447!important;
+  text-decoration:none!important;
+  text-shadow:none!important;
+  padding-bottom:4px!important;
+}
+body.dashboard-fixed .app-drawer .quicknav button.active::after,
+body.webmaster-dashboard .app-drawer .quicknav button.active::after,
+body.member-dashboard .app-drawer .quicknav button.active::after,
+#webmasterNav.quicknav button.active::after,
+#memberNav.quicknav button.active::after{
+  content:none!important;
+  display:none!important;
+}
