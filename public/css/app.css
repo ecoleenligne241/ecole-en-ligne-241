@@ -4382,3 +4382,63 @@ body.dashboard-fixed #messagingHubPanel #ws241MessagingApp .body{
  body.dashboard-fixed #messagingHubPanel #ws241MessagingApp .thread{min-height:320px!important;overflow:visible!important}
  body.dashboard-fixed #messagingHubPanel #ws241MessagingApp .body{max-height:38dvh!important}
 }
+
+
+/* Menu compact : les rubriques se présentent comme des liens texte, pas comme des boutons. */
+body.dashboard-fixed .app-drawer .quicknav button,
+body.webmaster-dashboard .app-drawer .quicknav button,
+body.member-dashboard .app-drawer .quicknav button,
+#webmasterNav.quicknav button,
+#memberNav.quicknav button{
+  appearance:none!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  width:auto!important;
+  min-width:0!important;
+  min-height:25px!important;
+  height:auto!important;
+  margin:0!important;
+  padding:4px 2px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:var(--ink,#18332a)!important;
+  font:inherit!important;
+  font-size:13px!important;
+  font-weight:550!important;
+  line-height:1.35!important;
+  text-align:left!important;
+  text-decoration:none!important;
+  white-space:normal!important;
+  cursor:pointer!important;
+}
+body.dashboard-fixed .app-drawer .quicknav button:hover,
+body.webmaster-dashboard .app-drawer .quicknav button:hover,
+body.member-dashboard .app-drawer .quicknav button:hover,
+#webmasterNav.quicknav button:hover,
+#memberNav.quicknav button:hover{
+  color:#14764b!important;
+  text-decoration:underline!important;
+  text-underline-offset:3px!important;
+}
+body.dashboard-fixed .app-drawer .quicknav button.active,
+body.webmaster-dashboard .app-drawer .quicknav button.active,
+body.member-dashboard .app-drawer .quicknav button.active,
+#webmasterNav.quicknav button.active,
+#memberNav.quicknav button.active{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  color:#14764b!important;
+  font-weight:750!important;
+  text-decoration:underline!important;
+  text-decoration-thickness:2px!important;
+  text-underline-offset:4px!important;
+}
+body.dashboard-fixed .app-drawer .quicknav,
+body.webmaster-dashboard .app-drawer .quicknav,
+body.member-dashboard .app-drawer .quicknav{
+  align-items:flex-start!important;
+  gap:5px!important;
+}
