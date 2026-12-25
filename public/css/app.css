@@ -4382,3 +4382,169 @@ body.dashboard-fixed #messagingHubPanel #ws241MessagingApp .body{
  body.dashboard-fixed #messagingHubPanel #ws241MessagingApp .thread{min-height:320px!important;overflow:visible!important}
  body.dashboard-fixed #messagingHubPanel #ws241MessagingApp .body{max-height:38dvh!important}
 }
+
+
+/* Menu compact : les rubriques se présentent comme des liens texte, pas comme des boutons. */
+body.dashboard-fixed .app-drawer .quicknav button,
+body.webmaster-dashboard .app-drawer .quicknav button,
+body.member-dashboard .app-drawer .quicknav button,
+#webmasterNav.quicknav button,
+#memberNav.quicknav button{
+  appearance:none!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  width:auto!important;
+  min-width:0!important;
+  min-height:25px!important;
+  height:auto!important;
+  margin:0!important;
+  padding:4px 2px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:var(--ink,#18332a)!important;
+  font:inherit!important;
+  font-size:13px!important;
+  font-weight:550!important;
+  line-height:1.35!important;
+  text-align:left!important;
+  text-decoration:none!important;
+  white-space:normal!important;
+  cursor:pointer!important;
+}
+body.dashboard-fixed .app-drawer .quicknav button:hover,
+body.webmaster-dashboard .app-drawer .quicknav button:hover,
+body.member-dashboard .app-drawer .quicknav button:hover,
+#webmasterNav.quicknav button:hover,
+#memberNav.quicknav button:hover{
+  color:#14764b!important;
+  text-decoration:underline!important;
+  text-underline-offset:3px!important;
+}
+body.dashboard-fixed .app-drawer .quicknav button.active,
+body.webmaster-dashboard .app-drawer .quicknav button.active,
+body.member-dashboard .app-drawer .quicknav button.active,
+#webmasterNav.quicknav button.active,
+#memberNav.quicknav button.active{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  color:#14764b!important;
+  font-weight:750!important;
+  text-decoration:underline!important;
+  text-decoration-thickness:2px!important;
+  text-underline-offset:4px!important;
+}
+body.dashboard-fixed .app-drawer .quicknav,
+body.webmaster-dashboard .app-drawer .quicknav,
+body.member-dashboard .app-drawer .quicknav{
+  align-items:flex-start!important;
+  gap:5px!important;
+}
+
+/* Rubrique active : soulignement tricolore lumineux assorti à l'identité Web School 241. */
+body.dashboard-fixed .app-drawer .quicknav button.active,
+body.webmaster-dashboard .app-drawer .quicknav button.active,
+body.member-dashboard .app-drawer .quicknav button.active,
+#webmasterNav.quicknav button.active,
+#memberNav.quicknav button.active{
+  position:relative!important;
+  text-decoration:none!important;
+  text-shadow:0 0 8px rgba(20,118,75,.16)!important;
+  padding-bottom:8px!important;
+}
+body.dashboard-fixed .app-drawer .quicknav button.active::after,
+body.webmaster-dashboard .app-drawer .quicknav button.active::after,
+body.member-dashboard .app-drawer .quicknav button.active::after,
+#webmasterNav.quicknav button.active::after,
+#memberNav.quicknav button.active::after{
+  content:""!important;
+  position:absolute!important;
+  left:0!important;
+  right:0!important;
+  bottom:2px!important;
+  height:3px!important;
+  border:0!important;
+  border-radius:99px!important;
+  background:linear-gradient(90deg,#159447 0%,#f4d21f 50%,#1685d5 100%)!important;
+  box-shadow:0 0 5px rgba(21,148,71,.42),0 0 9px rgba(244,210,31,.24)!important;
+  animation:ws241ActiveGlow 2.8s ease-in-out infinite alternate!important;
+}
+@keyframes ws241ActiveGlow{
+  from{filter:brightness(.92);opacity:.82}
+  to{filter:brightness(1.22);opacity:1}
+}
+
+
+/* Rubrique active : seule la couleur du texte change, sans soulignement ni barre. */
+body.dashboard-fixed .app-drawer .quicknav button:hover,
+body.webmaster-dashboard .app-drawer .quicknav button:hover,
+body.member-dashboard .app-drawer .quicknav button:hover,
+#webmasterNav.quicknav button:hover,
+#memberNav.quicknav button:hover{
+  text-decoration:none!important;
+}
+body.dashboard-fixed .app-drawer .quicknav button.active,
+body.webmaster-dashboard .app-drawer .quicknav button.active,
+body.member-dashboard .app-drawer .quicknav button.active,
+#webmasterNav.quicknav button.active,
+#memberNav.quicknav button.active{
+  color:#159447!important;
+  text-decoration:none!important;
+  text-shadow:none!important;
+  padding-bottom:4px!important;
+}
+body.dashboard-fixed .app-drawer .quicknav button.active::after,
+body.webmaster-dashboard .app-drawer .quicknav button.active::after,
+body.member-dashboard .app-drawer .quicknav button.active::after,
+#webmasterNav.quicknav button.active::after,
+#memberNav.quicknav button.active::after{
+  content:none!important;
+  display:none!important;
+}
+
+
+/* Priorité finale : neutralise les anciennes règles qui imposaient des boutons de 44 px. */
+body.dashboard-fixed .app-drawer #drawerMenu .quicknav>button[data-page],
+body.webmaster-dashboard .app-drawer #drawerMenu .quicknav>button[data-page],
+body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page]{
+  display:inline-flex!important;
+  flex:0 0 auto!important;
+  width:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:5px 2px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:var(--ink,#18332a)!important;
+  font-size:13px!important;
+  font-weight:550!important;
+  line-height:1.35!important;
+  text-align:left!important;
+  justify-content:flex-start!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+}
+body.dashboard-fixed .app-drawer #drawerMenu .quicknav>button[data-page]:hover,
+body.webmaster-dashboard .app-drawer #drawerMenu .quicknav>button[data-page]:hover,
+body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page]:hover{
+  color:#14764b!important;
+  text-decoration:none!important;
+}
+body.dashboard-fixed .app-drawer #drawerMenu .quicknav>button[data-page].active,
+body.webmaster-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active,
+body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  color:#159447!important;
+  font-weight:750!important;
+  text-decoration:none!important;
+}
