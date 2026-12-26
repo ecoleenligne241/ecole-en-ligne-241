@@ -419,7 +419,7 @@ function setupQuickNav(view){
   };
   // Un seul routeur pour le menu latéral, le raccourci de la navbar et le bouton +.
   window.__webschoolNavigate=page=>showWebmasterPage(page);
-  homeButton.onclick=()=>{showWebmasterPage("home");renderWebmasterMemory();};
+  homeButton.onclick=()=>{showWebmasterPage("home");renderWebmasterMemory();refreshWebmasterGlobalStats();};
   mapButton.onclick=()=>showWebmasterPage("map");
   messagingButton.onclick=()=>showWebmasterPage("messaging-hub");
   personnelButton.onclick=()=>showWebmasterPage("personnel");
@@ -636,6 +636,7 @@ function setupQuickNav(view){
   $("refreshMemoryStats")?.addEventListener("click",renderWebmasterMemory);
   showWebmasterPage("home");
   renderWebmasterMemory();
+  refreshWebmasterGlobalStats();
   return;
  }
  if(window.__WS241_NEW_BASE){
@@ -3378,19 +3379,21 @@ async function renderWebmasterCountsChart(){
  const set=(index,value)=>{const n=Math.max(0,Number(value)||0);values[index]=n;const label=$(ids[index]),bar=$(bars[index]);if(label)label.textContent=n.toLocaleString("fr-FR");if(bar)bar.style.width="0%";};
  const markUnavailable=(index,label)=>{const node=$(ids[index]),bar=$(bars[index]);if(node)node.textContent="—";if(bar)bar.style.width="0%";errors.push(label);};
  const tasks=await Promise.allSettled([
-  client.from("schools").select("id",{count:"exact",head:true}).is("deleted_at",null),
+  client.rpc("webmaster_platform_totals",{p_academic_year:currentAcademicYear()}),
   client.from("commercial_agents").select("id",{count:"exact",head:true}).neq("status","terminated"),
   client.from("profiles").select("user_id",{count:"exact",head:true}).in("role",["school_founder","school_director","school_staff","teacher"]),
-  client.from("student_enrollments").select("student_id",{count:"exact",head:true}).eq("status","active").eq("academic_year",currentAcademicYear()),
-  client.from("profiles").select("user_id",{count:"exact",head:true}).eq("role","parent"),
+  client.rpc("webmaster_school_people_totals",{p_academic_year:currentAcademicYear()}),
   client.rpc("webmaster_published_content_totals"),
   loadStorageUsage()
  ]);
  const read=(index,label)=>{const result=tasks[index];if(result.status!=="fulfilled"||result.value?.error){markUnavailable(index,label);return null;}return result.value;};
- const schools=read(0,"Établissements"),agents=read(1,"Agents"),staff=read(2,"Personnel"),students=read(3,"Élèves"),parents=read(4,"Parents");
- if(schools)set(0,schools.count);if(agents)set(1,agents.count);if(staff)set(2,staff.count);if(students)set(3,students.count);if(parents)set(4,parents.count);
- const content=read(5,"Publications");
- const storageResult=tasks[6];
+ const totals=read(0,"Établissements et élèves"),agents=read(1,"Agents"),staff=read(2,"Personnel"),people=read(3,"Parents"),content=read(4,"Publications");
+ const totalRow=totals?.data?.[0];
+ if(totalRow){set(0,totalRow.establishment_count);set(3,totalRow.student_count);} 
+ if(agents)set(1,agents.count);
+ if(staff)set(2,staff.count);
+ if(people)set(4,(people.data||[]).reduce((sum,row)=>sum+Number(row.parent_count||0),0));
+ const storageResult=tasks[5];
  let storedPhotoFiles=null;
  if(storageResult.status==="fulfilled"&&storageResult.value?.success===true){
   const buckets=storageResult.value.bucket_usage||{};
