@@ -29,6 +29,27 @@ Deno.serve(async (req: Request) => {
     const isWebmaster = actor.role === "webmaster_admin" && actor.school_id === null;
     const requireWebmaster = () => isWebmaster ? null : "Action réservée au Webmaster global.";
 
+    if (body.action === "request-agent") {
+      if (actor.role !== "commercial_agent" || actor.school_id !== null) return reply({error:"Cette demande est réservée aux agents de terrain."},403);
+      const first=String(body.first_name||"").trim().slice(0,80),last=String(body.last_name||"").trim().slice(0,80);
+      const phone=String(body.phone||"").trim().slice(0,40),phoneDigits=phone.replace(/\\D/g,"");
+      const identityType=String(body.identity_type||"").trim();
+      const identityNumber=String(body.identity_number||"").trim().replace(/\\s+/g,"").toUpperCase();
+      if(!first||!last||phoneDigits.length<8||phoneDigits.length>15)return reply({error:"Nom, prénom et numéro de téléphone valides obligatoires."},400);
+      if(!["nip","national_id"].includes(identityType)||identityNumber.length<5||identityNumber.length>80)return reply({error:"Le NIP ou la référence de la pièce d’identité est obligatoire."},400);
+      const identityHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(identityType+":"+identityNumber)))).map(x=>x.toString(16).padStart(2,"0")).join("");
+      const {data:agent,error:agentError}=await admin.from("commercial_agents").select("id,first_name,last_name").eq("auth_user_id",actor.user_id).maybeSingle();
+      if(agentError||!agent)return reply({error:"Fiche agent introuvable."},404);
+      const {error:requestError}=await admin.from("commercial_agent_recruitment_requests").insert({requested_by:actor.user_id,requesting_agent_id:agent.id,first_name:first,last_name:last,phone,identity_type:identityType,identity_hash:identityHash,status:"pending"});
+      if(requestError)return reply({error:requestError.code==="23505"?"Une demande existe déjà avec ce numéro de téléphone ou ce justificatif.":"Enregistrement de la demande impossible : "+requestError.message},requestError.code==="23505"?409:500);
+      const {data:webmasters,error:webmasterError}=await admin.from("profiles").select("user_id").eq("role","webmaster_admin").is("school_id",null);
+      if(webmasterError||!webmasters?.length)return reply({success:true,message:"Demande enregistrée. La notification Webmaster sera vérifiée."});
+      const notificationRows=webmasters.map((p:any)=>({user_id:p.user_id,notification_type:"agent_recruitment_request",title:"Nouvelle proposition de recrutement",message:"Proposition de "+first+" "+last+" · Téléphone : "+phone+" · Justificatif : "+(identityType==="nip"?"NIP fourni":"Pièce d’identité fournie")+". Demande transmise par "+[agent.first_name,agent.last_name].filter(Boolean).join(" ")+". Vérifiez les informations avant toute création de compte."}));
+      const {error:notifyError}=await admin.from("notifications").insert(notificationRows);
+      if(notifyError)return reply({success:true,message:"Demande enregistrée. Le Webmaster pourra la consulter dans le suivi des notifications."});
+      return reply({success:true,message:"Demande transmise au Webmaster. Aucun compte n’a été créé : sa validation reste obligatoire."});
+    }
+
     if (body.action === "create-agent") {
       if (requireWebmaster()) return reply({ error: requireWebmaster() }, 403);
       const first = String(body.first_name || "").trim().slice(0,80);

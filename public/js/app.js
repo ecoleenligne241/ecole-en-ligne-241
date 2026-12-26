@@ -238,7 +238,7 @@ async function loadWebmasterPosts(){
    const rows=item.people.sort((a,b)=>a.school.localeCompare(b.school,"fr")||a.name.localeCompare(b.name,"fr")).map(person=>
     '<li><span><button type="button" class="webmaster-profile-link" data-webmaster-profile="'+escapeHtml(person.user_id||"")+'">'+escapeHtml(person.name)+'</button><small>'+escapeHtml(person.school)+'</small></span><small>'+escapeHtml(roleName(person.role)||"Personnel")+'</small></li>'
    ).join("");
-   return '<article class="webmaster-post-card webmaster-position-card"><details class="webmaster-position-details"><summary><strong>'+escapeHtml(item.title)+'</strong><span>'+item.people.length+' personne(s)</span></summary><ul class="webmaster-position-schools">'+rows+'</ul></details></article>';
+   return '<article class="webmaster-post-card webmaster-position-card"><details class="webmaster-position-details"><summary><strong>'+escapeHtml(item.title)+'</strong><span class="webmaster-position-count">'+item.people.length+'</span></summary><ul class="webmaster-position-schools">'+rows+'</ul></details></article>';
   }).join("");
   status.textContent=grouped.size+" fonction(s) distincte(s) · "+valid.length+" affectation(s) active(s), avec les noms des personnes et leurs établissements.";
  }catch(error){
@@ -452,17 +452,30 @@ function setupQuickNav(view){
   const loadPersonnelAgents=async()=>{
    const host=ensureAgentList();if(!host)return;
    host.innerHTML='<div class="empty">Chargement des agents…</div>';
-   const {data,error:loadError}=await client.from("commercial_agents").select("id,first_name,last_name,phone,agent_code,matricule,zone,account_status,contract_status,created_at").order("created_at",{ascending:false}).limit(200);
+   const [{data,error:loadError},{data:agentProfiles,error:profileLoadError}]=await Promise.all([
+    client.from("commercial_agents").select("id,first_name,last_name,phone,agent_code,matricule,zone,account_status,contract_status,created_at").order("created_at",{ascending:false}).limit(500),
+    client.from("profiles").select("user_id,first_name,last_name,display_name,phone,role").eq("role","commercial_agent").limit(500)
+   ]);
    if(loadError){host.innerHTML='<div class="empty">Liste indisponible : '+escapeHtml(loadError.message)+'</div>';return}
-   if(!data?.length){host.innerHTML='<div class="empty">Aucun agent enregistré pour le moment.</div>';return}
-   host.innerHTML=data.map(agent=>{
+   if(profileLoadError){host.innerHTML='<div class="empty">Vérification des comptes agents impossible : '+escapeHtml(profileLoadError.message)+'</div>';return}
+   const agentRows=[...(data||[])];
+   const linkedPhones=new Set(agentRows.map(a=>String(a.phone||"").replace(/\\D/g,"")).filter(Boolean));
+   (agentProfiles||[]).forEach(profile=>{
+    const phone=String(profile.phone||"").replace(/\\D/g,"");
+    if(phone&&!linkedPhones.has(phone)){
+     agentRows.push({id:"profile-"+profile.user_id,first_name:profile.first_name||profile.display_name||"Agent",last_name:profile.last_name||"",phone:profile.phone,agent_code:"",matricule:"",zone:"",account_status:"profile_only",contract_status:"unknown",created_at:null,profile_only:true});
+     linkedPhones.add(phone);
+    }
+   });
+   if(!agentRows.length){host.innerHTML='<div class="empty">Aucun agent enregistré pour le moment.</div>';return}
+   host.innerHTML=agentRows.map(agent=>{
     const terminated=agent.account_status==="terminated";
-    const status=agent.account_status==="pending_contract"?"En attente du contrat":agent.account_status==="active"?"Actif":agent.account_status==="paused"?"En pause":"Retiré";
-    const removeAction=personnelRemoveMode&&!terminated?'<button type="button" class="personnel-agent-remove" data-remove-agent="'+escapeHtml(agent.id)+'">Retirer</button>':"";
-    const canAssign=agent.account_status==="active"&&agent.contract_status==="accepted";
+    const status=agent.profile_only?"Compte créé · dossier à régulariser":agent.account_status==="pending_contract"?"En attente du contrat":agent.account_status==="active"?"Actif":agent.account_status==="paused"?"En pause":"Retiré";
+    const removeAction=!agent.profile_only&&personnelRemoveMode&&!terminated?'<button type="button" class="personnel-agent-remove" data-remove-agent="'+escapeHtml(agent.id)+'">Retirer</button>':"";
+    const canAssign=!agent.profile_only&&agent.account_status==="active"&&agent.contract_status==="accepted";
     const assignAction=personnelAssignMode&&canAssign?'<button type="button" class="personnel-agent-assign" data-assign-agent="'+escapeHtml(agent.id)+'">Affecter</button>':"";
-    const contractNote=personnelAssignMode&&!terminated&&!canAssign?'<small class="personnel-agent-lock">Contrat à valider avant affectation</small>':"";
-    return '<article class="personnel-agent-row"><div class="personnel-agent-main"><strong>'+escapeHtml([agent.first_name,agent.last_name].filter(Boolean).join(" "))+'</strong><small>'+escapeHtml([agent.matricule||agent.agent_code||"Référence temporaire",agent.phone,agent.zone].filter(Boolean).join(" · "))+'</small>'+contractNote+'</div><span class="personnel-agent-status '+(terminated?"is-terminated":"")+'">'+escapeHtml(status)+'</span>'+removeAction+assignAction+'</article>';
+    const contractNote=agent.profile_only?'<small class="personnel-agent-lock">Compte repéré dans les profils, fiche agent manquante : vérification Webmaster nécessaire.</small>':personnelAssignMode&&!terminated&&!canAssign?'<small class="personnel-agent-lock">Contrat à valider avant affectation</small>':"";
+    return '<article class="personnel-agent-row"><div class="personnel-agent-main"><strong>'+escapeHtml([agent.first_name,agent.last_name].filter(Boolean).join(" "))+'</strong><small>'+escapeHtml([agent.matricule||agent.agent_code||(agent.profile_only?"Compte sans fiche":"Référence temporaire"),agent.phone,agent.zone].filter(Boolean).join(" · "))+'</small>'+contractNote+'</div><span class="personnel-agent-status '+(terminated?"is-terminated":"")+'">'+escapeHtml(status)+'</span>'+removeAction+assignAction+'</article>';
    }).join("");
    host.onclick=event=>{
     const assignButton=event.target.closest("[data-assign-agent]");

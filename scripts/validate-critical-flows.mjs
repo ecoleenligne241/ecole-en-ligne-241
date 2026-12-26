@@ -47,3 +47,10 @@ assert.match(styles, /#ws241UniversalPlus\.is-visible/, "Le bouton PLUS doit avo
 assert.match(styles, /data-national-tone="green"/, "Le menu doit proposer l’accent vert.");
 assert.match(styles, /data-national-tone="yellow"/, "Le menu doit proposer l’accent jaune.");
 assert.match(styles, /data-national-tone="blue"/, "Le menu doit proposer l’accent bleu.");
+
+const agentRequests = readFileSync("supabase/functions/manage-commercial-agent/index.ts", "utf8");
+assert.match(app, /webmaster-position-count/, "Les cartes de postes affichent uniquement le nombre.");
+assert.ok(styles.includes(".webmaster-position-card{"), "Les cartes de postes doivent avoir un style dédié.");
+assert.match(plus, /openAgentRequest/, "Le PLUS agent doit ouvrir une demande de recrutement.");
+assert.match(agentRequests, /action === "request-agent"/, "La demande agent doit être traitée côté serveur.");
+assert.match(agentRequests, /crypto.subtle.digest/, "Les références d’identité doivent être hachées.");

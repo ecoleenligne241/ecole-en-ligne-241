@@ -27,12 +27,24 @@ const itemsForRole=()=>{
  return [];
 };
 function go(page,buttonId){const n=nav();const b=n?.querySelector('[data-page="'+page+'"]');if(b)b.click();else if(page==="students"&&n?.querySelector('[data-page="staff-directory"]'))n.querySelector('[data-page="staff-directory"]').click();setTimeout(()=>{if(buttonId)$(buttonId)?.click()},180)}
-function closeMenu(){menu.classList.remove("is-open");plus.setAttribute("aria-expanded","false")}
+
+function openAgentRequest(){
+ const modal=document.createElement("div");modal.className="personnel-agent-modal";
+ modal.innerHTML='<section class="personnel-agent-dialog" role="dialog" aria-modal="true" aria-labelledby="ws241AgentRequestTitle"><button type="button" class="personnel-agent-close" aria-label="Fermer">×</button><div class="eyebrow">RECRUTEMENT — VALIDATION WEBMASTER</div><h3 id="ws241AgentRequestTitle">Proposer un nouvel agent</h3><form id="ws241AgentRequestForm"><div class="field"><label for="ws241CandidateFirst">Prénom(s) *</label><input id="ws241CandidateFirst" required maxlength="80"></div><div class="field"><label for="ws241CandidateLast">Nom *</label><input id="ws241CandidateLast" required maxlength="80"></div><div class="field"><label for="ws241CandidatePhone">Téléphone *</label><input id="ws241CandidatePhone" type="tel" required maxlength="40"></div><div class="field"><label for="ws241IdentityType">Justificatif d’identité *</label><select id="ws241IdentityType"><option value="nip">Numéro NIP</option><option value="national_id">Pièce d’identité (si absence de NIP)</option></select></div><div class="field"><label for="ws241IdentityNumber">Numéro NIP ou référence de pièce *</label><input id="ws241IdentityNumber" required maxlength="80" autocomplete="off"></div><p class="sub">Le numéro d’identité est transmis de façon sécurisée et n’est pas affiché dans la notification. Le compte ne sera créé qu’après validation du Webmaster.</p><p id="ws241AgentRequestMessage" class="personnel-agent-message" role="status" aria-live="polite"></p><div class="personnel-agent-buttons"><button type="button" class="btn secondary" id="ws241AgentRequestCancel">Annuler</button><button type="submit" class="btn primary" id="ws241AgentRequestSubmit">Envoyer la demande</button></div></form></section>';
+ document.body.append(modal);const close=()=>modal.remove();modal.querySelector(".personnel-agent-close").onclick=close;modal.querySelector("#ws241AgentRequestCancel").onclick=close;
+ modal.querySelector("form").onsubmit=async e=>{e.preventDefault();const submit=modal.querySelector("#ws241AgentRequestSubmit"),message=modal.querySelector("#ws241AgentRequestMessage");submit.disabled=true;message.textContent="Transmission sécurisée…";
+ try{const {data,error}=await window.__ws241Client.functions.invoke("manage-commercial-agent",{body:{action:"request-agent",first_name:modal.querySelector("#ws241CandidateFirst").value,last_name:modal.querySelector("#ws241CandidateLast").value,phone:modal.querySelector("#ws241CandidatePhone").value,identity_type:modal.querySelector("#ws241IdentityType").value,identity_number:modal.querySelector("#ws241IdentityNumber").value}});
+ if(error||data?.error)throw new Error(data?.error||error.message);message.textContent=data.message||"Demande transmise au Webmaster.";submit.textContent="Demande envoyée";submit.disabled=true;
+ }catch(err){message.textContent=err.message||"Transmission impossible.";submit.disabled=false}
+ };
+}
+\nfunction closeMenu(){menu.classList.remove("is-open");plus.setAttribute("aria-expanded","false")}
 function renderItems(){
  const host=$("ws241PlusItems");if(!host)return;host.replaceChildren();
  const items=itemsForRole();
  items.forEach(([key,label,icon,action])=>{const b=document.createElement("button");b.type="button";b.innerHTML='<span class="ws241-plus-icon" aria-hidden="true">'+icon+'</span><span>'+label+'</span>';b.addEventListener("click",()=>{closeMenu();action()});host.append(b)});
- if(!items.length){const p=document.createElement("p");p.className="ws241-plus-note";p.textContent=isAgent()?"Les demandes de recrutement d’agents seront activées avec le formulaire sécurisé de vérification du NIP et de la pièce d’identité.":"Aucun raccourci d’ajout n’est disponible pour ce profil.";host.append(p)}
+ if(isAgent()){const b=document.createElement("button");b.type="button";b.innerHTML='<span class="ws241-plus-icon" aria-hidden="true">♙</span><span>Proposer un nouvel agent</span>';b.addEventListener("click",()=>{closeMenu();openAgentRequest()});host.append(b);return}
+ if(!items.length){const p=document.createElement("p");p.className="ws241-plus-note";p.textContent="Aucun raccourci d’ajout n’est disponible pour ce profil.";host.append(p)}
 }
 let suppressClick=false;plus.addEventListener("click",()=>{if(suppressClick){suppressClick=false;return}renderItems();menu.classList.toggle("is-open");plus.setAttribute("aria-expanded",String(menu.classList.contains("is-open")))});
 $("ws241PlusClose").addEventListener("click",closeMenu);
