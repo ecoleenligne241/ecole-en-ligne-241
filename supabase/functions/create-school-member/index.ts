@@ -376,7 +376,7 @@ Deno.serve(async (req: Request) => {
           user_id: parentUserId, role: "parent", school_id: null,
           first_name: parentFirst, last_name: parentLast,
           display_name: parentFirst + " " + parentLast, phone: parentPhone,
-          must_change_password: true
+          phone_normalized: normalizedPhone, must_change_password: true
         });
         if (profileError) {
           await admin.auth.admin.deleteUser(parentUserId);
