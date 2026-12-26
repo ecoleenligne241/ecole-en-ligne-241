@@ -40,6 +40,8 @@ body.ws-season-active .field input,body.ws-season-active .field select{backgroun
 #ws-fx-canvas{position:fixed;left:0;top:0;width:100%;height:100%;z-index:35;pointer-events:none;display:block}
 #ws-fx-under-drawer{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147482999;pointer-events:none;display:block}
 body.ws-drawer-open #ws-fx-under-drawer{z-index:79!important}
+/* CODE 01 — la neige décorative ne passe jamais devant la barre B241. */
+body.ws-drawer-open #ws-fx-canvas{z-index:100007!important}
 #ws-snow-ground{position:fixed;z-index:100006;left:0;right:0;bottom:0;height:18px;pointer-events:none;background:linear-gradient(to top,rgba(255,255,255,.82),rgba(255,255,255,0));filter:drop-shadow(0 -2px 5px rgba(100,155,190,.18))}
 #ws-festive-garland{position:fixed;z-index:100006;top:0;left:0;right:0;height:17px;pointer-events:none;background:radial-gradient(ellipse at 8px 8px,#ffdc72 0 3px,transparent 4px),radial-gradient(ellipse at 28px 8px,#ff6b6b 0 3px,transparent 4px),radial-gradient(ellipse at 48px 8px,#75d6a2 0 3px,transparent 4px);background-size:60px 17px;filter:drop-shadow(0 1px 3px #80602a66)}
 #ws-festive-stage{position:fixed;left:0;right:0;bottom:0;height:146px;z-index:100006;display:block;pointer-events:none;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,transparent 0%,rgba(239,248,253,.12) 38%,rgba(248,252,255,.94) 78%,#fff 100%)}
@@ -193,7 +195,7 @@ function findLedge(){
   const top=document.querySelector(".top");let bottom=0,hmain=0;
   let L=0,Rr=W;if(top&&visible(top)){const cs=getComputedStyle(top);if(cs.position==="sticky"||cs.position==="fixed"){const r=top.getBoundingClientRect();if(r.top<=2){bottom=r.bottom;hmain=r.height}}}
   if(!bottom){ledgeOK=false;return}
-  const extra=[...document.querySelectorAll("#parentPublicView:not(.hidden)>.dashhead,#parentPublicChildren,#schoolProfilePanel.is-open>.dashhead,.ws-ledge")].filter(visible).map(e=>({e,r:e.getBoundingClientRect(),p:getComputedStyle(e).position})).filter(o=>o.p==="sticky"||o.p==="fixed").sort((a,b)=>a.r.top-b.r.top);
+  const extra=[...document.querySelectorAll("#activeSectionRibbon:not(.hidden),#parentPublicView:not(.hidden)>.dashhead,#parentPublicChildren,#schoolProfilePanel.is-open>.dashhead,.ws-ledge")].filter(visible).map(e=>({e,r:e.getBoundingClientRect(),p:getComputedStyle(e).position})).filter(o=>o.p==="sticky"||o.p==="fixed").sort((a,b)=>a.r.top-b.r.top);
   for(const o of extra){if(o.r.top<=bottom+24&&o.r.bottom>bottom){bottom=o.r.bottom;L=o.r.left;Rr=o.r.right}}
   ledgeL=L;ledgeR=Rr;ledge=bottom;maxD=Math.max(10,hmain*.4);ledgeOK=true}
 const lastTop=new WeakMap();
