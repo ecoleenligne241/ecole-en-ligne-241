@@ -1,6 +1,6 @@
 -- Webmaster student directory: expose only school identity and enrolment history,
 -- never grades, marks, averages, guardian contacts or private student records.
-create or replace function public.webmaster_student_directory(p_academic_year text)
+create or replace function private.webmaster_student_directory(p_academic_year text)
 returns table(
   student_id uuid,
   student_number text,
@@ -57,6 +57,22 @@ begin
   order by sch.name, c.name, st.last_name, st.first_name;
 end;
 $$;
+revoke all on function private.webmaster_student_directory(text) from public, anon;
+grant usage on schema private to authenticated;
+grant execute on function private.webmaster_student_directory(text) to authenticated;
+
+create or replace function public.webmaster_student_directory(p_academic_year text)
+returns table(
+  student_id uuid, student_number text, first_name text, last_name text,
+  birth_date date, gender text, photo_url text, school_id uuid, school_name text,
+  classroom_id uuid, class_name text, grade_level text, academic_year text,
+  enrolled_at timestamptz, school_history jsonb
+)
+language sql
+stable
+security invoker
+set search_path = pg_catalog, public, private
+as $ select * from private.webmaster_student_directory(p_academic_year); $;
 revoke all on function public.webmaster_student_directory(text) from public, anon;
 grant execute on function public.webmaster_student_directory(text) to authenticated;
 comment on function public.webmaster_student_directory(text) is
