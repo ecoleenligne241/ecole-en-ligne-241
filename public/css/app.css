@@ -4680,3 +4680,83 @@ body :is(input,textarea,select,button,a,[role=button]){touch-action:manipulation
 #webmasterDirectoryScreen .wd-history-row small{color:#64736a}
 #webmasterDirectoryScreen .wd-privacy-note{padding:10px 12px;border-left:3px solid #d5b32b;background:#fbf8eb;border-radius:6px;font-size:12px;color:#59645d}
 #webmasterDirectoryScreen .webmaster-profile-link{text-decoration:none!important}
+
+
+/* CODE 00 — Interface neutre : navigation par menu et commandes du téléphone. */
+#webmasterDirectoryBack,
+#webmasterDirectoryClose,
+#closeParentPublicView,
+#closeNotificationPanel,
+#closeStudentDetail{
+  display:none!important;
+}
+#webmasterDirectoryScreen .wd-head{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  min-height:42px!important;padding:4px 8px!important;margin:0 0 12px!important;
+}
+#webmasterDirectoryScreen .wd-head h2{
+  margin:0!important;text-align:center!important;flex:1 1 auto!important;
+}
+#webmasterDirectoryScreen .wd-total-count{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:10px!important;flex-wrap:wrap!important;
+  margin:4px 0 16px!important;padding:4px 0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  color:var(--ink,#18332a)!important;text-align:center!important;
+}
+#webmasterDirectoryScreen .wd-total-count h2{
+  margin:0!important;font-size:17px!important;font-weight:800!important;
+}
+#webmasterDirectoryScreen .wd-total-count>strong{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  min-width:30px!important;min-height:28px!important;padding:2px 8px!important;
+  border-radius:7px!important;background:#eaf4ed!important;color:#176b49!important;
+  font-size:16px!important;font-weight:850!important;
+}
+#webmasterDirectoryScreen .wd-list{display:flex!important;flex-direction:column!important;gap:0!important}
+#webmasterDirectoryScreen .wd-row{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  width:100%!important;min-height:38px!important;margin:0!important;padding:8px 4px!important;
+  border:0!important;border-bottom:1px solid #e8eee9!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;color:var(--ink,#18332a)!important;
+  text-align:left!important;cursor:pointer!important;
+}
+#webmasterDirectoryScreen .wd-row>span{display:block!important}
+#webmasterDirectoryScreen .wd-row>span>strong,
+#webmasterDirectoryScreen .wd-row>strong{font-size:14px!important;font-weight:750!important}
+#webmasterDirectoryScreen .wd-row small{display:none!important}
+#webmasterDirectoryScreen .wd-row:hover{background:#f6faf7!important}
+
+/* Paramètres : rubriques en texte simple, sans cartes ni contours décoratifs. */
+#accountSettingsPanel>.panel,
+#accountSettingsPanel .account-settings-card,
+#accountSettingsPanel .rolebox,
+#accountSettingsPanel .settings-group,
+#accountSettingsPanel .settings-section{
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  background:transparent!important;
+}
+#accountSettingsPanel>.panel{padding:8px 12px!important}
+#accountSettingsPanel .account-settings-card,
+#accountSettingsPanel .rolebox,
+#accountSettingsPanel .settings-group,
+#accountSettingsPanel .settings-section{
+  padding:10px 0!important;margin:10px 0!important;
+  border-bottom:1px solid #e8eee9!important;
+}
+#accountSettingsPanel .settings-shortcuts{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  gap:0!important;margin:10px 0 18px!important;
+}
+#accountSettingsPanel .settings-shortcut{
+  display:block!important;width:100%!important;min-height:38px!important;
+  margin:0!important;padding:9px 2px!important;
+  border:0!important;border-bottom:1px solid #e8eee9!important;
+  border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  color:var(--ink,#18332a)!important;font:inherit!important;font-size:14px!important;
+  font-weight:650!important;text-align:left!important;
+}
+#accountSettingsPanel .settings-shortcut:hover,
+#accountSettingsPanel .settings-shortcut:focus-visible{
+  background:transparent!important;color:#14764b!important;outline-offset:2px!important;
+}
