@@ -121,7 +121,7 @@
     room.on(RoomEvent.TrackUnsubscribed,track=>track.detach().forEach(el=>el.remove()));
     room.on(RoomEvent.ParticipantDisconnected,p=>video.querySelectorAll('[data-participant="'+CSS.escape(p.identity)+'"]').forEach(el=>el.remove()));
     await room.connect(t.server_url,t.token);
-    if(isTeacher){await room.localParticipant.enableCameraAndMicrophone();room.localParticipant.videoTrackPublications.forEach(p=>{if(p.track){const el=p.track.attach();el.style.cssText="width:100%;max-height:360px;object-fit:contain;background:#101010;border-radius:10px";video.appendChild(el)}})}
+    if(isTeacher){await room.localParticipant.setMicrophoneEnabled(true);await room.localParticipant.setCameraEnabled(true);room.localParticipant.videoTrackPublications.forEach(p=>{if(p.track){const el=p.track.attach();el.style.cssText="width:100%;max-height:360px;object-fit:contain;background:#101010;border-radius:10px";video.appendChild(el)}})}
   }
   async function toggleDevice(kind){if(!activeRoom)return;try{if(kind==="audio")await activeRoom.localParticipant.setMicrophoneEnabled(!activeRoom.localParticipant.isMicrophoneEnabled);else await activeRoom.localParticipant.setCameraEnabled(!activeRoom.localParticipant.isCameraEnabled)}catch(e){status("Périphérique indisponible : "+e.message)}}
   async function leaveRoom(){if(activeRoom){await activeRoom.disconnect();activeRoom=null}$("ws241LiveRoom")&&($("ws241LiveRoom").style.display="none");$("ws241LiveVideo")?.replaceChildren()}
