@@ -122,14 +122,19 @@ Deno.serve(async (req: Request) => {
       const { data: target, error: targetError } = await admin.from("profiles")
         .select("user_id,display_name,first_name,last_name,role,school_id,phone,phone_normalized")
         .eq("user_id", targetUserId).maybeSingle();
-      if (targetError || !target || !["school_director","school_staff","teacher"].includes(target.role)) return reply({ error: "Ce compte n’est pas un membre du personnel réinitialisable." }, 404);
+      if (targetError || !target || !["school_founder","school_director","school_staff"].includes(target.role)) return reply({ error: "Ce compte n’est pas un membre du personnel réinitialisable." }, 404);
       if (!isWebmaster && (!schoolId || target.school_id !== schoolId)) return reply({ error: "Vous ne pouvez gérer que le personnel de votre propre établissement." }, 403);
       if (target.user_id === auth.user.id) return reply({ error: "Vous ne pouvez pas générer un code pour votre propre compte depuis cette fiche." }, 403);
       if (!isWebmaster && actor.role !== "school_founder" && target.role === "school_director") return reply({ error: "Seule la fondatrice ou le Webmaster peut réinitialiser le compte du directeur." }, 403);
-      const { data: activeAssignment } = await admin.from("staff_assignments").select("id")
-        .eq("school_id", target.school_id).eq("user_id", target.user_id).eq("is_active", true)
-        .is("service_schedule_id", null).limit(1).maybeSingle();
-      if (!activeAssignment) return reply({ error: "Aucune affectation active ne confirme ce membre du personnel." }, 404);
+      // Un directeur est identifié par son rôle officiel et son rattachement à l'établissement.
+      // Les enseignants et autres membres du personnel doivent toujours avoir une affectation active.
+      if (!["school_director","school_founder"].includes(target.role)) {
+        const { data: activeAssignment } = await admin.from("staff_assignments").select("id,position_title,position_code")
+          .eq("school_id", target.school_id).eq("user_id", target.user_id).eq("is_active", true)
+          .is("service_schedule_id", null).limit(1).maybeSingle();
+        if (!activeAssignment) return reply({ error: "Aucune affectation active ne confirme ce membre du personnel." }, 404);
+        if (isWebmaster && target.role === "school_staff" && !/secr[ée]taire|secr[ée]tariat/i.test(String(activeAssignment.position_title || activeAssignment.position_code || ""))) return reply({ error: "Le Webmaster peut réinitialiser ici uniquement les comptes de secrétariat parmi le personnel administratif." }, 403);
+      }
       const { data: account, error: accountError } = await admin.auth.admin.getUserById(target.user_id);
       if (accountError || !account?.user) return reply({ error: "Compte de connexion introuvable." }, 404);
       const phone = String(target.phone || target.phone_normalized || "").trim();

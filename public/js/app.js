@@ -1991,12 +1991,29 @@ async function loadWebmasterUserDirectory(search=""){
   const school=user.schools?.name||"Administration globale";
   const roleLabel=({webmaster_admin:"Webmaster",school_founder:"Fondatrice / Fondateur",school_director:"Directeur / Directrice",school_staff:"Personnel administratif",teacher:"Enseignant",parent:"Parent"})[user.role]||user.role||"Fonction non renseignée";
   const functionLabel=user.position_title||roleLabel;
-  row.innerHTML='<div class="personnel-agent-main"><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(functionLabel)+' · '+escapeHtml(school)+'</small><small>'+escapeHtml(user.phone||"Téléphone non renseigné")+'</small></div><button type="button" class="btn secondary">Voir le profil</button>';
-  row.querySelector("button").addEventListener("click",()=>{
+  row.innerHTML='<div class="personnel-agent-main"><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(functionLabel)+' · '+escapeHtml(school)+'</small><small>'+escapeHtml(user.phone||"Téléphone non renseigné")+'</small></div><div class="profile-actions"><button type="button" class="btn secondary" data-view-profile>Voir le profil</button></div><div class="sub" data-reset-status role="status"></div>';
+  row.querySelector("[data-view-profile]").addEventListener("click",()=>{
    const detail=document.createElement("div");detail.className="rolebox";
    detail.innerHTML='<h3>'+escapeHtml(name)+'</h3><p><b>Fonction :</b> '+escapeHtml(functionLabel)+'</p><p><b>Rôle technique :</b> '+escapeHtml(user.role||"Non renseigné")+'</p><p><b>Établissement :</b> '+escapeHtml(school)+'</p><p><b>Téléphone :</b> '+escapeHtml(user.phone||"Non renseigné")+'</p><p><b>Compte créé :</b> '+(user.created_at?new Date(user.created_at).toLocaleDateString("fr-FR"):"Non renseigné")+'</p>';
    const old=host.querySelector(".webmaster-directory-profile");old?.remove();detail.classList.add("webmaster-directory-profile");row.after(detail);
   });
+  const resettable=user.role==="school_founder"||user.role==="school_director"||(user.role==="school_staff"&&/secr[ée]taire|secr[ée]tariat/i.test(user.position_title||""));
+  if(resettable){
+   const actions=row.querySelector(".profile-actions"),reset=document.createElement("button");reset.type="button";reset.className="btn primary";reset.textContent="Réinitialiser le mot de passe";
+   reset.addEventListener("click",async()=>{
+    if(!confirm("Générer un code temporaire pour "+name+" ? Tout ancien code non utilisé sera invalidé."))return;
+    reset.disabled=true;reset.textContent="Génération…";const status=row.querySelector("[data-reset-status]");
+    try{
+     const {data:result,error:fnError}=await client.functions.invoke("password-reset-requests",{body:{action:"generate-staff-temporary-code",target_user_id:user.user_id}});
+     if(fnError||result?.error)throw new Error(result?.error||fnError.message);
+     status.replaceChildren();const label=document.createElement("strong");label.textContent="Code temporaire : "+result.temporary_code+" · valable 24 h";label.style.userSelect="text";
+     const copy=document.createElement("button");copy.type="button";copy.className="btn secondary";copy.textContent="Copier";
+     copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(result.temporary_code);copy.textContent="Copié";}catch(_){status.textContent="Sélectionne le code affiché pour le copier."; }});
+     status.append(label,document.createTextNode(" "),copy);status.style.fontWeight="800";status.style.userSelect="text";reset.textContent="Code généré · 24 h";
+    }catch(err){status.textContent="Échec : "+err.message;reset.disabled=false;reset.textContent="Réessayer";}
+   });
+   actions.append(reset);
+  }
   host.append(row);
  });
 }
@@ -2065,6 +2082,7 @@ function subscribeWebmasterSupport(){
  webmasterSupportChannel=client.channel("webmaster-support-live").on("postgres_changes",{event:"*",schema:"public",table:"support_requests"},()=>{loadSupportRequests();loadPasswordResetRequests()}).subscribe();
 }
 $("refreshSupportRequests").addEventListener("click",()=>{loadSupportRequests();loadPasswordResetRequests()});
+$("refreshWebmasterUserDirectory")?.addEventListener("click",()=>loadWebmasterUserDirectory($("webmasterUserDirectorySearch")?.value||""));
 
 async function loadSchools(){const {data,error:err}=await client.from("schools").select("id,name,school_code").eq("status","active").order("name");if(err){console.warn("Chargement des établissements:",err.message);return}const forgot=$("forgotSchool");if(forgot)forgot.innerHTML='<option value="">Choisir un établissement</option>';(data||[]).forEach(s=>{if(forgot){const fo=document.createElement("option");fo.value=s.id;fo.textContent=s.name;forgot.append(fo)}});const requestedSchool=new URLSearchParams(location.search).get("school");if(requestedSchool&&(data||[]).some(s=>s.id===requestedSchool)&&forgot)forgot.value=requestedSchool}
 async function showSchoolEntryIntro(profile,school){
