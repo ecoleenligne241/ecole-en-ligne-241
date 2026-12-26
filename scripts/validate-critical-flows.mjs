@@ -50,7 +50,7 @@ assert.match(styles, /data-national-tone="blue"/, "Le menu doit proposer l’acc
 
 const agentRequests = readFileSync("supabase/functions/manage-commercial-agent/index.ts", "utf8");
 assert.match(app, /webmaster-position-count/, "Les cartes de postes affichent uniquement le nombre.");
-assert.ok(styles.includes(".webmaster-position-card{"), "Les cartes de postes doivent avoir un style dédié.");
+assert.ok(styles.includes("background:linear-gradient(135deg,#f4faff 0%,#e8f3ff 100%)"), "Les cartes de postes doivent utiliser le fond bleu clair.");
 assert.match(plus, /openAgentRequest/, "Le PLUS agent doit ouvrir une demande de recrutement.");
 assert.match(agentRequests, /action === "request-agent"/, "La demande agent doit être traitée côté serveur.");
 assert.match(agentRequests, /crypto.subtle.digest/, "Les références d’identité doivent être hachées.");
