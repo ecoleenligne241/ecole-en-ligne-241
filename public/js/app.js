@@ -3200,9 +3200,7 @@ async function renderWebmasterMemory(){
  }
  setCapacity("memoryFilesCapacityGlobal",filesUsed,filesQuota);
  if(Number.isFinite(filesQuota)&&filesQuota>0&&Number.isFinite(filesUsed))setGauge("memoryFilesGlobalBar","memoryFilesGlobalPercent",filesUsed/filesQuota*100);
- else {const bar=$(ids[0]);if(bar){bar.style.transform="scaleX(0)";bar.classList.remove("level-green","level-yellow","level-red");}if($("memoryDatabaseGlobalPercent"))$("memoryDatabaseGlobalPercent").textContent="—";}
- if(Number.isFinite(filesQuota)&&filesQuota>0&&Number.isFinite(filesUsed))setGauge("memoryFilesGlobalBar","memoryFilesGlobalPercent",filesUsed/filesQuota*100);
- else {const bar=$(ids[1]);if(bar){bar.style.transform="scaleX(0)";bar.classList.remove("level-green","level-yellow","level-red");}if($("memoryFilesGlobalPercent"))$("memoryFilesGlobalPercent").textContent="—";}
+ else {const fileBar=$(ids[1]);if(fileBar){fileBar.style.transform="scaleX(0)";fileBar.classList.remove("level-green","level-yellow","level-red");}if($("memoryFilesGlobalPercent"))$("memoryFilesGlobalPercent").textContent="—";}
  const legend=$("memoryFilesBucketLegend");
  if(legend){
   const entries=Object.entries(data.bucket_usage||{}).map(([name,value])=>({name,bytes:Math.max(0,Number(value?.bytes)||0),files:Math.max(0,Number(value?.files)||0)})).filter(item=>item.bytes>0).sort((a,b)=>b.bytes-a.bytes);
