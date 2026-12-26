@@ -4633,3 +4633,17 @@ body :is(input,textarea,select,button,a,[role=button]){touch-action:manipulation
 #webmasterStaffProfileDialog small{display:block;color:var(--muted);font-size:11px;font-weight:750}
 #webmasterStaffProfileDialog strong{display:block;overflow-wrap:anywhere}
 @media(max-width:520px){#webmasterStaffProfileDialog .ws-profile-fields{grid-template-columns:1fr}}
+
+/* Profil public entre amis : identité professionnelle uniquement. */
+.ws-friend-name{border:0;background:transparent;padding:0;color:var(--g);font:inherit;font-weight:850;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#wsFriendProfileDialog{border:0;padding:0;width:min(520px,calc(100% - 24px));max-width:520px;max-height:84dvh;border-radius:18px;box-shadow:0 20px 70px #10251d55}
+#wsFriendProfileDialog::backdrop{background:#10251dcc}
+#wsFriendProfileDialog .ws-friend-profile-sheet{padding:20px;max-height:84dvh;overflow:auto;background:#fff;color:#18332a}
+#wsFriendProfileDialog .ws-friend-profile-close{float:right}
+#wsFriendProfileDialog .ws-friend-profile-photo{width:92px;height:92px;border-radius:50%;object-fit:cover;display:block;margin:12px auto}
+#wsFriendProfileDialog h2{text-align:center;clear:both;padding-top:10px}
+#wsFriendProfileDialog .ws-friend-profile-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#wsFriendProfileDialog .ws-friend-profile-facts>div{padding:12px;background:#f4f8f5;border-radius:10px;min-width:0}
+#wsFriendProfileDialog small{display:block;color:var(--muted);font-size:11px;font-weight:750}
+#wsFriendProfileDialog strong{display:block;overflow-wrap:anywhere}
+@media(max-width:520px){#wsFriendProfileDialog .ws-friend-profile-facts{grid-template-columns:1fr}}
