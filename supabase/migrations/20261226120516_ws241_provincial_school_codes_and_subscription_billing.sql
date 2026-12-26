@@ -35,6 +35,25 @@ alter table public.school_subscriptions drop constraint if exists school_subscri
 alter table public.school_subscriptions add constraint school_subscriptions_last_declaration_fkey foreign key(last_declaration_id) references public.school_payment_declarations(id) on delete set null;
 insert into public.school_subscriptions(school_id,trial_ends_at,next_due_at,grace_until,status)
 select s.id,s.created_at+interval '100 days',s.created_at+interval '100 days',((s.created_at+interval '100 days')::date+((10-extract(day from (s.created_at+interval '100 days'))::integer+31)%31)*interval '1 day')::date,case when now()<s.created_at+interval '100 days' then 'trial' else 'unpaid' end from public.schools s where s.deleted_at is null on conflict(school_id) do nothing;
+
+create or replace function private.initialize_school_subscription()
+returns trigger language plpgsql security definer set search_path=''
+as $
+declare v_due timestamptz; v_due_date date;
+begin
+ v_due:=new.created_at+interval '100 days';
+ v_due_date:=(v_due at time zone 'Africa/Libreville')::date;
+ insert into public.school_subscriptions(school_id,trial_ends_at,next_due_at,grace_until,status)
+ values(new.id,v_due,v_due,(v_due_date+((10-extract(day from v_due_date)::integer+31)%31))::date,'trial')
+ on conflict(school_id) do nothing;
+ return new;
+end;
+$;
+revoke all on function private.initialize_school_subscription() from public,anon,authenticated;
+drop trigger if exists schools_initialize_subscription on public.schools;
+create trigger schools_initialize_subscription after insert on public.schools
+for each row execute function private.initialize_school_subscription();
+
 alter table public.school_subscriptions enable row level security;alter table public.school_payment_declarations enable row level security;
 drop policy if exists school_subscriptions_read_scope on public.school_subscriptions;
 create policy school_subscriptions_read_scope on public.school_subscriptions for select to authenticated using((select private.is_webmaster_admin()) or exists(select 1 from public.profiles p where p.user_id=(select auth.uid()) and p.school_id=school_subscriptions.school_id));
