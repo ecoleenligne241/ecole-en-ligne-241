@@ -396,6 +396,12 @@ function setupQuickNav(view){
   settingsButton.dataset.page="settings";
   settingsButton.textContent="⚙ Paramètres";
   const schoolsButton=document.createElement("button");schoolsButton.type="button";schoolsButton.dataset.page="schools";schoolsButton.textContent="Établissements";const friendsButton=document.createElement("button");friendsButton.type="button";friendsButton.dataset.page="friends-global";friendsButton.textContent="Amis";const blogsButton=document.createElement("button");blogsButton.type="button";blogsButton.dataset.page="blogs-global";blogsButton.textContent="Blogs";nav.append(homeButton,liveButton,mapButton,messagingButton,personnelButton,staffDirectoryButton,postButton,schoolsButton,friendsButton,blogsButton,jspButton,supabaseButton,settingsButton);
+  // Ordre alphabétique commun, avec Paramètres toujours en dernier.
+  [...nav.querySelectorAll("button[data-page]")].sort((a,b)=>{
+   const aSettings=a.dataset.page==="settings",bSettings=b.dataset.page==="settings";
+   if(aSettings!==bSettings)return aSettings?1:-1;
+   return a.textContent.trim().localeCompare(b.textContent.trim(),"fr",{sensitivity:"base",ignorePunctuation:true});
+  }).forEach(button=>nav.appendChild(button));
   const drawer=$("drawerMenu"),installButton=$("installAppBtn");
   if(drawer){drawer.replaceChildren();if(installButton)drawer.appendChild(installButton);drawer.appendChild(nav);}
   const hideWebmasterSections=()=>{
@@ -807,6 +813,12 @@ function setupQuickNav(view){
  settingsNavButton.style.removeProperty("display");
  settingsNavButton.style.whiteSpace="nowrap";
  nav.appendChild(settingsNavButton);
+ // Tri final après normalisation des libellés et ajout des raccourcis communs.
+ [...nav.querySelectorAll("button[data-page]")].sort((a,b)=>{
+  const aSettings=a.dataset.page==="settings",bSettings=b.dataset.page==="settings";
+  if(aSettings!==bSettings)return aSettings?1:-1;
+  return a.textContent.replace(/^\\s*[⚙️🔧🛠️📚🏫👥📨📊🧾]+\\s*/u,"").trim().localeCompare(b.textContent.replace(/^\\s*[⚙️🔧🛠️📚🏫👥📨📊🧾]+\\s*/u,"").trim(),"fr",{sensitivity:"base",ignorePunctuation:true});
+ }).forEach(button=>nav.appendChild(button));
  /* Les anciens panneaux de conversation restent conservés hors de la nouvelle page vide pendant la refonte. */
  const mainRoot=document.querySelector("main");
  const peoplePanel=$("schoolPeoplePanel");if(peoplePanel&&mainRoot&&peoplePanel.parentElement!==mainRoot)mainRoot.insertBefore(peoplePanel,$("studentWorkspace")||null);
