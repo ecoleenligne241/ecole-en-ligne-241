@@ -4669,3 +4669,14 @@ body :is(input,textarea,select,button,a,[role=button]){touch-action:manipulation
 .webmaster-position-details>summary::after{content:"＋";font-size:18px;font-weight:900}
 .webmaster-position-details[open]>summary::after{content:"−"}
 .webmaster-position-details .webmaster-position-schools{margin-top:10px}
+
+/* Répertoire scolaire global du Webmaster. */
+#webmasterDirectoryScreen .wd-total-count{margin:4px 0 12px;padding:12px 14px;border-radius:12px;background:#eef6f0;color:#264c37}
+#webmasterDirectoryScreen .wd-total-count strong{font-size:1.25em;color:#176b49}
+#webmasterDirectoryScreen .wd-student-photo{display:flex;justify-content:center;margin:12px auto 18px}
+#webmasterDirectoryScreen .wd-student-photo img{width:112px;height:112px;border-radius:50%;object-fit:cover;background:#edf2ee;border:3px solid #e2ece4}
+#webmasterDirectoryScreen .wd-history{display:grid;gap:8px;margin:10px 0 18px}
+#webmasterDirectoryScreen .wd-history-row{display:grid;gap:3px;padding:10px 12px;border:1px solid #dfe9e1;border-radius:10px;background:#fff}
+#webmasterDirectoryScreen .wd-history-row small{color:#64736a}
+#webmasterDirectoryScreen .wd-privacy-note{padding:10px 12px;border-left:3px solid #d5b32b;background:#fbf8eb;border-radius:6px;font-size:12px;color:#59645d}
+#webmasterDirectoryScreen .webmaster-profile-link{text-decoration:none!important}
