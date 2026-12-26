@@ -1,0 +1,21 @@
+body.ws241-subscription-alert-active::after{content:"";position:fixed;inset:3px;z-index:99999;pointer-events:none;padding:3px;border-radius:13px;background:conic-gradient(from 0deg,transparent 0 68%,#ff2525 78%,#fff 81%,#ff2525 84%,transparent 94%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;box-shadow:0 0 8px #ef2020,0 0 20px #ef202066;animation:ws241-red-beam 2.1s linear infinite}
+@keyframes ws241-red-beam{to{filter:hue-rotate(-8deg);transform:rotate(.01deg)}}
+#welcomeScreen.ws241-billing-glow .welcome-card{outline:3px solid #dc2626;outline-offset:5px;box-shadow:0 0 12px #ef2020,0 0 28px #ef202077;animation:ws241-welcome-alert 1.2s ease-in-out infinite}
+@keyframes ws241-welcome-alert{0%,100%{box-shadow:0 0 8px #ef2020,0 0 18px #ef202055}50%{box-shadow:0 0 16px #ef2020,0 0 34px #ef2020aa}}
+.ws241-billing-card{margin:12px 0;padding:14px 16px;border:1px solid #f2b7b7;border-left:4px solid #dc2626;border-radius:13px;background:#fff8f8;color:#681d1d;box-shadow:0 5px 18px #8e1e1e12}
+.ws241-billing-card strong{display:block;font-size:15px;color:#991b1b}
+.ws241-billing-card p{margin:5px 0 10px;font-size:13px;color:#743030}
+.ws241-billing-kicker{font-size:10px;letter-spacing:.12em;font-weight:900;color:#b91c1c;margin-bottom:5px}
+.ws241-billing-pay,.ws241-billing-location{border:0;border-radius:9px;padding:10px 14px;font-weight:850;background:#b91c1c;color:#fff}
+.ws241-billing-location{background:#1769a6}
+.ws241-billing-pay:disabled{opacity:.7;cursor:default}
+.ws241-billing-status{font-size:12px!important;color:#7f1d1d!important;margin:8px 0 0!important}
+.ws241-billing-header-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ws241-billing-header-actions button{border:0;border-radius:8px;padding:8px 11px;font-weight:850;white-space:nowrap}
+.ws241-billing-no{background:#fee2e2;color:#991b1b}
+.ws241-billing-yes{background:#dcfce7;color:#166534}
+.ws241-billing-profile-summary{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12px}
+.ws241-billing-profile-summary strong{color:#17633d}
+.ws241-billing-profile-summary span{color:var(--muted)}
+@media(max-width:620px){.ws241-billing-header-actions{gap:4px}.ws241-billing-header-actions button{padding:7px 9px;font-size:12px}.ws241-billing-profile-summary{align-items:flex-start;flex-direction:column;gap:3px}}
+@media(prefers-reduced-motion:reduce){body.ws241-subscription-alert-active::after,#welcomeScreen.ws241-billing-glow .welcome-card{animation:none}}

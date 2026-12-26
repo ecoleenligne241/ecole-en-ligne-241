@@ -20,11 +20,13 @@ Deno.serve(async (req: Request) => {
     if (req.method !== "POST") return reply({ error: "Méthode non autorisée." }, 405);
     const body = await req.json();
     const matricule = String(body.agent_matricule || "").trim().toUpperCase();
+    const rawIdentifier = String(body.phone || "").trim().toUpperCase();
+    const schoolLoginCode = /^G[1-9]-[0-9]{3}[A-Z]$/.test(rawIdentifier) ? rawIdentifier : "";
     const normalized = String(body.phone || "").replace(/\D/g, "");
     const secret = String(body.password || "");
     const temporaryCode = String(body.temporary_code || "").trim().toUpperCase();
     const isAgentLogin = /^EEL-AG[0-9]+$/.test(matricule);
-    if ((!isAgentLogin && normalized.length < 8) || (!secret && !temporaryCode) || secret.length > 256 || temporaryCode.length > 32) {
+    if ((!isAgentLogin && !schoolLoginCode && normalized.length < 8) || (schoolLoginCode && temporaryCode) || (!secret && !temporaryCode) || secret.length > 256 || temporaryCode.length > 32) {
       return badLogin();
     }
     const url = Deno.env.get("SUPABASE_URL");
@@ -107,6 +109,19 @@ Deno.serve(async (req: Request) => {
         .select("auth_user_id,contract_status,account_status").eq("matricule", matricule).maybeSingle();
       if (agentError || !agent?.auth_user_id || agent.contract_status !== "accepted" || agent.account_status !== "active") return badLogin();
       userId = agent.auth_user_id;
+    } else if (schoolLoginCode) {
+      const { data: school, error: schoolError } = await admin.from("schools")
+        .select("id").eq("school_login_code", schoolLoginCode).is("deleted_at", null).maybeSingle();
+      if (schoolError || !school?.id) return badLogin();
+      let { data: responsible, error: responsibleError } = await admin.from("profiles")
+        .select("user_id").eq("school_id", school.id).eq("role", "school_founder").maybeSingle();
+      if (!responsible?.user_id && !responsibleError) {
+        const fallback = await admin.from("profiles").select("user_id")
+          .eq("school_id", school.id).eq("role", "school_director").maybeSingle();
+        responsible = fallback.data; responsibleError = fallback.error;
+      }
+      if (responsibleError || !responsible?.user_id) return badLogin();
+      userId = responsible.user_id;
     } else {
       const { data: profile, error: lookupError } = await admin.from("profiles")
         .select("user_id").eq("phone_normalized", normalized).maybeSingle();

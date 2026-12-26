@@ -78,10 +78,7 @@ Deno.serve(async (req: Request) => {
       if (!["primary","secondary","combined","other"].includes(String(schoolInput.school_level || ""))) {
         return reply({ error: "Choisissez le type d’établissement." }, 400);
       }
-      const latitude = Number(schoolInput.latitude), longitude = Number(schoolInput.longitude);
-      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
-        return reply({ error: "Les coordonnées GPS précises de l’établissement sont obligatoires." }, 400);
-      }
+      // La création à distance reste non géolocalisée : le fondateur validera le GPS sur place.
       const schoolPayload = {
         name, school_level: schoolInput.school_level,
         address: String(schoolInput.address || "").trim().slice(0,300) || null,
@@ -93,7 +90,6 @@ Deno.serve(async (req: Request) => {
         motto: String(schoolInput.motto || "").trim().slice(0,300) || null,
         responsible_name: responsibleName, responsible_phone: responsiblePhone,
         responsible_email: responsibleEmail, created_by: actor.user_id,
-        latitude, longitude, gps_captured_at: new Date().toISOString(),
         finance_accounting_enabled: schoolInput.finance_accounting_enabled === true,
         finance_treasury_enabled: schoolInput.finance_treasury_enabled === true,
         finance_roles_merged: schoolInput.finance_roles_merged === true,

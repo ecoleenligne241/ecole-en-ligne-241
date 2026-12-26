@@ -88,6 +88,7 @@
 
 <link rel="stylesheet" href="./css/app.css?v=20261226-universal-plus-1">
 <link rel="stylesheet" href="./css/provinces-gabon.css?v=20261216-1">
+<link rel="stylesheet" href="./css/school-billing.css?v=20261226-1">
 </head>
 <body class="ws241-opening-active"><section id="platformOpeningSplash" class="platform-opening" aria-label="Ouverture de Web School 241"><div class="ws-open"><img id="platformOpeningSplashImage" alt="Logo officiel de Web School 241" src="https://moqqalncnmgjowwgiabb.supabase.co/storage/v1/object/public/platform-assets/webmaster-logo.webp"><h1 class="ws-open-title"><span style="--d:.55s;color:#14764b">Web</span> <span style="--d:.85s;color:#e0a800">School</span> <span style="--d:1.15s;color:#1769a6">241</span></h1><div class="opening-caption">SUIVI, RIGUEUR ET DISCIPLINE</div><div class="ws-open-bar"><i></i></div></div></section>
 <div class="shell">
@@ -156,9 +157,9 @@
  <label class="school-finance-option school-finance-merged"><input id="schoolFinanceMerged" type="checkbox"> Comptabilité et trésorerie jumelées — une seule personne, un seul secteur fusionné</label>
  <small class="sub">Coche les deux premières cases pour prévoir deux responsables séparés. Coche « jumelées » pour réunir les deux fonctions.</small>
 </div>
-<div class="field wide"><label>Position GPS obligatoire de l'établissement</label><button class="btn secondary" id="captureSchoolGps" type="button">⌖ Capturer les coordonnées GPS</button><div id="schoolGpsStatus" class="sub" role="status" style="margin-top:8px">Autorise la localisation sur ton téléphone lorsque le navigateur le demande.</div><input id="schoolLatitude" type="hidden"><input id="schoolLongitude" type="hidden"></div>
+<div class="field wide" style="display:none"><label>Localisation GPS à valider sur place</label><button class="btn secondary" id="captureSchoolGps" type="button">⌖ Capturer les coordonnées GPS</button><div id="schoolGpsStatus" class="sub" role="status" style="margin-top:8px">Le fondateur validera la position GPS sur place avec son compte.</div><input id="schoolLatitude" type="hidden"><input id="schoolLongitude" type="hidden"></div>
 <div class="field"><label for="responsibleName">Nom du responsable</label><input id="responsibleName" required placeholder="Prénom et nom"></div>
-<div class="field"><label for="responsiblePhone">Téléphone personnel du responsable *</label><input id="responsiblePhone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+241 …"></div><div class="field"><label for="responsibleRole">Fonction initiale</label><select id="responsibleRole"><option value="school_director">Directeur / Directrice</option><option value="school_founder">Fondateur / Fondatrice</option></select></div>
+<div class="field"><label for="responsiblePhone">Téléphone personnel du responsable *</label><input id="responsiblePhone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+241 …"></div><div class="field"><label for="responsibleRole">Fonction initiale</label><select id="responsibleRole"><option value="school_founder" selected>Fondateur / Fondatrice</option><option value="school_director">Directeur / Directrice</option></select></div>
 <div class="field wide"><label for="responsibleEmail">E-mail du responsable *</label><input id="responsibleEmail" type="email" required placeholder="responsable@ecole.ga" autocomplete="off"></div>
 <div class="field"><label for="responsiblePassword">Mot de passe initial *</label><input id="responsiblePassword" type="password" required minlength="12" autocomplete="new-password" placeholder="12 caractères minimum"></div>
 <div class="field"><label for="responsiblePasswordConfirm">Confirmer le mot de passe *</label><input id="responsiblePasswordConfirm" type="password" required minlength="12" autocomplete="new-password" placeholder="Répéter le mot de passe"></div>
@@ -601,6 +602,7 @@
 <script id="webschool-webmaster-actions" src="./js/webmaster-actions.js?v=20261215-3"></script>
 <script id="webschool-code-02-information-intelligente" src="./js/code-02-information-intelligente.js?v=20261226-b241-section-2"></script>
 <script id="webschool-universal-plus" src="./js/15-universal-plus.js?v=20261226-1"></script>
+<script id="webschool-subscription-billing" src="./js/school-billing.js?v=20261226-1"></script>
 </html>
 
 
