@@ -4760,3 +4760,6 @@ body :is(input,textarea,select,button,a,[role=button]){touch-action:manipulation
 #accountSettingsPanel .settings-shortcut:focus-visible{
   background:transparent!important;color:#14764b!important;outline-offset:2px!important;
 }
+
+/* La page Élèves global porte elle-même son titre : pas de second en-tête. */
+#webmasterDirectoryScreen:has(.wd-total-count h2) .wd-head{display:none!important}
