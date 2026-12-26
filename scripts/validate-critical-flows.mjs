@@ -33,3 +33,17 @@ assert.match(html, /id="settingsSchoolLogoFile"/, "Le logo de l’établissement
 assert.match(html, /id="settingsSchoolCoverFile"/, "La couverture de l’établissement doit rester configurable.");
 
 console.log("Critical login/session and shared-settings regression checks passed.");
+
+
+const plus = readFileSync("public/js/15-universal-plus.js", "utf8");
+const styles = readFileSync("public/css/app.css", "utf8");
+assert.match(html, /webschool-universal-plus/, "Le raccourci universel doit être chargé.");
+assert.match(plus, /window\.__ws241IsWebmaster/, "Le raccourci doit reconnaître le Webmaster.");
+assert.match(plus, /schoolPersonnelAddButton/, "Le raccourci administrateur doit réutiliser l’ajout de personnel existant.");
+assert.match(plus, /personnelAddButton/, "Le raccourci Webmaster doit réutiliser l’ajout d’agent existant.");
+assert.match(plus, /pointermove/, "Le bouton PLUS doit être déplaçable au pointeur.");
+assert.match(plus, /commercial_agent|isAgent/, "Le raccourci doit traiter explicitement le rôle agent.");
+assert.match(styles, /#ws241UniversalPlus\.is-visible/, "Le bouton PLUS doit avoir un état visible.");
+assert.match(styles, /data-national-tone="green"/, "Le menu doit proposer l’accent vert.");
+assert.match(styles, /data-national-tone="yellow"/, "Le menu doit proposer l’accent jaune.");
+assert.match(styles, /data-national-tone="blue"/, "Le menu doit proposer l’accent bleu.");
