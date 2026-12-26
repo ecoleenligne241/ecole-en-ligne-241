@@ -44,12 +44,14 @@ $("loginForm").addEventListener("submit",async e=>{
  let authenticated=false;
  try{
   let authData;
-  if(identifier.includes("@")){
+  const agentEmailLogin=identifier.toLowerCase().endsWith("@agents.webschool241.com");
+  if(identifier.includes("@")&&!agentEmailLogin){
    const result=await client.auth.signInWithPassword({email:identifier.toLowerCase(),password});
    if(result.error)throw result.error;
    authData=result.data;
   }else{
-   const {data:phoneData,error:phoneError}=await client.functions.invoke("login-with-phone",{body:{phone:identifier,password:temporaryMode?"":password,temporary_code:temporaryMode?password:""}});
+   const loginIdentifier=agentEmailLogin?identifier.split("@")[0]:identifier;
+   const {data:phoneData,error:phoneError}=await client.functions.invoke("login-with-phone",{body:{phone:loginIdentifier,password:temporaryMode?"":password,temporary_code:temporaryMode?password:""}});
    if(phoneError)throw phoneError;
    if(phoneData?.error)throw new Error(phoneData.error);
    if(!phoneData?.access_token||!phoneData?.refresh_token)throw new Error("Identifiants incorrects.");
