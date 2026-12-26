@@ -4550,16 +4550,72 @@ body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active
 }
 
 
-/* CODE 00 — Défilement vertical universel, sans déplacer la navigation fixe. */
-html{min-height:100%;overflow-x:hidden;overflow-y:auto!important;scroll-behavior:auto}
-body{min-height:100dvh!important;height:auto!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto}
-body :is(#webmasterView,#memberView,#parentPublicView,#notificationPage){min-height:calc(100dvh - 76px);height:auto!important;max-height:none!important;overflow:visible!important;overscroll-behavior:contain}
+/* CODE 00 — Correctif racine : défilement natif et neutralisation des couches invisibles. */
+html,body{
+ min-height:100%!important;height:auto!important;max-height:none!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+ overscroll-behavior-y:auto!important;scroll-behavior:auto!important;
+}
+body.dashboard-fixed,body.webmaster-dashboard,body.member-dashboard{
+ height:auto!important;min-height:100dvh!important;max-height:none!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+}
+body.dashboard-fixed .shell,body.webmaster-dashboard .shell,body.member-dashboard .shell{
+ display:flex!important;flex-direction:column!important;
+ height:auto!important;min-height:100dvh!important;max-height:none!important;
+ overflow:visible!important;
+}
+body.dashboard-fixed main,body.webmaster-dashboard main,body.member-dashboard main{
+ display:block!important;flex:1 0 auto!important;
+ width:100%!important;height:auto!important;min-height:calc(100dvh - 76px)!important;
+ max-height:none!important;margin:0!important;
+ overflow:visible!important;overscroll-behavior:auto!important;
+ -webkit-overflow-scrolling:auto!important;
+ padding-top:88px!important;padding-bottom:max(28px,env(safe-area-inset-bottom))!important;
+}
+body.dashboard-fixed main>section:not(.hidden),
+body.webmaster-dashboard main>section:not(.hidden),
+body.member-dashboard main>section:not(.hidden),
+body.dashboard-fixed main>section:not(.hidden)>*,
+body.webmaster-dashboard main>section:not(.hidden)>*,
+body.member-dashboard main>section:not(.hidden)>*{
+ height:auto!important;min-height:0!important;max-height:none!important;
+ overflow:visible!important;overscroll-behavior:auto!important;
+}
+body.dashboard-fixed main>section:not(.hidden){display:block!important}
+body.dashboard-fixed header.top,body.webmaster-dashboard header.top,body.member-dashboard header.top,
+body.dashboard-fixed #activeSectionRibbon,body.webmaster-dashboard #activeSectionRibbon,body.member-dashboard #activeSectionRibbon{
+ position:fixed!important;flex:none!important;
+}
+body.dashboard-fixed .app-drawer:not(.open),
+body.webmaster-dashboard .app-drawer:not(.open),
+body.member-dashboard .app-drawer:not(.open){
+ pointer-events:none!important;
+}
+.drawer-backdrop.hidden,.app-drawer.hidden,
+[hidden],.hidden{
+ pointer-events:none!important;
+}
+.drawer-backdrop:not(.hidden){pointer-events:auto!important}
+.app-drawer.open{pointer-events:auto!important}
+body :is(.modal,.accounting-modal,.blog-photo-lightbox,[role="dialog"]).hidden{
+ visibility:hidden!important;pointer-events:none!important;
+}
+body :is(.modal,.accounting-modal,.blog-photo-lightbox,[role="dialog"]):not(.hidden){
+ pointer-events:auto;
+}
+body :is(#webmasterView,#memberView,#parentPublicView,#notificationPage){
+ height:auto!important;max-height:none!important;overflow:visible!important;
+}
 body :is(#webmasterView,#memberView,#parentPublicView,#notificationPage) main,
 body :is(#webmasterView,#memberView,#parentPublicView,#notificationPage) .panel,
-body :is(#webmasterView,#memberView,#parentPublicView,#notificationPage) [data-nav-page]{height:auto!important;max-height:none!important;overflow:visible!important;overscroll-behavior:contain}
-body :is(#webmasterView,#memberView,#parentPublicView,#notificationPage) .top{position:fixed!important;top:0;z-index:100010}
-body :is(#webmasterView,#memberView) .drawer,
-body :is(#webmasterView,#memberView) #drawerMenu{overscroll-behavior:contain;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
-body :is(#webmasterView,#memberView,#parentPublicView,#notificationPage) *{touch-action:pan-y}
+body :is(#webmasterView,#memberView,#parentPublicView,#notificationPage) [data-nav-page]{
+ height:auto!important;max-height:none!important;overflow:visible!important;
+}
 body :is(input,textarea,select,button,a,[role=button]){touch-action:manipulation}
-@media(max-width:700px){html,body{width:100%;min-height:100dvh!important}body :is(#webmasterView,#memberView,#parentPublicView,#notificationPage){padding-bottom:env(safe-area-inset-bottom)}}
+@media(max-width:700px){
+ html,body{width:100%;min-height:100dvh!important}
+ body.dashboard-fixed main,body.webmaster-dashboard main,body.member-dashboard main{
+  padding-top:84px!important;padding-bottom:max(32px,env(safe-area-inset-bottom))!important;
+ }
+}
