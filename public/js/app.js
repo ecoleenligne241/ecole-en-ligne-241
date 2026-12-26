@@ -3194,9 +3194,9 @@ document.addEventListener("click",event=>{
 async function loadStorageUsage(){
  try{
   const {data,error:fnError}=await client.functions.invoke("webmaster-storage-manager",{body:{action:"storage-usage"}});
-  if(fnError||data?.error){console.warn("Suivi du stockage indisponible",data?.error||fnError?.message);return null}
+  if(fnError||data?.error){const message=data?.error||fnError?.message||"Réponse Supabase invalide";console.warn("Suivi du stockage indisponible",message);return {success:false,error:message}}
   return data;
- }catch(err){console.warn("Suivi du stockage indisponible",err?.message||err);return null}
+ }catch(err){const message=err?.message||String(err);console.warn("Suivi du stockage indisponible",message);return {success:false,error:message}}
 }
 async function renderWebmasterMemory(){
  renderWebmasterCountsChart();
@@ -3215,13 +3215,13 @@ async function renderWebmasterMemory(){
   bar.classList.remove("level-green","level-yellow","level-red","segmented");
   bar.classList.add(value>=90?"level-red":value>=49?"level-yellow":"level-green");
   bar.innerHTML="";
-  bar.style.display="";
+  bar.style.display="block";bar.style.width="100%";bar.style.transformOrigin="left center";
   bar.style.transform="scaleX("+(value/100)+")";
  };
  if(!data||data.success!==true){
   ids.forEach(id=>{const bar=$(id);if(bar){bar.style.transform="scaleX(0)";bar.classList.remove("level-green","level-yellow","level-red","segmented");bar.innerHTML="";}});
   ["memoryDatabaseGlobalPercent","memoryFilesGlobalPercent"].forEach(id=>{if($(id))$(id).textContent="—"});
-  ["memoryDatabaseCapacityGlobal","memoryFilesCapacityGlobal"].forEach(id=>{if($(id))$(id).textContent="Mesure Supabase indisponible"});
+  ["memoryDatabaseCapacityGlobal","memoryFilesCapacityGlobal"].forEach(id=>{if($(id))$(id).textContent="Mesure Supabase indisponible : "+String(data?.error||"réponse serveur absente")});
   const legend=$("memoryFilesBucketLegend");if(legend)legend.textContent="Répartition des fichiers indisponible.";
   return;
  }
