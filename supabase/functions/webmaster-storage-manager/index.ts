@@ -168,8 +168,9 @@ Deno.serve(async (req: Request) => {
       let scanned;
       try { scanned = await collectStorageUsage(admin, schools || []); }
       catch (storageError) { return reply({ error: "Lecture des fichiers impossible : " + (storageError instanceof Error ? storageError.message : String(storageError)) }, 500); }
+      // La mesure SQL et le relevé des fichiers sont indépendants :
+      // une RPC SQL indisponible ne doit jamais masquer les fichiers déjà présents dans Storage.
       const { data: databaseUsage, error: databaseUsageError } = await admin.rpc("webmaster_database_usage_bytes");
-      if (databaseUsageError) return reply({ error: "Mesure de la base de données indisponible : " + databaseUsageError.message }, 500);
       const planKey = String(settings.plan_label || "").toLowerCase();
       // Quotas officiels des offres Supabase ; aucun quota de secours n'est inventé.
       const databaseQuotaBytes = planKey.includes("free") ? 500 * MB
@@ -182,8 +183,9 @@ Deno.serve(async (req: Request) => {
       return reply({
         success: true,
         plan_label: settings.plan_label,
-        database_quota_bytes: databaseQuotaBytes,
-        database_usage_bytes: databaseUsageBytes,
+        database_quota_bytes: databaseUsageError ? null : databaseQuotaBytes,
+        database_usage_bytes: databaseUsageError ? null : databaseUsageBytes,
+        database_usage_error: databaseUsageError ? "Mesure de la base de données indisponible : " + databaseUsageError.message : null,
         allocation_mode: settings.allocation_mode || "least_active",
         global_quota_bytes: globalQuotaBytes,
         global_usage_bytes: scanned.globalUsageBytes,
