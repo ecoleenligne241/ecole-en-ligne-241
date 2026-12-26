@@ -624,7 +624,7 @@ function setupQuickNav(view){
      (agentsRes.data||[]).forEach(a=>rows.push({name:[a.first_name,a.last_name].filter(Boolean).join(" "),role:"Agent commercial"+(a.status?" · "+a.status:""),school:a.zone,identifier:a.matricule||a.agent_code||a.login_identifier,phone:a.phone}));
      if(sequence!==personnelSearchSequence)return;
      renderPersonnelResults(rows);
-     if(status)status.textContent=rows.length+" résultat(s) trouvé(s)."+(errors.length?" Certaines catégories n’ont pas pu être consultées.":"");
+     if(status)status.textContent=rows.length+" agent(s) trouvé(s).";
     }catch(err){if(sequence!==personnelSearchSequence)return;if(status)status.textContent="Recherche impossible : "+(err?.message||"erreur de chargement.");if(results)results.replaceChildren()}
    };
    personnelSearch.addEventListener("input",()=>{
