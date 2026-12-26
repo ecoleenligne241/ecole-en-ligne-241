@@ -7,7 +7,7 @@ b.addEventListener("pointermove",e=>{if(!dragging)return;const dx=e.clientX-sx,d
 const finish=()=>{if(!dragging)return;dragging=false;if(moved){const r=b.getBoundingClientRect();try{localStorage.setItem("wsAssistantBubblePosition",JSON.stringify({x:r.left,y:r.top}))}catch(e){}b.dataset.dragged="1";setTimeout(()=>delete b.dataset.dragged,250)}};
 b.addEventListener("pointerup",finish);b.addEventListener("pointercancel",finish);
 const position=()=>{const r=b.getBoundingClientRect();p.hidden=false;p.style.right="auto";p.style.bottom="auto";p.style.maxHeight=Math.max(160,innerHeight-16)+"px";p.style.overflowY="auto";const w=p.offsetWidth||Math.min(380,innerWidth-24),h=p.offsetHeight||300;p.style.left=clamp(r.left+r.width/2-w/2,8,innerWidth-w-8)+"px";p.style.top=r.top>=h+14?r.top-h-10+"px":clamp(r.bottom+10,8,innerHeight-h-8)+"px"};
-b.addEventListener("click",()=>{if(b.dataset.dragged==="1")return;if(p.hidden){position();b.setAttribute("aria-expanded","true")}else{p.hidden=true;b.setAttribute("aria-expanded","false")}});c?.addEventListener("click",()=>{p.hidden=true;b.setAttribute("aria-expanded","false")});addEventListener("resize",()=>{if(!p.hidden)position()});
+b.addEventListener("click",()=>{if(b.dataset.dragged==="1")return;if(p.hidden){position();b.setAttribute("aria-expanded","true")}else{p.hidden=true;b.setAttribute("aria-expanded","false")}});c?.addEventListener("click",()=>{p.hidden=true;p.classList.remove("ws-ai-open");b.setAttribute("aria-expanded","false")});addEventListener("resize",()=>{if(!p.hidden)position()});
 const $=id=>document.getElementById(id),list=$("wsAssistantMessages"),form=$("wsAssistantForm"),input=$("wsAssistantInput"),send=$("wsAssistantSend"),mic=$("wsAssistantMic"),status=$("wsAssistantStatus");let history=[],busy=false,recognition=null,voiceText="",voiceActive=false;
 function add(role,text){const n=document.createElement("div");n.className="ws-ai-message "+(role==="user"?"ws-ai-user":"ws-ai-assistant");n.textContent=text;list.append(n);list.scrollTop=list.scrollHeight}
 function loading(v){busy=v;send.disabled=v;input.disabled=v;if(mic)mic.disabled=v;send.textContent=v?"Réflexion…":"Envoyer"}
@@ -27,6 +27,6 @@ if(mic){
  }
 }
 form?.addEventListener("submit",e=>{e.preventDefault();const text=input.value.trim();if(text&&!busy){input.value="";resizeInput();void ask(text)}});
-window.__ws241OpenAssistant=()=>{p.hidden=false;b.classList.remove("hidden");b.setAttribute("aria-expanded","true");position();requestAnimationFrame(()=>input?.focus({preventScroll:true}));};
+window.__ws241OpenAssistant=()=>{b.classList.add("hidden");b.setAttribute("aria-expanded","false");p.hidden=false;p.classList.add("ws-ai-open");p.style.removeProperty("left");p.style.removeProperty("top");p.style.removeProperty("right");p.style.removeProperty("bottom");requestAnimationFrame(()=>input?.focus({preventScroll:true}));};
 window.__ws241AiChatSetMode=isWebmaster=>{const i=$("wsAssistantIntro");if(i)i.textContent=isWebmaster?"Assistant IA Webmaster : aide au pilotage, au diagnostic et à la maintenance de Web School 241.":"Assistant de votre établissement : aide pédagogique et accompagnement des utilisateurs."};
 })();
