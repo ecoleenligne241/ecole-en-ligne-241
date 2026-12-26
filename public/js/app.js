@@ -423,6 +423,7 @@ function setupQuickNav(view){
   mapButton.onclick=()=>showWebmasterPage("map");
   messagingButton.onclick=()=>showWebmasterPage("messaging-hub");
   personnelButton.onclick=()=>showWebmasterPage("personnel");
+  staffDirectoryButton.onclick=()=>showWebmasterPage("staff-directory");
   postButton.onclick=()=>showWebmasterPage("post");
   settingsButton.onclick=()=>showWebmasterPage("settings");schoolsButton.onclick=()=>showWebmasterPage("schools");friendsButton.onclick=()=>showWebmasterPage("friends-global");blogsButton.onclick=()=>showWebmasterPage("blogs-global");jspButton.onclick=()=>showWebmasterPage("jsp");
   $("refreshWebmasterSchoolStaff")?.addEventListener("click",loadWebmasterSchoolStaffDirectory);
