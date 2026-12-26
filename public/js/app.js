@@ -3161,9 +3161,16 @@ async function loadWebmasterSchoolStaffDirectory(){
  }
 }
 let webmasterSchoolStaffCache=[];
-function openWebmasterStaffProfile(userId){
+async function openWebmasterStaffProfile(userId){
  if(currentProfile?.role!=="webmaster_admin")return;
- const person=webmasterSchoolStaffCache.find(item=>item.user_id===userId);if(!person)return;
+ let person=webmasterSchoolStaffCache.find(item=>item.user_id===userId);
+ if(!person){
+  const {data,error}=await client.from("profiles").select("user_id,display_name,first_name,last_name,role,gender,civility,phone,avatar_url,school_id,created_at").eq("user_id",userId).maybeSingle();
+  if(error||!data)return;
+  let schoolName="";
+  if(data.school_id){const school=await client.from("schools").select("name").eq("id",data.school_id).maybeSingle();schoolName=school.data?.name||"";}
+  person={...data,school_name:schoolName};
+ }
  let dialog=$("webmasterStaffProfileDialog");
  if(!dialog){
   dialog=document.createElement("dialog");dialog.id="webmasterStaffProfileDialog";
