@@ -928,7 +928,7 @@ $("openPlatformMessaging")?.addEventListener("click",()=>showMessagingChannel("o
    const state=messagingInboxFilter==="all"||(messagingInboxFilter==="unread"&&row.unread)||(messagingInboxFilter==="read"&&!row.unread)||(messagingInboxFilter==="received"&&row.received);
    return match&&state;
   });
-  host.innerHTML=rows.length?rows.map(row=>'<button type="button" class="messaging-inbox-row '+(row.unread?'is-unread':'')+'" data-inbox-id="'+escapeHtml(row.id)+'" data-inbox-kind="'+row.kind+'"><span class="messaging-inbox-avatar">'+escapeHtml((row.peer||"M").trim().slice(0,1).toUpperCase())+'</span><span class="messaging-inbox-copy"><strong>'+escapeHtml(row.peer||"Correspondant")+'</strong><span class="messaging-inbox-subject">'+escapeHtml(row.subject||"Message sans objet")+'</span><small>'+escapeHtml(row.preview||"Ouvrir la conversation")+'</small></span><span class="messaging-inbox-meta"><time>'+escapeHtml(row.dateLabel)+'</time>'+(row.unread?'<i aria-label="Non lu"></i>':'<span class="messaging-read-mark" aria-label="Lu">✓✓</span>')+'</span></button>').join(""):'<div class="empty messaging-inbox-empty">'+(query?"Aucun message ne correspond à cette recherche.":"Aucun message dans cette boîte pour le moment.")+'</div>';
+  host.innerHTML=rows.length?rows.map(row=>'<button type="button" class="messaging-inbox-row '+(row.unread?'is-unread':'')+'" data-inbox-id="'+escapeHtml(row.id)+'" data-inbox-kind="'+row.kind+'"><span class="messaging-inbox-avatar">'+escapeHtml((row.peer||"M").trim().slice(0,1).toUpperCase())+'</span><span class="messaging-inbox-copy"><strong>'+escapeHtml(row.peer||"Correspondant")+(row.subject?' <span class="messaging-inbox-subject">· '+escapeHtml(row.subject)+'</span>':'')+'</strong><small>'+escapeHtml(row.preview||"Ouvrir la conversation")+(row.received?'':' · Vous')+'</small></span><span class="messaging-inbox-meta"><time>'+escapeHtml(row.dateLabel)+'</time>'+(row.unreadCount?'<b class="messaging-unread-count" aria-label="'+row.unreadCount+' messages non lus">'+(row.unreadCount>99?'99+':row.unreadCount)+'</b>':'')+'</span></button>').join(""):'<div class="empty messaging-inbox-empty">'+(query?"Aucun message ne correspond à cette recherche.":"Aucun message dans cette boîte pour le moment.")+'</div>';
   host.querySelectorAll("[data-inbox-id]").forEach(button=>button.addEventListener("click",async()=>{
    const row=messagingInboxRows.find(x=>x.id===button.dataset.inboxId);if(!row)return;
    if(row.kind==="official"){setMessagingLegacyPage("platform");await openPlatformConversation(row.id,row.subject);await loadMessagingInbox();}
@@ -972,15 +972,16 @@ $("openPlatformMessaging")?.addEventListener("click",()=>showMessagingChannel("o
     (conversations||[]).forEach(conversation=>{
      const membership=(members||[]).find(m=>m.conversation_id===conversation.id);
      const latest=(messages||[]).find(m=>m.conversation_id===conversation.id);
-     const unread=!!latest&&(!membership?.last_read_at||new Date(latest.created_at)>new Date(membership.last_read_at));
+     const unreadMessages=(messages||[]).filter(m=>m.conversation_id===conversation.id&&m.sender_id!==currentUser.id&&(!membership?.last_read_at||new Date(m.created_at)>new Date(membership.last_read_at)));
+     const unreadCount=unreadMessages.length,unread=unreadCount>0;
      const peers=(allMembers||[]).filter(m=>m.conversation_id===conversation.id&&m.user_id!==currentUser.id).map(m=>contacts.find(p=>p.user_id===m.user_id)?.display_name||contacts.find(p=>p.user_id===m.user_id)?.school_name||"Correspondant");
      const peer=peers.join(", ")||(channel.kind==="official"?"Webmaster / Administration":"Conversation");
      const date=conversation.last_message_at||latest?.created_at||"";
-     rows.push({id:conversation.id,kind:channel.kind,peer,subject:conversation.subject,preview:latest?.body||"",dateLabel:date?new Date(date).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"",unread,received:!!latest&&latest.sender_id!==currentUser.id,sortDate:date});
+     rows.push({id:conversation.id,kind:channel.kind,peer,subject:conversation.subject,preview:latest?.body||"",dateLabel:date?new Date(date).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"",unread,unreadCount,received:!!latest&&latest.sender_id!==currentUser.id,sortDate:date});
     });
    }catch(error){failures.push((channel.kind==="official"?"Messagerie officielle":"Messagerie de l’établissement")+": "+(error?.message||String(error)));}
   }
-  messagingInboxRows=rows.sort((a,b)=>(Number(b.unread)-Number(a.unread))||(new Date(b.sortDate)-new Date(a.sortDate)));
+  messagingInboxRows=rows.sort((a,b)=>(Number(b.unreadCount>0)-Number(a.unreadCount>0))||(new Date(b.sortDate)-new Date(a.sortDate)));
   renderMessagingInbox();
   if(!rows.length&&failures.length)host.innerHTML='<div class="empty">Boîte de réception indisponible : '+escapeHtml(failures.join(" · "))+'</div>';
  }
@@ -989,6 +990,38 @@ $("openPlatformMessaging")?.addEventListener("click",()=>showMessagingChannel("o
  $("messagingRefresh")?.addEventListener("click",loadMessagingInbox);
  $("messagingHubPanel")?.querySelectorAll("[data-message-filter]").forEach(button=>button.addEventListener("click",()=>{messagingInboxFilter=button.dataset.messageFilter;$("messagingHubPanel").querySelectorAll("[data-message-filter]").forEach(b=>b.classList.toggle("active",b===button));renderMessagingInbox()}));
  
+let messagingOnlineFriends=[];
+async function loadMessagingOnlineFriends(){
+ const count=$("messagingOnlineCount"),list=$("messagingOnlineList");if(!count||!list||!currentUser?.id)return;
+ list.innerHTML='<div class="empty">Chargement…</div>';
+ try{
+  await wsFriendHeartbeat();
+  const {data,error}=await client.rpc("ws241_online_contacts");if(error)throw error;
+  messagingOnlineFriends=(data||[]).filter(p=>(p.user_id||p.id)!==currentUser.id);
+  count.textContent=String(messagingOnlineFriends.length);
+  list.innerHTML=messagingOnlineFriends.length?messagingOnlineFriends.map(p=>{const id=p.user_id||p.id,name=p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Membre";return '<button type="button" class="messaging-online-person" data-online-user="'+escapeHtml(id)+'"><i></i><span>'+escapeHtml(name)+'</span></button>'}).join(""):'<div class="empty">Aucun ami connecté pour le moment.</div>';
+  list.querySelectorAll("[data-online-user]").forEach(b=>b.addEventListener("click",()=>{const p=messagingOnlineFriends.find(x=>(x.user_id||x.id)===b.dataset.onlineUser);if(p)openFriendMessageComposer(p)}));
+ }catch(err){count.textContent="0";list.innerHTML='<div class="empty">Liste des amis connectés indisponible.</div>';console.warn("Présence messagerie :",err)}
+}
+function openFriendMessageComposer(person){
+ const id=person.user_id||person.id,name=person.display_name||[person.first_name,person.last_name].filter(Boolean).join(" ")||"Membre";
+ $("messagingOnlinePopover")?.classList.add("hidden");$("messagingOnlineFriends")?.setAttribute("aria-expanded","false");
+ if(currentProfile?.role==="webmaster_admin"){
+  setMessagingLegacyPage("platform");loadPlatformMessaging().then(()=>{
+   const eligible=platformMessageContacts.some(p=>p.user_id===id);if(!eligible){alert("Cette personne est connectée, mais les règles actuelles de messagerie ne permettent pas encore de lui écrire depuis le compte Webmaster.");return}
+   platformSelectedRecipientIds.clear();platformSelectedRecipientIds.add(id);platformRecipientSelectionMode=true;updatePlatformRecipientSelectionUI();
+   $("platformMessageDetails")?.classList.remove("hidden");$("platformRecipientConfirm")?.classList.add("hidden");
+   $("platformMessageSubject").value="";$("platformMessageFirstBody").value="";$("platformMessageFirstBody").focus();$("platformMessageNewForm")?.scrollIntoView({behavior:"smooth",block:"center"});
+  });return;
+ }
+ setMessagingLegacyPage("school");loadSchoolMessaging().then(()=>{
+  const eligible=schoolMessageContacts.some(p=>p.user_id===id);if(!eligible){alert("Cette personne est connectée, mais elle ne figure pas parmi les correspondants autorisés par les règles de ton établissement.");return}
+  $("messageTargetType").value="direct";populateMessageRecipients("direct");const select=$("messagePerson");
+  if(select&&[...select.options].some(o=>o.value===id)){[...select.options].forEach(o=>o.selected=o.value===id);$("schoolMessageDetails")?.classList.remove("hidden");$("schoolRecipientConfirm")?.classList.add("hidden");$("messageSubject").value="";$("messageFirstBody").value="";$("messageFirstBody").focus();$("messageNewForm")?.scrollIntoView({behavior:"smooth",block:"center"});}
+ });
+}
+$("messagingOnlineFriends")?.addEventListener("click",async()=>{const pop=$("messagingOnlinePopover"),open=pop?.classList.contains("hidden");pop?.classList.toggle("hidden",!open);$("messagingOnlineFriends")?.setAttribute("aria-expanded",String(!!open));if(open)await loadMessagingOnlineFriends()});
+$("messagingOnlineClose")?.addEventListener("click",()=>{$("messagingOnlinePopover")?.classList.add("hidden");$("messagingOnlineFriends")?.setAttribute("aria-expanded","false")});
 function showMessagingChannel(type){const school=$("schoolMessagingPanel"),official=$("platformMessagingPanel"),schoolBtn=$("openSchoolMessaging"),officialBtn=$("openPlatformMessaging");const isOfficial=type==="official";school?.classList.toggle("hidden",isOfficial);official?.classList.toggle("hidden",!isOfficial);schoolBtn?.classList.toggle("primary",!isOfficial);schoolBtn?.classList.toggle("secondary",isOfficial);officialBtn?.classList.toggle("primary",isOfficial);officialBtn?.classList.toggle("secondary",!isOfficial);if(isOfficial)loadPlatformMessaging();else loadSchoolMessaging();}
 function openNotifications(){dashboardReturnView=currentProfile?.role==="webmaster_admin"?"webmasterView":"memberView";const ribbon=$("activeSectionRibbon");window.__wsNotificationRibbon={text:ribbon?.textContent||"",hidden:!!ribbon?.classList.contains("hidden"),page:window.__wsCurrentPage||null};if(ribbon){ribbon.textContent="NOTIFICATIONS";ribbon.classList.remove("hidden")}show("notificationPage");refreshNotificationBell()}
 function closeDrawer(){$("appDrawer").classList.remove("open");$("drawerBackdrop").classList.add("hidden");window.wsFx?.drawerClose?.()}
