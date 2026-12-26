@@ -4763,3 +4763,170 @@ body :is(input,textarea,select,button,a,[role=button]){touch-action:manipulation
 
 /* La page Élèves global porte elle-même son titre : pas de second en-tête. */
 #webmasterDirectoryScreen:has(.wd-total-count h2) .wd-head{display:none!important}
+
+
+/* CODE 01 — Paramètres propres et actions en texte, commun à tous les rôles. */
+#accountSettingsPanel,
+#accountSettingsPanel>.panel{
+  background:#fff!important;
+  color:#18332a!important;
+}
+#accountSettingsPanel>.panel{
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  padding:8px 12px!important;
+  overflow:visible!important;
+}
+#accountSettingsPanel .account-settings-card,
+#accountSettingsPanel .rolebox,
+#accountSettingsPanel .settings-group,
+#accountSettingsPanel .settings-section,
+#accountSettingsPanel #settings-profile-group{
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+#accountSettingsPanel .account-settings-card,
+#accountSettingsPanel .rolebox,
+#accountSettingsPanel .settings-group,
+#accountSettingsPanel .settings-section{
+  padding:12px 0!important;
+  margin:8px 0!important;
+  border-bottom:1px solid #e8eee9!important;
+}
+#accountSettingsPanel h2,
+#accountSettingsPanel h3,
+#accountSettingsPanel p,
+#accountSettingsPanel label,
+#accountSettingsPanel strong{
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+}
+#accountSettingsPanel .profile-media-settings-grid{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:12px!important;
+}
+#accountSettingsPanel .profile-media-option{
+  min-width:0!important;
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  padding:8px 0!important;
+}
+#accountSettingsPanel #settingsAvatarPreview,
+#accountSettingsPanel .profile-media-avatar-preview{
+  display:block!important;
+  width:64px!important;
+  height:64px!important;
+  max-width:64px!important;
+  max-height:64px!important;
+  object-fit:cover!important;
+  border-radius:50%!important;
+  margin:8px 0!important;
+}
+#accountSettingsPanel #settingsPlatformLogoPreview,
+#accountSettingsPanel #settingsSchoolLogoPreview{
+  object-fit:contain!important;
+  border-radius:10px!important;
+  background:#fff!important;
+}
+#accountSettingsPanel .profile-media-cover-preview{
+  display:block!important;
+  width:min(150px,100%)!important;
+  height:84px!important;
+  max-width:150px!important;
+  object-fit:cover!important;
+  border-radius:8px!important;
+  margin:8px 0!important;
+}
+#accountSettingsPanel button.btn:not([aria-label]),
+#accountSettingsPanel label.btn,
+#accountSettingsPanel .settings-shortcut{
+  appearance:none!important;
+  display:inline-block!important;
+  width:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  margin:5px 12px 5px 0!important;
+  padding:3px 0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#14764b!important;
+  font:inherit!important;
+  font-size:14px!important;
+  font-weight:700!important;
+  line-height:1.5!important;
+  text-align:left!important;
+  text-decoration:none!important;
+  cursor:pointer!important;
+}
+#accountSettingsPanel button.btn:not([aria-label]):hover,
+#accountSettingsPanel label.btn:hover,
+#accountSettingsPanel .settings-shortcut:hover{
+  background:transparent!important;
+  color:#0d5637!important;
+  text-decoration:underline!important;
+  text-underline-offset:3px!important;
+}
+#accountSettingsPanel button.btn:disabled{
+  opacity:.45!important;
+  cursor:not-allowed!important;
+}
+#accountSettingsPanel .settings-shortcuts{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  padding:0!important;
+}
+#accountSettingsPanel .settings-shortcut{
+  display:block!important;
+  width:100%!important;
+  border-bottom:1px solid #e8eee9!important;
+  margin:0!important;
+  padding:9px 2px!important;
+  color:#18332a!important;
+}
+@media(max-width:620px){
+  #accountSettingsPanel>.panel{padding:6px 10px!important}
+  #accountSettingsPanel .profile-media-settings-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+
+/* CODE 01 — Dans les espaces de travail, les commandes textuelles remplacent
+   les grands boutons. Les commandes purement iconographiques de la navbar
+   et les contrôles portant un aria-label restent inchangés. */
+body.dashboard-fixed main button.btn:not([aria-label]),
+body.webmaster-dashboard main button.btn:not([aria-label]),
+body.member-dashboard main button.btn:not([aria-label]){
+  appearance:none!important;
+  width:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:auto!important;
+  padding:4px 2px!important;
+  margin:4px 10px 4px 0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#14764b!important;
+  font:inherit!important;
+  font-size:14px!important;
+  font-weight:700!important;
+  line-height:1.45!important;
+  text-align:left!important;
+}
+body.dashboard-fixed main button.btn:not([aria-label]):hover,
+body.webmaster-dashboard main button.btn:not([aria-label]):hover,
+body.member-dashboard main button.btn:not([aria-label]):hover{
+  background:transparent!important;
+  color:#0d5637!important;
+  text-decoration:underline!important;
+  text-underline-offset:3px!important;
+}
