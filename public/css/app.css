@@ -5092,3 +5092,17 @@ body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active
 .message-location-caption{font-size:13px;font-weight:650}
 .message-location-card iframe{display:block;width:min(100%,340px);height:190px;border:0;border-radius:12px;background:#eef2ef}
 .message-location-card a{font-size:12px;font-weight:650;color:var(--g,#16834b);text-decoration:underline}
+
+/* Notifications : file d'alertes consommables, défilement indépendant et accès direct. */
+#notificationPage #notificationItems{max-height:min(68vh,720px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#notificationPage .notification-row{display:block;width:100%;text-align:left;color:inherit;background:#fff;border:0;border-bottom:1px solid var(--line);padding:14px 12px;border-radius:0;cursor:pointer}
+#notificationPage .notification-row.unread{background:#f0f8f2}
+#notificationPage .notification-row:disabled{opacity:.62;cursor:wait}
+#notificationPage .notification-row b{display:block;margin-bottom:4px}
+#notificationPage .notification-row>div{font-size:13px;line-height:1.45}
+#notificationPage .notification-row small{display:block;margin-top:5px;color:var(--muted)}
+#notificationPage .notification-open-hint{display:block;margin-top:7px;color:#14764b;font-size:11px;font-weight:750}
+#notificationPage .notification-empty{padding:18px;text-align:center}
+.ws-friend-row.ws-notification-focus{outline:3px solid #e0b52b;background:#fff9df;border-radius:12px;box-shadow:0 0 0 5px #e0b52b22;animation:ws-notification-focus 1.2s ease-in-out 2}
+@keyframes ws-notification-focus{50%{box-shadow:0 0 0 8px #e0b52b33}}
+@media(prefers-reduced-motion:reduce){.ws-friend-row.ws-notification-focus{animation:none}}

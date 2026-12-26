@@ -2412,13 +2412,52 @@ let notificationLiveChannel=null,blogLiveChannel=null;
 function showNotificationBell(showIt){$("notificationBell")?.classList.toggle("hidden",!showIt)}
 async function refreshNotificationBell(){
  if(!currentUser)return;
- const {data,error:err}=await client.from("notifications").select("id,title,message,notification_type,reference_id,created_at,read_at").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
+ const {data,error:err}=await client.from("notifications").select("id,title,message,notification_type,reference_id,created_at,read_at,dismissed_at").eq("user_id",currentUser.id).is("dismissed_at",null).order("created_at",{ascending:false}).limit(30);
  if(err){$("notificationItems").textContent="Notifications indisponibles.";return}
- const rows=data||[],unread=rows.filter(n=>!n.read_at).length;
- $("notificationCount").textContent=unread>99?"99+":String(unread);$("notificationCount").classList.toggle("hidden",unread===0);
- $("notificationItems").innerHTML=rows.length?rows.map(n=>'<div class="notification-row '+(!n.read_at?'unread':'')+'" data-notification-id="'+n.id+'"><b>'+escapeHtml(n.title||"Notification")+'</b><div>'+escapeHtml(n.message||"")+'</div><small>'+new Date(n.created_at).toLocaleString("fr-FR")+'</small>'+(!n.read_at?'<button class="btn secondary" type="button" data-notification-read="'+n.id+'">Marquer comme lue</button>':'')+'</div>').join(""):'<p class="sub">Aucune notification.</p>';
- $("notificationItems").querySelectorAll("[data-notification-read]").forEach(b=>b.addEventListener("click",async()=>{await client.from("notifications").update({read_at:new Date().toISOString()}).eq("id",b.dataset.notificationRead).eq("user_id",currentUser.id);await refreshNotificationBell()}));
- $("notificationItems").querySelectorAll("[data-notification-id]").forEach(row=>row.addEventListener("click",async e=>{if(e.target.closest("button"))return;const n=rows.find(x=>x.id===row.dataset.notificationId);if(n&&!n.read_at)await client.from("notifications").update({read_at:new Date().toISOString()}).eq("id",n.id).eq("user_id",currentUser.id);await refreshNotificationBell();show(dashboardReturnView);setupQuickNav(dashboardReturnView);if(n?.notification_type?.startsWith("blog")&&dashboardReturnView==="memberView")$("memberNav")?.querySelector('[data-page="blog"]')?.click();else if(n?.notification_type?.includes("support")&&dashboardReturnView==="webmasterView")$("webmasterNav")?.querySelector('[data-page="support"]')?.click()}));
+ const rows=data||[],count=rows.length;
+ $("notificationCount").textContent=count>99?"99+":String(count);
+ $("notificationCount").classList.toggle("hidden",count===0);
+ $("notificationItems").innerHTML=rows.length?rows.map(n=>'<button type="button" class="notification-row '+(!n.read_at?'unread':'')+'" data-notification-id="'+n.id+'"><b>'+escapeHtml(n.title||"Notification")+'</b><div>'+escapeHtml(n.message||"")+'</div><small>'+new Date(n.created_at).toLocaleString("fr-FR")+'</small><span class="notification-open-hint">Ouvrir la page concernée →</span></button>').join(""):'<p class="sub notification-empty">Aucune notification en attente.</p>';
+ $("notificationItems").querySelectorAll("[data-notification-id]").forEach(row=>row.addEventListener("click",async()=>{
+  const n=rows.find(x=>x.id===row.dataset.notificationId);if(!n)return;
+  row.disabled=true;row.classList.add("consuming");
+  const {data:destination,error}=await client.rpc("ws241_consume_notification",{p_notification_id:n.id});
+  if(error){row.disabled=false;row.classList.remove("consuming");const hint=row.querySelector(".notification-open-hint");if(hint)hint.textContent="Impossible d’ouvrir : "+error.message;return}
+  await refreshNotificationBell();
+  await openNotificationDestination(destination||{route:"home"});
+ }));
+}
+async function openNotificationDestination(destination){
+ const view=currentProfile?.role==="webmaster_admin"?"webmasterView":"memberView";
+ const nav=$(view==="webmasterView"?"webmasterNav":"memberNav");
+ show(view);setupQuickNav(view);
+ const route=destination?.route||"home",type=destination?.notification_type||"";
+ let page="home";
+ if(route==="friends"){
+  page=view==="webmasterView"?"friends-global":"friends";
+  if(type==="friend_request"&&destination?.target_user_id)window.__wsFriendRequestFocusId=String(destination.target_user_id);
+ }else if(route==="blog"){
+  page=view==="webmasterView"?"blogs-global":"blog";
+ }else if(route==="support"){
+  page=view==="webmasterView"?"support":(currentProfile?.role==="commercial_agent"?"almada":"support");
+ }else if(route==="attendance"){
+  page="attendance";
+ }else if(route==="personnel"){
+  page=view==="webmasterView"?"staff-directory":"admin";
+ }else if(route==="live"){
+  page="live";
+ }else if(route==="billing"){
+  page="settings";
+ }
+ let button=nav?.querySelector('button[data-page="'+page+'"]');
+ if(!button&&route==="support")button=nav?.querySelector('button[data-page="almada"],button[data-page="settings"]');
+ if(!button&&route==="personnel")button=nav?.querySelector('button[data-page="students"],button[data-page="home"]');
+ if(!button&&route==="attendance")button=nav?.querySelector('button[data-page="jsp"],button[data-page="home"]');
+ if(!button&&route==="billing")button=nav?.querySelector('button[data-page="home"]');
+ if(!button&&route==="live")button=nav?.querySelector('button[data-page="home"]');
+ if(!button&&route==="blog")button=nav?.querySelector('button[data-page="blog-general"],button[data-page="home"]');
+ if(button)button.click();
+ else if(route==="live")alert("Le menu Live sera disponible après activation du service vidéo sécurisé.");
 }
 function subscribeGlobalNotifications(){
  if(!currentUser)return;if(notificationLiveChannel)client.removeChannel(notificationLiveChannel);
@@ -2618,6 +2657,18 @@ async function loadFriendsWorkspace(prefix="friends"){
    return '<article class="ws-friend-row"><div class="ws-friend-avatar">'+avatar+'</div><div class="ws-friend-info"><button type="button" class="ws-friend-name" data-friend-profile="'+escapeHtml(profileId||"")+'">'+escapeHtml(name)+'</button><small>'+escapeHtml(sub||"Membre Web School 241")+'</small></div>'+action+'</article>';
   };
   requests.innerHTML=requestRows.map(p=>personCard(p,"request")).join("")||'<div class="empty">Aucune demande d’amitié en attente.</div>';
+  if(window.__wsFriendRequestFocusId){
+   const focusId=String(window.__wsFriendRequestFocusId).replace(/[^0-9a-f-]/gi,"");
+   const focusRequest=()=>{
+    if(!focusId)return false;
+    const action=requests.querySelector('[data-friend-accept="'+focusId+'"],[data-friend-decline="'+focusId+'"]');
+    if(!action)return false;
+    const card=action.closest(".ws-friend-row");card?.classList.add("ws-notification-focus");
+    card?.scrollIntoView({behavior:"smooth",block:"center"});action.focus({preventScroll:true});
+    window.__wsFriendRequestFocusId=null;return true;
+   };
+   if(!focusRequest())setTimeout(focusRequest,180);
+  }
   friends.innerHTML=friendRows.map(p=>personCard(p,"friend")).join("")||'<div class="empty">Ton répertoire d’amis est encore vide.</div>';
   online.innerHTML=onlineRows.map(p=>{const profileId=p.user_id||p.id;if(profileId)friendProfiles.set(profileId,p);return '<article class="ws-friend-row ws-friend-online"><span class="ws-friend-presence-dot"></span><div class="ws-friend-info"><button type="button" class="ws-friend-name" data-friend-profile="'+escapeHtml(profileId||"")+'">'+escapeHtml(p.display_name||"Membre")+'</button><small>'+escapeHtml([p.position_title||p.role,p.school_name].filter(Boolean).join(" · "))+'</small></div><span class="ws-friend-online-label">En ligne</span></article>'}).join("")||'<div class="empty">Aucun contact autorisé actuellement connecté.</div>';
   const bindActions=()=>{
