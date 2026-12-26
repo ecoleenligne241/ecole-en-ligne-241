@@ -54,3 +54,12 @@ assert.ok(styles.includes("background:linear-gradient(135deg,#f4faff 0%,#e8f3ff 
 assert.match(plus, /openAgentRequest/, "Le PLUS agent doit ouvrir une demande de recrutement.");
 assert.match(agentRequests, /action === "request-agent"/, "La demande agent doit être traitée côté serveur.");
 assert.match(agentRequests, /crypto.subtle.digest/, "Les références d’identité doivent être hachées.");
+
+assert.match(plus, /Math\.random\(\)/, "La couleur du menu doit être tirée aléatoirement à chaque navigation.");
+assert.match(plus, /choices=colors\.filter\(color=>color!==previousTone\)/, "Deux navigations successives ne doivent pas reprendre la même couleur.");
+assert.match(app, /auth_user_id,first_name,last_name,phone,email,zone,status,agent_code/, "Le répertoire Webmaster doit relier les fiches agents à leurs comptes.");
+assert.match(app, /Compte de connexion · fiche agent à régulariser/, "Les comptes agents sans fiche doivent rester visibles dans le répertoire.");
+assert.match(agentRequests, /phoneDigits=phone\.replace\(\/\\D\/g/, "La validation téléphone agent doit retirer correctement les caractères non numériques.");
+assert.match(agentRequests, /identityNumber=String\(body\.identity_number\|\|""\)\.trim\(\)\.replace\(\/\\s\+\/g/, "La normalisation du justificatif doit supprimer les espaces.");
+assert.match(app, /webmaster-position-details\[open\]/, "Une seule carte de regroupement peut rester ouverte.");
+assert.match(styles, /webmaster-position-count[\s\S]*text-align:right/, "Le nombre doit être aligné à droite dans la carte.");

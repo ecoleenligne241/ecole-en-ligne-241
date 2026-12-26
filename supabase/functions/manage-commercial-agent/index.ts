@@ -32,9 +32,9 @@ Deno.serve(async (req: Request) => {
     if (body.action === "request-agent") {
       if (actor.role !== "commercial_agent" || actor.school_id !== null) return reply({error:"Cette demande est réservée aux agents de terrain."},403);
       const first=String(body.first_name||"").trim().slice(0,80),last=String(body.last_name||"").trim().slice(0,80);
-      const phone=String(body.phone||"").trim().slice(0,40),phoneDigits=phone.replace(/\\D/g,"");
+      const phone=String(body.phone||"").trim().slice(0,40),phoneDigits=phone.replace(/\D/g,"");
       const identityType=String(body.identity_type||"").trim();
-      const identityNumber=String(body.identity_number||"").trim().replace(/\\s+/g,"").toUpperCase();
+      const identityNumber=String(body.identity_number||"").trim().replace(/\s+/g,"").toUpperCase();
       if(!first||!last||phoneDigits.length<8||phoneDigits.length>15)return reply({error:"Nom, prénom et numéro de téléphone valides obligatoires."},400);
       if(!["nip","national_id"].includes(identityType)||identityNumber.length<5||identityNumber.length>80)return reply({error:"Le NIP ou la référence de la pièce d’identité est obligatoire."},400);
       const identityHash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(identityType+":"+identityNumber)))).map(x=>x.toString(16).padStart(2,"0")).join("");
@@ -116,7 +116,7 @@ Deno.serve(async (req: Request) => {
         updates.first_name=first;updates.last_name=last;profileUpdates.first_name=first;profileUpdates.last_name=last;profileUpdates.display_name=first+" "+last;
       }
       if(Object.prototype.hasOwnProperty.call(body,"phone")){
-        const phone=String(body.phone||"").trim().slice(0,40),normalized=phone.replace(/\\D/g,"");
+        const phone=String(body.phone||"").trim().slice(0,40),normalized=phone.replace(/\D/g,"");
         if(normalized.length<8||normalized.length>15)return reply({error:"Saisissez un numéro de téléphone valide avec son indicatif."},400);
         const {data:duplicate,error:duplicateError}=await admin.from("profiles").select("user_id").eq("phone_normalized",normalized).neq("user_id",actor.user_id).limit(1);
         if(duplicateError)return reply({error:"Vérification du numéro impossible : "+duplicateError.message},500);

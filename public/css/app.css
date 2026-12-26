@@ -5028,3 +5028,41 @@ body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active
  .webmaster-position-card .webmaster-position-details>summary{padding:10px 12px!important}
  .webmaster-position-card .webmaster-position-schools{max-height:48vh}
 }
+
+
+/* CODE 01 — Cartes de regroupement claires, compactes et à ouverture exclusive. */
+.webmaster-position-card,.webmaster-post-card:has(.webmaster-position-details){
+ background:linear-gradient(135deg,#f4faff 0%,#e8f3ff 100%)!important;
+ border:1px solid #c8def2!important;border-radius:16px!important;
+ box-shadow:0 3px 12px rgba(35,91,139,.08)!important;color:#142c40!important;
+ overflow:hidden;
+}
+.webmaster-position-details>summary{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:12px!important;min-height:58px;padding:12px 16px!important;
+ background:transparent!important;color:#142c40!important;cursor:pointer;
+}
+.webmaster-position-details>summary strong{color:#142c40!important;font-weight:850!important}
+.webmaster-position-details>summary::after{content:none!important;display:none!important}
+.webmaster-position-count{
+ margin-left:auto!important;min-width:38px;text-align:right!important;
+ color:#142c40!important;font-size:19px!important;font-weight:900!important;
+ font-variant-numeric:tabular-nums;
+}
+.webmaster-position-schools{
+ max-height:min(52vh,520px)!important;overflow-y:auto!important;
+ overscroll-behavior:contain;padding:0 12px 12px!important;margin:0!important;
+}
+.webmaster-position-schools li{
+ background:#fff!important;border:1px solid #d9e8f5!important;
+ color:#142c40!important;border-radius:10px!important;padding:10px 12px!important;
+}
+.webmaster-position-schools li>span,.webmaster-position-schools li>span small,
+.webmaster-position-schools li>small{color:#142c40!important}
+.webmaster-position-schools li>span small{display:block;font-size:11px;color:#536b80!important}
+.webmaster-position-schools .webmaster-profile-link{color:#142c40!important;font-weight:850!important}
+.webmaster-position-details[open]{background:linear-gradient(135deg,#f4faff 0%,#e8f3ff 100%)!important}
+@media(max-width:600px){
+ .webmaster-position-details>summary{padding:10px 12px!important}
+ .webmaster-position-schools{max-height:48vh!important}
+}

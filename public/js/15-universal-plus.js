@@ -38,7 +38,8 @@ function openAgentRequest(){
  }catch(err){message.textContent=err.message||"Transmission impossible.";submit.disabled=false}
  };
 }
-\nfunction closeMenu(){menu.classList.remove("is-open");plus.setAttribute("aria-expanded","false")}
+
+function closeMenu(){menu.classList.remove("is-open");plus.setAttribute("aria-expanded","false")}
 function renderItems(){
  const host=$("ws241PlusItems");if(!host)return;host.replaceChildren();
  const items=itemsForRole();
@@ -53,13 +54,28 @@ let drag=null,moved=false;
 plus.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,left:plus.getBoundingClientRect().left,top:plus.getBoundingClientRect().top,id:e.pointerId};moved=false;plus.setPointerCapture?.(e.pointerId)});
 plus.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>7)moved=true;if(!moved)return;const x=Math.max(6,Math.min(innerWidth-plus.offsetWidth-6,drag.left+dx)),y=Math.max(6,Math.min(innerHeight-plus.offsetHeight-6,drag.top+dy));plus.style.left=x+"px";plus.style.top=y+"px";plus.style.right="auto";plus.style.bottom="auto"});
 plus.addEventListener("pointerup",e=>{if(drag&&moved){e.preventDefault();suppressClick=true;setTimeout(()=>{suppressClick=false},250)}drag=null});
-let colorStep=0;const colorByPage=new Map();const colors=["green","yellow","blue"];
+let previousTone=null;
+const colors=["green","yellow","blue"];
 function paintActive(page){
- const key=page||"home";if(!colorByPage.has(key)){colorByPage.set(key,colors[colorStep%3]);colorStep=(colorStep+1)%3}
- const color=colorByPage.get(key);document.querySelectorAll("#webmasterNav button[data-page],#memberNav button[data-page],#drawerMenu button[data-page]").forEach(b=>{if(b.dataset.page===key)b.dataset.nationalTone=color;else b.removeAttribute("data-national-tone")});
+ const key=page||"home";
+ const choices=colors.filter(color=>color!==previousTone);
+ const color=choices[Math.floor(Math.random()*choices.length)];
+ previousTone=color;
+ document.querySelectorAll("#webmasterNav button[data-page],#memberNav button[data-page],#drawerMenu button[data-page]").forEach(b=>{
+  if(b.dataset.page===key)b.dataset.nationalTone=color;
+  else b.removeAttribute("data-national-tone");
+ });
 }
-document.addEventListener("click",e=>{const b=e.target?.closest?.("#webmasterNav button[data-page],#memberNav button[data-page],#drawerMenu button[data-page]");if(!b)return;const key=b.dataset.page;setTimeout(()=>paintActive(key),0)});
-window.addEventListener("popstate",()=>setTimeout(()=>{const b=document.querySelector("#webmasterNav button.active[data-page],#memberNav button.active[data-page],#drawerMenu button.active[data-page]");if(b)paintActive(b.dataset.page)},0));
+document.addEventListener("click",e=>{
+ const b=e.target?.closest?.("#webmasterNav button[data-page],#memberNav button[data-page],#drawerMenu button[data-page]");
+ if(!b)return;
+ const key=b.dataset.page;
+ setTimeout(()=>paintActive(key),0);
+});
+window.addEventListener("popstate",()=>setTimeout(()=>{
+ const b=document.querySelector("#webmasterNav button.active[data-page],#memberNav button.active[data-page],#drawerMenu button.active[data-page]");
+ if(b)paintActive(b.dataset.page);
+},0));
 function update(){
  const login=$("loginView"),visible=isDashboard()&&login?.classList.contains("hidden")&&(isWebmaster()||isSchoolAdmin()||isAgent());
  plus.classList.toggle("is-visible",!!visible);

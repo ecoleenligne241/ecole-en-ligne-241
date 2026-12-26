@@ -238,8 +238,14 @@ async function loadWebmasterPosts(){
    const rows=item.people.sort((a,b)=>a.school.localeCompare(b.school,"fr")||a.name.localeCompare(b.name,"fr")).map(person=>
     '<li><span><button type="button" class="webmaster-profile-link" data-webmaster-profile="'+escapeHtml(person.user_id||"")+'">'+escapeHtml(person.name)+'</button><small>'+escapeHtml(person.school)+'</small></span><small>'+escapeHtml(roleName(person.role)||"Personnel")+'</small></li>'
    ).join("");
-   return '<article class="webmaster-post-card webmaster-position-card"><details class="webmaster-position-details"><summary><strong>'+escapeHtml(item.title)+'</strong><span class="webmaster-position-count">'+item.people.length+'</span></summary><ul class="webmaster-position-schools">'+rows+'</ul></details></article>';
+   return '<article class="webmaster-post-card webmaster-position-card"><details class="webmaster-position-details"><summary><strong>'+escapeHtml(item.title)+'</strong><span class="webmaster-position-count" aria-label="'+item.people.length+'">'+item.people.length+'</span></summary><ul class="webmaster-position-schools">'+rows+'</ul></details></article>';
   }).join("");
+  host.querySelectorAll(".webmaster-position-details").forEach(details=>{
+   details.addEventListener("toggle",()=>{
+    if(!details.open)return;
+    host.querySelectorAll(".webmaster-position-details[open]").forEach(other=>{if(other!==details)other.open=false});
+   });
+  });
   status.textContent=grouped.size+" fonction(s) distincte(s) · "+valid.length+" affectation(s) active(s), avec les noms des personnes et leurs établissements.";
  }catch(error){
   host.innerHTML='<div class="empty">Impossible de charger les postes de la plateforme.</div>';
@@ -3328,8 +3334,18 @@ async function loadWebmasterDirectoryRows(type){
    const {data,error}=await client.from("schools").select("id,name,school_code,status,address,phone,email,created_at").is("deleted_at",null).order("name",{ascending:true}).limit(1000);if(error)throw error;
    rows=(data||[]).map(s=>({id:s.id,title:s.name||"Établissement sans nom",subtitle:[s.school_code,s.status==="active"?"Actif":s.status||"Statut non renseigné",s.address].filter(Boolean).join(" · "),data:s}));
   }else if(type==="agents"){
-   const {data,error}=await client.from("commercial_agents").select("id,first_name,last_name,phone,email,zone,status,agent_code,account_status,contract_status,created_at").neq("status","terminated").order("last_name",{ascending:true}).limit(1000);if(error)throw error;
-   rows=(data||[]).map(a=>({id:a.id,title:[a.first_name,a.last_name].filter(Boolean).join(" ")||"Agent sans nom",subtitle:[a.agent_code,a.phone,a.status].filter(Boolean).join(" · "),data:a}));
+   const [{data:agents,error},{data:profiles,error:profileError}]=await Promise.all([
+    client.from("commercial_agents").select("id,auth_user_id,first_name,last_name,phone,email,zone,status,agent_code,account_status,contract_status,created_at").neq("status","terminated").order("last_name",{ascending:true}).limit(1000),
+    client.from("profiles").select("user_id,first_name,last_name,display_name,phone,role").eq("role","commercial_agent").limit(1000)
+   ]);
+   if(error)throw error;if(profileError)throw profileError;
+   const linkedUsers=new Set((agents||[]).map(agent=>agent.auth_user_id).filter(Boolean));
+   rows=(agents||[]).map(agent=>({id:agent.id,title:[agent.first_name,agent.last_name].filter(Boolean).join(" ")||"Agent sans nom",subtitle:[agent.agent_code,agent.phone,agent.status].filter(Boolean).join(" · "),data:agent}));
+   (profiles||[]).forEach(profile=>{
+    if(linkedUsers.has(profile.user_id))return;
+    rows.push({id:profile.user_id,title:profile.display_name||[profile.first_name,profile.last_name].filter(Boolean).join(" ")||"Agent sans nom",subtitle:[profile.phone,"Compte de connexion · fiche agent à régulariser"].filter(Boolean).join(" · "),data:{first_name:profile.first_name,last_name:profile.last_name,phone:profile.phone,account_status:"profile_only",status:"Compte repéré",role:profile.role}});
+   });
+   rows.sort((x,y)=>x.title.localeCompare(y.title,"fr"));
   }else if(type==="staff"){
    const {data,error}=await client.from("profiles").select("user_id,display_name,first_name,last_name,role,gender,civility,phone,avatar_url,school_id").in("role",["school_founder","school_director","school_staff","teacher"]).order("display_name",{ascending:true}).limit(2000);if(error)throw error;
    const schoolIds=[...new Set((data||[]).map(p=>p.school_id).filter(Boolean))];let schoolMap=new Map();
@@ -3375,7 +3391,7 @@ function openWebmasterDirectoryDetail(index){
  const row=webmasterDirectoryRows[index];if(!row)return;if(webmasterDirectoryType==="schools"){closeWebmasterDirectory();openSchoolProfile(row.id);return}
  const detail=$("webmasterDirectoryDetail"),list=$("webmasterDirectoryList"),d=row.data||{},fields=[];
  const add=(label,value)=>fields.push('<div class="wd-detail-item"><small>'+escapeHtml(label)+'</small><strong>'+escapeHtml(value===null||value===undefined||value===""?"Non renseigné":String(value))+'</strong></div>');
- if(webmasterDirectoryType==="agents"){add("Prénom",d.first_name);add("Nom",d.last_name);add("Matricule",d.agent_code);add("Téléphone",d.phone);add("E-mail",d.email);add("Zone",d.zone);add("Statut",d.status);add("Compte",d.account_status);add("Contrat",d.contract_status);add("Créé le",d.created_at?new Date(d.created_at).toLocaleDateString("fr-FR"):"Non renseigné")}
+ if(webmasterDirectoryType==="agents"){add("Prénom",d.first_name);add("Nom",d.last_name);add("Matricule",d.agent_code);add("Téléphone",d.phone);add("E-mail",d.email);add("Zone",d.zone);add("Statut",d.status);add("Compte",d.account_status);add("Contrat",d.contract_status);if(d.role)add("Rôle",d.role);add("Créé le",d.created_at?new Date(d.created_at).toLocaleDateString("fr-FR"):"Non renseigné")}
  else if(webmasterDirectoryType==="staff"){add("Nom complet",row.title);add("Fonction",roleName(d.role,d.gender||d.civility)||d.role);add("Établissement",d.school_name);add("Téléphone",d.phone);add("E-mail",d.email);if(d.avatar_url)fields.unshift('<div style="grid-column:1/-1;text-align:center"><img src="'+escapeHtml(d.avatar_url)+'" alt="" style="width:88px;height:88px;border-radius:50%;object-fit:cover"></div>')}
  else if(webmasterDirectoryType==="students"){openWebmasterStudentProfile(row.id);return}
  else if(webmasterDirectoryType==="parents"){add("Nom complet",row.title);add("Téléphone",d.phone);add("E-mail",d.email);add("Établissement(s)",(d.school_names||[]).join(", "));if(d.avatar_url)fields.unshift('<div style="grid-column:1/-1;text-align:center"><img src="'+escapeHtml(d.avatar_url)+'" alt="" style="width:88px;height:88px;border-radius:50%;object-fit:cover"></div>')}
