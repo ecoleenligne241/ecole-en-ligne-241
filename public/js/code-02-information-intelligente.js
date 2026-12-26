@@ -91,7 +91,7 @@ new MutationObserver(activateCards).observe(document.body,{childList:true,subtre
    if(/webmaster|administrateur global/.test(all))return "ESPACE WEBMASTER";
    if(/fondateur|fondatrice/.test(all))return "ESPACE FONDATEUR";
    if(/directeur|directrice/.test(all))return "ESPACE DIRECTEUR";
-   if(/secretaire|secrétariat/.test(all))return "ESPACE SECRÉTAIRE";
+   if(/secretaire|secretariat/.test(all))return "ESPACE SECRÉTAIRE";
    if(/enseignant|enseignante|professeur/.test(all))return "ESPACE ENSEIGNANT";
    if(/agent/.test(all))return "ESPACE AGENT";
    if(/parent|maman|papa|famille/.test(all))return "ESPACE PARENT";
