@@ -380,7 +380,7 @@ function setupQuickNav(view){
    postButton.classList.toggle("active",page==="post");
    settingsButton.classList.toggle("active",page==="settings");schoolsButton.classList.toggle("active",page==="schools");friendsButton.classList.toggle("active",page==="friends-global");blogsButton.classList.toggle("active",page==="blogs-global");jspButton.classList.toggle("active",page==="jsp");
    const ribbon=$("activeSectionRibbon");
-   const titles={home:"ACCUEIL",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"AGENTS","staff-directory":"ÉLÈVES",post:"POSTES",schools:"ÉTABLISSEMENTS","friends-global":"AMIS","blogs-global":"BLOGS",jsp:"JSP",settings:"PARAMÈTRES"};
+   const titles={home:"ACCUEIL",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"AGENTS","staff-directory":"ÉLÈVES",post:"POSTES",schools:"ÉTABLISSEMENTS",create:"CRÉER UN ÉTABLISSEMENT","friends-global":"AMIS","blogs-global":"BLOGS",jsp:"JSP",settings:"PARAMÈTRES"};
    if(ribbon){ribbon.textContent=titles[page]||"";ribbon.classList.toggle("hidden",!titles[page]);}
    if(page==="personnel"){
     const personnel=$("webmasterPersonnelPanel");
@@ -408,6 +408,9 @@ function setupQuickNav(view){
     const panel=$("webmasterFriendsPanel");if(panel){panel.classList.remove("hidden");panel.style.removeProperty("display");panel.style.setProperty("display","block","important");}loadFriendsWorkspace("webmasterFriends");
    }else if(page==="blogs-global"){
     const panel=$("webmasterGlobalBlogPanel");if(panel){panel.classList.remove("hidden");panel.style.removeProperty("display");panel.style.setProperty("display","block","important");}loadWebmasterGlobalBlog();
+   }else if(page==="create"){
+    const createPanel=$("webmasterCreateSchoolPanel");
+    if(createPanel){createPanel.classList.remove("hidden");createPanel.style.removeProperty("display");createPanel.style.setProperty("display","block","important");}
    }else if(page==="schools"){
     openWebmasterDirectory("schools");
    }else if(page==="jsp"){
@@ -3275,7 +3278,7 @@ function ensureWebmasterDirectoryScreen(){
  document.body.appendChild(root);
  $("webmasterDirectoryBack").addEventListener("click",()=>{if(!$("webmasterDirectoryDetail").classList.contains("hidden")){if(webmasterDirectoryType==="students"){showWebmasterDirectoryList();}else if(webmasterDirectoryType==="staff"&&webmasterStaffRoleFilter){webmasterStaffRoleFilter=null;showWebmasterDirectoryList();}else showWebmasterDirectoryList();}else if(webmasterDirectoryType==="staff"&&webmasterStaffRoleFilter){webmasterStaffRoleFilter=null;showWebmasterDirectoryList();}else if(webmasterDirectoryType==="students"&&webmasterStudentClassFilter){webmasterStudentClassFilter=null;showWebmasterDirectoryList();}else if(webmasterDirectoryType==="students"&&webmasterStudentSchoolFilter){webmasterStudentSchoolFilter=null;showWebmasterDirectoryList();}else closeWebmasterDirectory()});
  $("webmasterDirectoryClose").addEventListener("click",()=>closeWebmasterDirectory());
- $("webmasterDirectoryCreateSchool").addEventListener("click",()=>{closeWebmasterDirectory();window.__webschoolNavigate?.("home");window.setTimeout(()=>{$("schoolForm")?.scrollIntoView({behavior:"smooth",block:"start"});$("schoolName")?.focus({preventScroll:true});},120)});
+ $("webmasterDirectoryCreateSchool").addEventListener("click",()=>{closeWebmasterDirectory();window.__webschoolNavigate?.("create");window.setTimeout(()=>{$("schoolForm")?.scrollIntoView({behavior:"smooth",block:"start"});$("schoolName")?.focus({preventScroll:true});},120)});
  return root;
 }
 function closeWebmasterDirectory(){webmasterStaffRoleFilter=null;webmasterStudentSchoolFilter=null;webmasterStudentClassFilter=null;const root=$("webmasterDirectoryScreen");if(root){root.classList.add("hidden");root.setAttribute("aria-hidden","true");root.style.removeProperty("display");}document.body.classList.remove("webmaster-directory-open");}
@@ -3754,11 +3757,23 @@ $("schoolForm").addEventListener("submit",async e=>{
   if(!capturedSchoolGps)throw new Error("Capture d’abord les coordonnées GPS de l’établissement.");
   const palette=selectedSchoolLogoPalette||{primary_color:"#14764b",secondary_color:"#f3c623",tertiary_color:"#1769a6",accent_color:"#f3c623",title_color:"#18332a",subtitle_color:"#66786e",background_color:"#f3f7f4",surface_color:"#ffffff",text_color:"#18332a"};
   const financeMerged=$("schoolFinanceMerged")?.checked===true;const payload={finance_accounting_enabled:financeMerged||$("schoolFinanceAccounting")?.checked===true,finance_treasury_enabled:financeMerged||$("schoolFinanceTreasury")?.checked===true,finance_roles_merged:financeMerged,latitude:capturedSchoolGps.latitude,longitude:capturedSchoolGps.longitude,gps_captured_at:new Date().toISOString(),name:$("schoolName").value.trim(),address:[$("schoolNeighborhood").value.trim(),$("schoolCity").value.trim(),$("schoolCountry").value.trim()||"Gabon"].filter(Boolean).join(", "),neighborhood:$("schoolNeighborhood").value.trim()||null,city:$("schoolCity").value.trim()||null,country:$("schoolCountry").value.trim()||"Gabon",phone:$("schoolPhone").value.trim()||null,email:$("schoolEmail").value.trim()||null,motto:$("schoolMotto").value.trim()||null,responsible_name:$("responsibleName").value.trim(),responsible_phone:$("responsiblePhone").value.trim()||null,responsible_email:$("responsibleEmail").value.trim().toLowerCase(),created_by:currentUser.id,school_level:$("schoolLevel").value,...palette};
-  const {data:school,error:insertError}=await client.from("schools").insert(payload).select("id").single();if(insertError)throw insertError;
-  const file=$("schoolLogo").files[0];if(file){const png=await removeWhiteBackground(file);const uploadedPath=school.id+"/"+Date.now()+".webp";const {error:uploadError}=await client.storage.from("school-logos").upload(uploadedPath,png,{contentType:"image/webp",upsert:false});if(uploadError)throw uploadError;const logoUrl=client.storage.from("school-logos").getPublicUrl(uploadedPath).data.publicUrl;const {error:updateError}=await client.from("schools").update({logo_url:logoUrl}).eq("id",school.id);if(updateError)throw updateError}
-  const {data:created,error:fnError}=await client.functions.invoke("create-school-head-invite",{body:{school_id:school.id,responsible_name:$("responsibleName").value.trim(),responsible_email:$("responsibleEmail").value.trim().toLowerCase(),responsible_phone:$("responsiblePhone").value.trim(),responsible_role:$("responsibleRole").value,responsible_password:pass}});
-  if(fnError)throw new Error("Établissement enregistré, mais compte non créé : "+fnError.message);if(created?.error)throw new Error("Établissement enregistré, mais compte non créé : "+created.error);
-  $("schoolError").textContent="Établissement créé. Le compte "+(created.email||"du responsable")+" est actif ; le responsable peut se connecter immédiatement avec le mot de passe défini."; $("schoolError").className="success";$("schoolForm").reset();selectedSchoolLogoPalette=null;$("schoolCountry").value="Gabon";$("schoolLogoPreview").classList.add("hidden");$("schoolLogoHint").textContent="Le fond blanc connecté aux bords sera automatiquement rendu transparent lorsque possible.";await loadSchools();await refreshSchools();
+  const {data:created,error:fnError}=await client.functions.invoke("create-school-head-invite",{body:{
+   action:"create-school",school:payload,
+   responsible_name:$("responsibleName").value.trim(),
+   responsible_email:$("responsibleEmail").value.trim().toLowerCase(),
+   responsible_phone:$("responsiblePhone").value.trim(),
+   responsible_role:$("responsibleRole").value,
+   responsible_password:pass
+  }});
+  if(fnError)throw new Error(created?.error||fnError.message||"Création impossible.");
+  if(created?.error||!created?.success||!created?.school_id)throw new Error(created?.error||"La création n’a pas été confirmée.");
+  const school={id:created.school_id};
+  const file=$("schoolLogo").files[0];
+  if(file){
+   try{const png=await removeWhiteBackground(file);const uploadedPath=school.id+"/"+Date.now()+".webp";const {error:uploadError}=await client.storage.from("school-logos").upload(uploadedPath,png,{contentType:"image/webp",upsert:false});if(uploadError)throw uploadError;const logoUrl=client.storage.from("school-logos").getPublicUrl(uploadedPath).data.publicUrl;const {error:updateError}=await client.from("schools").update({logo_url:logoUrl}).eq("id",school.id);if(updateError)throw updateError}
+   catch(logoError){console.warn("Établissement créé, mais logo à ajouter ultérieurement :",logoError);created.logo_warning=true;}
+  }
+  $("schoolError").textContent="Établissement créé avec son responsable et son compte de connexion. Identifiant : "+(created.school_code||"attribué automatiquement")+". Le responsable peut se connecter avec le mot de passe initial communiqué."; $("schoolError").className="success";$("schoolForm").reset();selectedSchoolLogoPalette=null;$("schoolCountry").value="Gabon";$("schoolLogoPreview").classList.add("hidden");$("schoolLogoHint").textContent="Le fond blanc connecté aux bords sera automatiquement rendu transparent lorsque possible.";await loadSchools();await refreshSchools();
  }catch(err){$("schoolError").className="error show";$("schoolError").textContent=err.message+". Vérifie la fiche dans la liste avant de recommencer pour éviter un doublon."}
  finally{button.disabled=false;button.textContent="Créer l’établissement et le compte"}
 });

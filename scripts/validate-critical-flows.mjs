@@ -71,3 +71,12 @@ assert.match(storageMigration, /role='webmaster_admin' and school_id is null/, "
 assert.match(app, /response\?\.clone\?/, "Les erreurs Edge Function doivent exposer le message serveur utile.");
 assert.match(app, /signedOutUrl/, "La déconnexion dispose d'une navigation de secours.");
 assert.match(html, /@supabase\/supabase-js@2\.121\.0/, "Le client Auth utilise une version récente et corrigée.");
+
+const webmasterPlus = readFileSync("public/js/15-universal-plus.js", "utf8");
+const schoolCreateFunction = readFileSync("supabase/functions/create-school-head-invite/index.ts", "utf8");
+assert.match(app, /else if\(page==="create"\)/, "Le routeur Webmaster doit réellement afficher le formulaire de création d’établissement.");
+assert.match(plus, /__webschoolNavigate\?\.\("create"\)/, "Le bouton PLUS Webmaster doit ouvrir directement le formulaire de création.");
+assert.match(app, /action:"create-school",school:payload/, "La fiche établissement et le responsable doivent être envoyés ensemble.");
+assert.match(schoolCreateFunction, /body\.action === "create-school"/, "La fonction serveur doit traiter la création complète d’établissement.");
+assert.match(schoolCreateFunction, /auth\.admin\.createUser/, "Le compte responsable doit être créé côté serveur.");
+assert.match(schoolCreateFunction, /admin\.from\("profiles"\)\.insert/, "Le profil responsable doit être lié à l’établissement côté serveur.");

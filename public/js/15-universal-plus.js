@@ -14,7 +14,7 @@ const isSchoolAdmin=()=>!!nav()?.querySelector('[data-page="admin"]')&&!isAgent(
 const isDashboard=()=>["webmasterView","memberView"].some(id=>$(id)&&!$(id).classList.contains("hidden"))&&document.body.classList.contains("dashboard-fixed");
 const itemsForRole=()=>{
  if(isWebmaster())return [
-  ["school","Établissement","＋",()=>{window.__webschoolNavigate?.("schools");setTimeout(()=>$("webmasterDirectoryCreateSchool")?.click(),180)}],
+  ["school","Établissement","＋",()=>{window.__webschoolNavigate?.("create");setTimeout(()=>{$("schoolForm")?.scrollIntoView({behavior:"smooth",block:"start"});$("schoolName")?.focus({preventScroll:true})},120)}],
   ["agent","Agent","♙",()=>{window.__webschoolNavigate?.("personnel");setTimeout(()=>$("personnelAddButton")?.click(),180)}],
   ["student","Élève","♧",()=>{window.__webschoolNavigate?.("staff-directory")}]
  ];

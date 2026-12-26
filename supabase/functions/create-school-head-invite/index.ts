@@ -63,10 +63,83 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "Action réservée au Webmaster global connecté." }, 403);
     }
 
+
+    if (body.action === "create-school") {
+      const schoolInput = body.school && typeof body.school === "object" ? body.school : {};
+      const name = String(schoolInput.name || "").trim().slice(0,160);
+      const responsibleName = String(body.responsible_name || "").trim().slice(0,160);
+      const responsibleEmail = String(body.responsible_email || "").trim().toLowerCase();
+      const responsiblePhone = String(body.responsible_phone || "").trim().slice(0,40);
+      const password = String(body.responsible_password || "");
+      const role = body.responsible_role === "school_founder" ? "school_founder" : "school_director";
+      if (!name || !responsibleName || !/^\S+@\S+\.\S+$/.test(responsibleEmail) || responsiblePhone.replace(/\D/g,"").length < 8 || password.length < 12) {
+        return reply({ error: "Nom de l’établissement, responsable, téléphone valide, e-mail et mot de passe de 12 caractères minimum sont obligatoires." }, 400);
+      }
+      if (!["primary","secondary","combined","other"].includes(String(schoolInput.school_level || ""))) {
+        return reply({ error: "Choisissez le type d’établissement." }, 400);
+      }
+      const latitude = Number(schoolInput.latitude), longitude = Number(schoolInput.longitude);
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+        return reply({ error: "Les coordonnées GPS précises de l’établissement sont obligatoires." }, 400);
+      }
+      const schoolPayload = {
+        name, school_level: schoolInput.school_level,
+        address: String(schoolInput.address || "").trim().slice(0,300) || null,
+        neighborhood: String(schoolInput.neighborhood || "").trim().slice(0,120) || null,
+        city: String(schoolInput.city || "").trim().slice(0,120) || null,
+        country: String(schoolInput.country || "Gabon").trim().slice(0,80) || "Gabon",
+        phone: String(schoolInput.phone || "").trim().slice(0,40) || null,
+        email: String(schoolInput.email || "").trim().toLowerCase().slice(0,160) || null,
+        motto: String(schoolInput.motto || "").trim().slice(0,300) || null,
+        responsible_name: responsibleName, responsible_phone: responsiblePhone,
+        responsible_email: responsibleEmail, created_by: actor.user_id,
+        latitude, longitude, gps_captured_at: new Date().toISOString(),
+        finance_accounting_enabled: schoolInput.finance_accounting_enabled === true,
+        finance_treasury_enabled: schoolInput.finance_treasury_enabled === true,
+        finance_roles_merged: schoolInput.finance_roles_merged === true,
+        primary_color: schoolInput.primary_color || "#14764b",
+        secondary_color: schoolInput.secondary_color || "#f3c623",
+        tertiary_color: schoolInput.tertiary_color || "#1769a6",
+        accent_color: schoolInput.accent_color || "#f3c623",
+        title_color: schoolInput.title_color || "#18332a",
+        subtitle_color: schoolInput.subtitle_color || "#66786e",
+        background_color: schoolInput.background_color || "#f3f7f4",
+        surface_color: schoolInput.surface_color || "#ffffff",
+        text_color: schoolInput.text_color || "#18332a"
+      };
+      const { data: school, error: schoolError } = await admin.from("schools").insert(schoolPayload).select("id,name,school_code").single();
+      if (schoolError || !school) return reply({ error: "Enregistrement de l’établissement impossible : " + (schoolError?.message || "aucun identifiant retourné") }, 400);
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
+        email: responsibleEmail, password, email_confirm: true,
+        user_metadata: { display_name: responsibleName, school_name: name }
+      });
+      if (createError || !created?.user?.id) {
+        await admin.from("schools").delete().eq("id", school.id);
+        return reply({ error: "Compte du responsable non créé ; l’établissement n’a pas été conservé : " + (createError?.message || "création Auth impossible") }, 400);
+      }
+      const parts = responsibleName.split(/\s+/);
+      const { error: profileError } = await admin.from("profiles").insert({
+        user_id: created.user.id, display_name: responsibleName,
+        first_name: parts[0] || responsibleName, last_name: parts.slice(1).join(" ") || null,
+        phone: responsiblePhone, role, school_id: school.id, must_change_password: true
+      });
+      if (profileError) {
+        await admin.auth.admin.deleteUser(created.user.id);
+        await admin.from("schools").delete().eq("id", school.id);
+        return reply({ error: "Profil du responsable non enregistré ; création annulée : " + profileError.message }, 500);
+      }
+      await admin.from("notifications").insert({
+        user_id: created.user.id, school_id: school.id, notification_type: "staff_role_change",
+        title: "Bienvenue dans votre établissement",
+        message: "Votre compte responsable de " + name + " est créé. Connectez-vous avec le mot de passe initial remis par le Webmaster."
+      });
+      return reply({ success: true, school_id: school.id, school_code: school.school_code, school_name: school.name, email: responsibleEmail, responsible_name: responsibleName });
+    }
+
     if (body.action === "create-director") {
       if (!actor || actor.role !== "webmaster_admin" || actor.school_id !== null) return reply({ error: "Action réservée au Webmaster global connecté." }, 403);
       const schoolId=String(body.school_id||""),first=String(body.first_name||"").trim(),last=String(body.last_name||"").trim(),email=String(body.email||"").trim().toLowerCase(),phone=String(body.phone||"").trim(),password=String(body.password||"");
-      if(!schoolId||!first||!last||!/^\\S+@\\S+\\.\\S+$/.test(email)||password.length<12)return reply({error:"Établissement, prénom, nom, e-mail valide et mot de passe de 12 caractères minimum obligatoires."},400);
+      if(!schoolId||!first||!last||!/^\S+@\S+\\.\S+$/.test(email)||password.length<12)return reply({error:"Établissement, prénom, nom, e-mail valide et mot de passe de 12 caractères minimum obligatoires."},400);
       const {data:school,error:schoolError}=await admin.from("schools").select("id,name,status,deleted_at").eq("id",schoolId).is("deleted_at",null).single();
       if(schoolError||!school||school.status!=="active")return reply({error:"Établissement introuvable, supprimé ou inactif."},404);
       const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{display_name:first+" "+last,school_name:school.name}});
