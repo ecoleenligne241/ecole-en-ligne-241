@@ -5147,3 +5147,13 @@ body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active
 #wsAssistantPanel.ws-ai-open .ws-ai-form{flex-shrink:0}
 #wsAssistantPanel.ws-ai-open .ws-ai-status{flex-shrink:0}
 @media(max-width:560px){#wsAssistantPanel.ws-ai-open{width:calc(100vw - 16px)!important;height:calc(100dvh - 24px)!important;max-height:calc(100dvh - 24px)!important;border-radius:16px!important}}
+
+
+/* Assistant IA — micro discret intégré au champ, dictée relue avant envoi. */
+.ws-ai-compose-row{position:relative;display:flex;align-items:stretch;width:100%;min-width:0;gap:6px}
+.ws-ai-compose-row textarea{flex:1 1 auto!important;width:100%!important;min-width:0!important;max-width:100%!important;padding-right:48px!important}
+.ws-ai-mic{position:absolute;right:9px;bottom:9px;z-index:2;display:grid;place-items:center;width:32px;height:32px;min-width:32px;min-height:32px;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;background:#eef4ef!important;color:#286344!important;box-shadow:none!important;font-size:16px!important;line-height:1!important;cursor:pointer}
+.ws-ai-mic:hover{background:#dcebe0!important}
+.ws-ai-mic:disabled{opacity:.45;cursor:not-allowed}
+.ws-ai-mic[aria-label="Arrêter la dictée"]{background:#fff1f0!important;color:#b42318!important;border:1px solid #f0c3bf!important;border-radius:9px!important;font-size:14px!important}
+.ws-ai-form .ws-ai-compose-row{flex:0 0 auto}
