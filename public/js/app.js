@@ -2391,12 +2391,18 @@ async function renderSession(user){
  currentProfile=profile;currentSchoolData=null;
  // Charger les préférences personnelles immédiatement après le profil, avant toute autre étape de connexion.
  loadWebmasterPreferences();
+ let pendingAgentContract=false;
+ if(profile.role==="commercial_agent"){
+  const {data:agentGate,error:agentGateError}=await client.from("commercial_agents").select("contract_status,account_status").eq("auth_user_id",user.id).maybeSingle();
+  if(agentGateError){show("loginView");error("loginError","Impossible de vérifier le statut du contrat agent : "+agentGateError.message);return;}
+  pendingAgentContract=agentGate?.contract_status==="pending"&&agentGate?.account_status==="pending_contract";
+ }
  if(profile.role==="school_staff"&&profile.school_id){
   const {data:activePositions}=await client.from("staff_assignments").select("position_title,position_code").eq("school_id",profile.school_id).eq("user_id",user.id).eq("is_active",true).is("service_schedule_id",null).order("assigned_at",{ascending:false}).limit(5);
   currentProfile.position_title=(activePositions||[]).map(x=>x.position_title||"").find(Boolean)||"";
  }
  void wsSessionTask("Présence globale",()=>startWebSchoolGlobalPresence(user));
- if(profile.must_change_password===true){
+ if(profile.must_change_password===true&&!pendingAgentContract){
   $("activationView")?.querySelector(".eyebrow")&&( $("activationView").querySelector(".eyebrow").textContent="Sécurité du compte");
   $("activationView")?.querySelector("h1")&&( $("activationView").querySelector("h1").textContent="Crée ton nouveau mot de passe");
   $("activationView")?.querySelector("p")&&( $("activationView").querySelector("p").textContent="Le mot de passe par défaut est temporaire. Choisis maintenant ton mot de passe personnel pour continuer.");
