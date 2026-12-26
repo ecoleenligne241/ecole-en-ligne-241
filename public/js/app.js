@@ -3357,18 +3357,17 @@ async function renderWebmasterCountsChart(){
    client.rpc("webmaster_published_content_totals")
   ]);
   if(parentsRes.error)throw parentsRes.error;
-  set(0,schoolsRes.count);set(1,agentsRes.count);set(2,staffCount);set(3,studentCount);set(4,parentsRes.count);
+  const values=[set(0,schoolsRes.count),set(1,agentsRes.count),set(2,staffCount),set(3,studentCount),set(4,parentsRes.count)];
   if(contentRes.error){
    console.warn("Compteurs de publications indisponibles",contentRes.error.message);
-   [5,6,7].forEach(i=>set(i,0));
+   [5,6,7].forEach(i=>values[i]=set(i,0));
    const contentStatus=$("webmasterContentCountsStatus");
    if(contentStatus)contentStatus.textContent="Photos, documents et liens : mesure indisponible.";
   }else{
    const content=contentRes.data?.[0]||{};
-   set(5,content.photo_count);set(6,content.document_count);set(7,content.link_count);
+   values.push(set(5,content.photo_count),set(6,content.document_count),set(7,content.link_count));
    const contentStatus=$("webmasterContentCountsStatus");if(contentStatus)contentStatus.textContent="Comptages réels des publications de tous les établissements.";
   }
-  const values=ids.map(id=>Number($(id)?.textContent?.replace(/\\s/g,"")||0));
   const max=Math.max(1,...values);
   values.forEach((value,index)=>{const bar=$(bars[index]);if(bar)bar.style.width=(value/max*100)+"%"});
  }catch(err){
