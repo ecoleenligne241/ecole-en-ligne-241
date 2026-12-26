@@ -2260,6 +2260,7 @@ async function syncAssistantAvailability(){
  if(!enabled){panel.hidden=true;bubble.setAttribute("aria-expanded","false");return}
  const title=document.getElementById("wsAssistantTitle");
  if(title)title.textContent=isWebmaster?"Assistant IA Webmaster":"Assistant Web School 241";
+ if(typeof window.__ws241AiChatSetMode==="function")window.__ws241AiChatSetMode(isWebmaster);
  const intro=panel.querySelector("p");
  if(intro)intro.textContent=isWebmaster?"Espace IA du Webmaster : assistant destiné à accompagner le pilotage général de Web School 241. Le contrôle d’accès de chaque établissement se trouve dans sa fiche.":"Assistant de votre établissement : son accès est géré par le Webmaster.";
 }

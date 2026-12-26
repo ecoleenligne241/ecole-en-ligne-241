@@ -5106,3 +5106,18 @@ body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active
 .ws-friend-row.ws-notification-focus{outline:3px solid #e0b52b;background:#fff9df;border-radius:12px;box-shadow:0 0 0 5px #e0b52b22;animation:ws-notification-focus 1.2s ease-in-out 2}
 @keyframes ws-notification-focus{50%{box-shadow:0 0 0 8px #e0b52b33}}
 @media(prefers-reduced-motion:reduce){.ws-friend-row.ws-notification-focus{animation:none}}
+
+/* Web School AI chat */
+#wsAssistantPanel{display:flex;flex-direction:column;gap:9px;width:min(380px,calc(100vw - 24px));max-height:min(72vh,620px);padding:13px}
+#wsAssistantPanel[hidden]{display:none!important}
+.ws-ai-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:7px}
+.ws-ai-head h3{margin:0 0 3px!important}.ws-ai-head p{margin:0}
+.ws-ai-head button{margin:0!important;padding:3px 9px;min-width:32px}
+.ws-ai-messages{display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:150px;max-height:42vh;padding:4px 1px}
+.ws-ai-welcome,.ws-ai-message{max-width:92%;padding:9px 11px;border-radius:12px;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.ws-ai-welcome,.ws-ai-assistant{align-self:flex-start;background:var(--surface,#f1f5f2);color:var(--ink)}
+.ws-ai-user{align-self:flex-end;background:#e2f3e8;color:#153b29}
+.ws-ai-form{display:flex;align-items:flex-end;gap:7px}
+.ws-ai-form textarea{flex:1;min-width:0;resize:vertical;max-height:110px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);color:var(--ink);font:inherit;font-size:13px}
+.ws-ai-form button{margin:0!important;white-space:nowrap;padding:9px 11px}
+.ws-ai-status{min-height:15px;margin:0!important;font-size:11px!important}
