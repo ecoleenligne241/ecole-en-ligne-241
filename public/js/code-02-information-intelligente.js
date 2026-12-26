@@ -93,6 +93,10 @@ function update(){
  else if(/comptable|comptabilite/.test(all))label="ESPACE COMPTABILITÉ";
  else if(/surveillant|vie scolaire/.test(all))label="ESPACE VIE SCOLAIRE";
  else if(role)label=("ESPACE "+role).toLocaleUpperCase("fr-FR");
+ const activePage=document.querySelector("#webmasterNav [data-page].active, #drawerMenu [data-page].active, #memberNav [data-page].active");
+ const pageKey=activePage?.dataset?.page||"";
+ const pageLabels={"post":"POSTES","staff-directory":"ÉLÈVES","personnel":"AGENTS","messaging-hub":"MESSAGERIE","map":"CARTE","schools":"ÉTABLISSEMENTS","settings":"PARAMÈTRES","friends-global":"AMIS","blogs-global":"BLOGS","jsp":"JSP"};
+ if(pageLabels[pageKey])label=pageLabels[pageKey];
  if(ribbon.textContent!==label)ribbon.textContent=label;
  ribbon.setAttribute("aria-label","Vous êtes dans "+label);
 }
