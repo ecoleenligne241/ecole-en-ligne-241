@@ -5138,3 +5138,12 @@ body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active
  .ws-ai-messages{max-height:34vh;min-height:115px}
  .ws-ai-welcome,.ws-ai-message{font-size:14px}
 }
+
+
+/* Web School 241 — accès IA universel, au-dessus des décorations festives. */
+#wsAssistantBubble{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#wsAssistantPanel.ws-ai-open{position:fixed!important;inset:50% auto auto 50%!important;transform:translate(-50%,-50%)!important;right:auto!important;bottom:auto!important;left:50%!important;top:50%!important;width:min(440px,calc(100vw - 24px))!important;height:min(680px,calc(100dvh - 28px))!important;max-height:calc(100dvh - 28px)!important;display:flex!important;flex-direction:column!important;z-index:2147483646!important;overflow:hidden!important;padding:14px!important;border-radius:18px!important;box-shadow:0 18px 60px #0005!important}
+#wsAssistantPanel.ws-ai-open .ws-ai-messages{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#wsAssistantPanel.ws-ai-open .ws-ai-form{flex-shrink:0}
+#wsAssistantPanel.ws-ai-open .ws-ai-status{flex-shrink:0}
+@media(max-width:560px){#wsAssistantPanel.ws-ai-open{width:calc(100vw - 16px)!important;height:calc(100dvh - 24px)!important;max-height:calc(100dvh - 24px)!important;border-radius:16px!important}}
