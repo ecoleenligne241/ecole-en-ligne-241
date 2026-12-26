@@ -72,7 +72,7 @@ language sql
 stable
 security invoker
 set search_path = pg_catalog, public, private
-as $ select * from private.webmaster_student_directory(p_academic_year); $;
+as $$ select * from private.webmaster_student_directory(p_academic_year); $$;
 revoke all on function public.webmaster_student_directory(text) from public, anon;
 grant execute on function public.webmaster_student_directory(text) to authenticated;
 comment on function public.webmaster_student_directory(text) is
