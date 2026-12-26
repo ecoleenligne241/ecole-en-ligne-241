@@ -3189,9 +3189,17 @@ async function renderWebmasterMemory(){
   }
   node.textContent="Utilisé : "+formatBytes(used)+" / "+formatBytes(quota)+" · Restant : "+formatBytes(Math.max(0,quota-used));
  };
- setCapacity("memoryDatabaseCapacityGlobal",dbUsed,dbQuota);
+ if(data.database_usage_error||data.database_usage_bytes===null||data.database_quota_bytes===null){
+  if($("memoryDatabaseGlobalPercent"))$("memoryDatabaseGlobalPercent").textContent="—";
+  if($("memoryDatabaseCapacityGlobal"))$("memoryDatabaseCapacityGlobal").textContent=data.database_usage_error||"Mesure de la base de données indisponible.";
+  const dbBar=$("memoryDatabaseGlobalBar");if(dbBar){dbBar.style.transform="scaleX(0)";dbBar.classList.remove("level-green","level-yellow","level-red","segmented");dbBar.innerHTML="";}
+ }else{
+  setCapacity("memoryDatabaseCapacityGlobal",dbUsed,dbQuota);
+  if(Number.isFinite(dbQuota)&&dbQuota>0&&Number.isFinite(dbUsed))setGauge("memoryDatabaseGlobalBar","memoryDatabaseGlobalPercent",dbUsed/dbQuota*100);
+  else {const bar=$(ids[0]);if(bar){bar.style.transform="scaleX(0)";bar.classList.remove("level-green","level-yellow","level-red");}if($("memoryDatabaseGlobalPercent"))$("memoryDatabaseGlobalPercent").textContent="—";}
+ }
  setCapacity("memoryFilesCapacityGlobal",filesUsed,filesQuota);
- if(Number.isFinite(dbQuota)&&dbQuota>0&&Number.isFinite(dbUsed))setGauge("memoryDatabaseGlobalBar","memoryDatabaseGlobalPercent",dbUsed/dbQuota*100);
+ if(Number.isFinite(filesQuota)&&filesQuota>0&&Number.isFinite(filesUsed))setGauge("memoryFilesGlobalBar","memoryFilesGlobalPercent",filesUsed/filesQuota*100);
  else {const bar=$(ids[0]);if(bar){bar.style.transform="scaleX(0)";bar.classList.remove("level-green","level-yellow","level-red");}if($("memoryDatabaseGlobalPercent"))$("memoryDatabaseGlobalPercent").textContent="—";}
  if(Number.isFinite(filesQuota)&&filesQuota>0&&Number.isFinite(filesUsed))setGauge("memoryFilesGlobalBar","memoryFilesGlobalPercent",filesUsed/filesQuota*100);
  else {const bar=$(ids[1]);if(bar){bar.style.transform="scaleX(0)";bar.classList.remove("level-green","level-yellow","level-red");}if($("memoryFilesGlobalPercent"))$("memoryFilesGlobalPercent").textContent="—";}
