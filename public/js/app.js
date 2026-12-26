@@ -238,7 +238,7 @@ async function loadWebmasterPosts(){
    const rows=item.people.sort((a,b)=>a.school.localeCompare(b.school,"fr")||a.name.localeCompare(b.name,"fr")).map(person=>
     '<li><span><button type="button" class="webmaster-profile-link" data-webmaster-profile="'+escapeHtml(person.user_id||"")+'">'+escapeHtml(person.name)+'</button><small>'+escapeHtml(person.school)+'</small></span><small>'+escapeHtml(roleName(person.role)||"Personnel")+'</small></li>'
    ).join("");
-   return '<article class="webmaster-post-card webmaster-position-card"><div class="webmaster-post-meta"><strong>'+escapeHtml(item.title)+'</strong><span>'+item.people.length+' personne(s)</span></div><ul class="webmaster-position-schools">'+rows+'</ul></article>';
+   return '<article class="webmaster-post-card webmaster-position-card"><details class="webmaster-position-details"><summary><strong>'+escapeHtml(item.title)+'</strong><span>'+item.people.length+' personne(s)</span></summary><ul class="webmaster-position-schools">'+rows+'</ul></details></article>';
   }).join("");
   status.textContent=grouped.size+" fonction(s) distincte(s) · "+valid.length+" affectation(s) active(s), avec les noms des personnes et leurs établissements.";
  }catch(error){
@@ -339,7 +339,7 @@ function setupQuickNav(view){
   personnelButton.type="button";
   personnelButton.dataset.page="personnel";
   personnelButton.textContent="Agents";
-  const staffDirectoryButton=document.createElement("button");staffDirectoryButton.type="button";staffDirectoryButton.dataset.page="staff-directory";staffDirectoryButton.textContent="Personnel";
+  const staffDirectoryButton=document.createElement("button");staffDirectoryButton.type="button";staffDirectoryButton.dataset.page="staff-directory";staffDirectoryButton.textContent="Élèves";
   const postButton=document.createElement("button");
   postButton.type="button";
   postButton.dataset.page="post";
@@ -374,7 +374,7 @@ function setupQuickNav(view){
    postButton.classList.toggle("active",page==="post");
    settingsButton.classList.toggle("active",page==="settings");schoolsButton.classList.toggle("active",page==="schools");friendsButton.classList.toggle("active",page==="friends-global");blogsButton.classList.toggle("active",page==="blogs-global");jspButton.classList.toggle("active",page==="jsp");
    const ribbon=$("activeSectionRibbon");
-   const titles={home:"ACCUEIL",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"AGENTS","staff-directory":"PERSONNEL",post:"POSTES",schools:"ÉTABLISSEMENTS","friends-global":"AMIS","blogs-global":"BLOGS",jsp:"JSP",settings:"PARAMÈTRES"};
+   const titles={home:"ACCUEIL",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"AGENTS","staff-directory":"ÉLÈVES",post:"POSTES",schools:"ÉTABLISSEMENTS","friends-global":"AMIS","blogs-global":"BLOGS",jsp:"JSP",settings:"PARAMÈTRES"};
    if(ribbon){ribbon.textContent=titles[page]||"";ribbon.classList.toggle("hidden",!titles[page]);}
    if(page==="personnel"){
     const personnel=$("webmasterPersonnelPanel");
@@ -393,7 +393,7 @@ function setupQuickNav(view){
     if(mapPanel){mapPanel.classList.remove("hidden");mapPanel.style.removeProperty("display");mapPanel.style.setProperty("display","flex","important");}
     loadWebmasterSchoolsMap();
    }else if(page==="staff-directory"){
-    openWebmasterDirectory("staff");
+    openWebmasterDirectory("students");
    }else if(page==="post"){
     const postPanel=$("webmasterPostPanel");
     if(postPanel){postPanel.classList.remove("hidden");postPanel.style.removeProperty("display");postPanel.style.setProperty("display","block","important");}
@@ -3246,23 +3246,23 @@ async function renderWebmasterMemory(){
 }
 
 const webmasterDirectoryConfig={schools:{title:"Écoles"},agents:{title:"Agents"},staff:{title:"Personnel",staffRoles:{school_founder:"Fondateurs / Fondatrices",school_director:"Directeurs / Directrices",school_staff:"Secrétaires et personnel administratif",teacher:"Enseignants"}},students:{title:"Élèves"},parents:{title:"Parent.E",empty:"Aucun parent enregistré."},"platform-opening":{title:"Image de démarrage"}};
-let webmasterDirectoryType=null,webmasterDirectoryRows=[],webmasterStaffRoleFilter=null;
+let webmasterDirectoryType=null,webmasterDirectoryRows=[],webmasterStaffRoleFilter=null,webmasterStudentSchoolFilter=null,webmasterStudentClassFilter=null;
 function ensureWebmasterDirectoryScreen(){
  let root=$("webmasterDirectoryScreen");if(root)return root;
  root=document.createElement("section");root.id="webmasterDirectoryScreen";root.className="hidden";root.setAttribute("aria-hidden","true");root.setAttribute("role","region");root.setAttribute("aria-label","Répertoire Webmaster");
  root.innerHTML='<div class="wd-head"><button type="button" class="btn secondary" id="webmasterDirectoryBack">← Accueil</button><h2 id="webmasterDirectoryTitle">Rubrique</h2><button type="button" class="btn primary hidden" id="webmasterDirectoryCreateSchool">＋ Créer un établissement</button><button type="button" class="btn secondary" id="webmasterDirectoryClose">Fermer</button></div><div id="webmasterDirectoryList" class="wd-list"></div><div id="webmasterDirectoryDetail" class="wd-detail hidden"></div>';
  document.body.appendChild(root);
- $("webmasterDirectoryBack").addEventListener("click",()=>{if(webmasterDirectoryType==="staff"&&webmasterStaffRoleFilter){webmasterStaffRoleFilter=null;showWebmasterDirectoryList();}else closeWebmasterDirectory()});
+ $("webmasterDirectoryBack").addEventListener("click",()=>{if(webmasterDirectoryType==="staff"&&webmasterStaffRoleFilter){webmasterStaffRoleFilter=null;showWebmasterDirectoryList();}else if(webmasterDirectoryType==="students"&&webmasterStudentClassFilter){webmasterStudentClassFilter=null;showWebmasterDirectoryList();}else if(webmasterDirectoryType==="students"&&webmasterStudentSchoolFilter){webmasterStudentSchoolFilter=null;showWebmasterDirectoryList();}else closeWebmasterDirectory()});
  $("webmasterDirectoryClose").addEventListener("click",()=>closeWebmasterDirectory());
  $("webmasterDirectoryCreateSchool").addEventListener("click",()=>{closeWebmasterDirectory();window.__webschoolNavigate?.("home");window.setTimeout(()=>{$("schoolForm")?.scrollIntoView({behavior:"smooth",block:"start"});$("schoolName")?.focus({preventScroll:true});},120)});
  return root;
 }
-function closeWebmasterDirectory(){webmasterStaffRoleFilter=null;const root=$("webmasterDirectoryScreen");if(root){root.classList.add("hidden");root.setAttribute("aria-hidden","true");root.style.removeProperty("display");}document.body.classList.remove("webmaster-directory-open");}
+function closeWebmasterDirectory(){webmasterStaffRoleFilter=null;webmasterStudentSchoolFilter=null;webmasterStudentClassFilter=null;const root=$("webmasterDirectoryScreen");if(root){root.classList.add("hidden");root.setAttribute("aria-hidden","true");root.style.removeProperty("display");}document.body.classList.remove("webmaster-directory-open");}
 function showWebmasterDirectoryList(){
  ensureWebmasterDirectoryScreen();$("webmasterDirectoryDetail").classList.add("hidden");$("webmasterDirectoryList").classList.remove("hidden");
  $("webmasterDirectoryBack").classList.toggle("hidden",!(webmasterDirectoryType==="staff"&&webmasterStaffRoleFilter));
  $("webmasterDirectoryBack").textContent=webmasterStaffRoleFilter?"← Personnel":"← Accueil";
- $("webmasterDirectoryTitle").textContent=webmasterStaffRoleFilter?(webmasterDirectoryConfig.staff.staffRoles?.[webmasterStaffRoleFilter]||"Personnel"):webmasterDirectoryConfig[webmasterDirectoryType]?.title||"Répertoire";
+ $("webmasterDirectoryTitle").textContent=webmasterStaffRoleFilter?(webmasterDirectoryConfig.staff.staffRoles?.[webmasterStaffRoleFilter]||"Personnel"):webmasterDirectoryType==="students"&&webmasterStudentClassFilter?webmasterStudentClassFilter:webmasterDirectoryType==="students"&&webmasterStudentSchoolFilter?webmasterStudentSchoolFilter:webmasterDirectoryConfig[webmasterDirectoryType]?.title||"Répertoire";
  renderWebmasterDirectoryRows();
 }
 function renderWebmasterDirectoryRows(){
@@ -3276,8 +3276,19 @@ function renderWebmasterDirectoryRows(){
  }
  if(webmasterDirectoryType==="students"){
   const age=birth=>{if(!birth)return "—";const d=new Date(birth+"T00:00:00");if(Number.isNaN(d.getTime()))return "—";const now=new Date();let n=now.getFullYear()-d.getFullYear();if(now.getMonth()<d.getMonth()||(now.getMonth()===d.getMonth()&&now.getDate()<d.getDate()))n--;return n>=0?n+" ans":"—"};
-  host.innerHTML=rows.length?'<div class="wd-table-wrap"><table class="wd-table"><thead><tr><th>Élève</th><th>Âge</th><th>Classe</th><th>Établissement</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+escapeHtml(r.title||"Sans nom")+'</td><td>'+age(r.data?.birth_date)+'</td><td>'+escapeHtml(r.data?.class_name||"—")+'</td><td>'+escapeHtml(r.data?.school_name||"—")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Aucun élève inscrit pour l’année scolaire en cours.</div>';
-  return;
+  if(!webmasterStudentSchoolFilter){
+   const groups=new Map();rows.forEach(r=>{const school=r.data?.school_name||"Établissement non renseigné";groups.set(school,(groups.get(school)||0)+1)});
+   host.innerHTML=groups.size?[...groups].sort((a,b)=>a[0].localeCompare(b[0],"fr")).map(([school,count])=>'<button type="button" class="wd-row" data-student-school="'+escapeHtml(school)+'"><span><strong>'+escapeHtml(school)+'</strong><small>Élèves inscrits dans cet établissement</small></span><strong>'+count+'</strong></button>').join(""):'<div class="empty">Aucun élève inscrit pour l’année scolaire en cours.</div>';
+   host.querySelectorAll("[data-student-school]").forEach(button=>button.addEventListener("click",()=>{webmasterStudentSchoolFilter=button.dataset.studentSchool;showWebmasterDirectoryList()}));return;
+  }
+  const schoolRows=rows.filter(r=>(r.data?.school_name||"Établissement non renseigné")===webmasterStudentSchoolFilter);
+  if(!webmasterStudentClassFilter){
+   const groups=new Map();schoolRows.forEach(r=>{const cls=r.data?.class_name||"Classe non renseignée";groups.set(cls,(groups.get(cls)||0)+1)});
+   host.innerHTML=[...groups].sort((a,b)=>a[0].localeCompare(b[0],"fr")).map(([cls,count])=>'<button type="button" class="wd-row" data-student-class="'+escapeHtml(cls)+'"><span><strong>'+escapeHtml(cls)+'</strong><small>'+escapeHtml(webmasterStudentSchoolFilter)+'</small></span><strong>'+count+'</strong></button>').join("")||'<div class="empty">Aucune classe trouvée.</div>';
+   host.querySelectorAll("[data-student-class]").forEach(button=>button.addEventListener("click",()=>{webmasterStudentClassFilter=button.dataset.studentClass;showWebmasterDirectoryList()}));return;
+  }
+  const visible=schoolRows.filter(r=>(r.data?.class_name||"Classe non renseignée")===webmasterStudentClassFilter);
+  host.innerHTML=visible.length?'<div class="wd-table-wrap"><table class="wd-table"><thead><tr><th>Élève</th><th>Âge</th><th>Classe</th><th>Établissement</th></tr></thead><tbody>'+visible.map(r=>'<tr><td>'+escapeHtml(r.title||"Sans nom")+'</td><td>'+age(r.data?.birth_date)+'</td><td>'+escapeHtml(r.data?.class_name||"—")+'</td><td>'+escapeHtml(r.data?.school_name||"—")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Aucun élève dans cette classe.</div>';return;
  }
  if(webmasterDirectoryType==="staff"&&webmasterStaffRoleFilter){
   host.innerHTML=rows.filter(r=>r.data?.role===webmasterStaffRoleFilter).length?'<div class="wd-table-wrap"><table class="wd-table"><thead><tr><th>Nom</th><th>Téléphone</th><th>Établissement</th></tr></thead><tbody>'+rows.filter(r=>r.data?.role===webmasterStaffRoleFilter).map(r=>'<tr><td><button type="button" class="webmaster-profile-link" data-staff-user="'+escapeHtml(r.id)+'">'+escapeHtml(r.title)+'</button></td><td>'+escapeHtml(r.data?.phone||"Non renseigné")+'</td><td>'+escapeHtml(r.data?.school_name||"Non renseigné")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Aucun compte dans cette fonction.</div>';
@@ -3322,7 +3333,7 @@ async function loadWebmasterDirectoryRows(type){
 async function openWebmasterDirectory(type){
  if(currentProfile?.role!=="webmaster_admin")return;
  const config=webmasterDirectoryConfig[type];if(!config)return;
- webmasterDirectoryType=type;webmasterDirectoryRows=[];webmasterStaffRoleFilter=null;
+ webmasterDirectoryType=type;webmasterDirectoryRows=[];webmasterStaffRoleFilter=null;webmasterStudentSchoolFilter=null;webmasterStudentClassFilter=null;
  const screen=ensureWebmasterDirectoryScreen();$("webmasterDirectoryCreateSchool")?.classList.toggle("hidden",type!=="schools");screen.classList.remove("hidden");screen.setAttribute("aria-hidden","false");screen.style.display="flex";document.body.classList.add("webmaster-directory-open");
  $("webmasterDirectoryTitle").textContent=config.title;
  $("webmasterDirectoryList").replaceChildren();$("webmasterDirectoryList").classList.remove("hidden");
