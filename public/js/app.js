@@ -2533,7 +2533,9 @@ function showFriendPublicProfile(person){
  const name=person.display_name||[person.first_name,person.last_name].filter(Boolean).join(" ")||"Membre Web School 241";
  const role=roleName(person.role,person.gender||person.civility)||person.role||"Membre";
  const photo=person.avatar_url?'<img class="ws-friend-profile-photo" src="'+escapeHtml(person.avatar_url)+'" alt="Photo de profil de '+escapeHtml(name)+'">':'';
- const facts=[["Rôle / fonction",role],["Poste",person.position_title||role],["Établissement",person.school_name||"Non renseigné"]];
+ const isPlatformMember=["webmaster_admin","commercial_agent"].includes(person.role);
+ const establishmentLabel=isPlatformMember?"Web School 241 — Certifié":(person.school_name||"Non renseigné");
+ const facts=[["Rôle / fonction",role],["Poste",person.position_title||role],["Établissement",establishmentLabel]];
  dialog.querySelector(".ws-friend-profile-content").innerHTML=photo+'<h2>'+escapeHtml(name)+'</h2><div class="ws-friend-profile-facts">'+facts.map(([label,value])=>'<div><small>'+escapeHtml(label)+'</small><strong>'+escapeHtml(value)+'</strong></div>').join("")+'</div><p class="sub">Les informations scolaires et privées (notes, cours, devoirs et dossiers) ne sont pas accessibles depuis le profil d’ami.</p>';
  if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
 }
