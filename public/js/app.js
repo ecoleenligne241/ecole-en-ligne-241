@@ -3613,7 +3613,12 @@ async function openSchoolProfile(id,openStorageManager=false){
    button.disabled=true;status.textContent="Enregistrement de la réallocation…";
    try{
     const {data,error}=await client.functions.invoke("webmaster-storage-manager",{body:{action:"set-storage-quota",school_id:id,quota_mb:quotaMb}});
-    if(error||data?.error)throw new Error(data?.error||error?.message||"Allocation impossible.");
+    if(error){
+     let detail=error?.message||"Allocation impossible.";
+     try{const response=error?.context;const payload=response?.clone?await response.clone().json():null;if(payload?.error)detail=payload.error}catch(_){}
+     throw new Error(detail);
+    }
+    if(data?.error)throw new Error(data.error);
     const changes=(data.reallocations||[]).map(item=>item.school_name+" : "+item.previous_quota_mb+" → "+item.new_quota_mb+" Mo");
     status.textContent="Allocation enregistrée. "+(changes.length?"Répartition : "+changes.join(" ; "):"Aucun autre établissement n’a été modifié.")+" Reliquat global : "+formatStorage(data.remaining_allocation_bytes)+".";
     await refreshSchools();await openSchoolProfile(id,true);
@@ -3893,8 +3898,12 @@ async function logout(){
   show("loginView");
   document.body.classList.remove("webmaster-dashboard","member-dashboard","dashboard-fixed");
  }catch(err){console.warn("Réinitialisation visuelle :",err)}
- // URL neuve pour éviter de réutiliser une ancienne page mise en cache par le navigateur ou l'application installée.
- window.location.replace(window.location.origin+"/?signedout="+Date.now());
+ // Retour fiable à l’écran de connexion, y compris dans la PWA et si la première navigation échoue.
+ const signedOutUrl=window.location.origin+"/?signedout="+Date.now();
+ try{window.location.replace(signedOutUrl)}catch(navError){console.warn("Navigation après déconnexion :",navError);window.location.href=signedOutUrl}
+ window.setTimeout(()=>{
+  if(!/[?&]signedout=/.test(window.location.search))window.location.href=signedOutUrl;
+ },1400);
 }
 window.__ws241Logout=logout;
 // Gestionnaire de secours : le module webmaster-actions.js reprend aussi ce clic si le script principal ne termine pas son initialisation.

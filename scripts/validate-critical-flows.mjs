@@ -49,6 +49,7 @@ assert.match(styles, /data-national-tone="yellow"/, "Le menu doit proposer l’a
 assert.match(styles, /data-national-tone="blue"/, "Le menu doit proposer l’accent bleu.");
 
 const agentRequests = readFileSync("supabase/functions/manage-commercial-agent/index.ts", "utf8");
+const storageMigration = readFileSync("supabase/migrations/20261226105116_authorize_secure_school_storage_reallocation_rpc.sql", "utf8");
 assert.match(app, /webmaster-position-count/, "Les cartes de postes affichent uniquement le nombre.");
 assert.ok(styles.includes("background:linear-gradient(135deg,#f4faff 0%,#e8f3ff 100%)"), "Les cartes de postes doivent utiliser le fond bleu clair.");
 assert.match(plus, /openAgentRequest/, "Le PLUS agent doit ouvrir une demande de recrutement.");
@@ -63,3 +64,10 @@ assert.match(agentRequests, /phoneDigits=phone\.replace\(\/\\D\/g/, "La validati
 assert.match(agentRequests, /identityNumber=String\(body\.identity_number\|\|""\)\.trim\(\)\.replace\(\/\\s\+\/g/, "La normalisation du justificatif doit supprimer les espaces.");
 assert.match(app, /webmaster-position-details\[open\]/, "Une seule carte de regroupement peut rester ouverte.");
 assert.match(styles, /webmaster-position-count[\s\S]*text-align:right/, "Le nombre doit être aligné à droite dans la carte.");
+
+assert.match(storageMigration, /app\.ws241_storage_allocation_rpc/, "La réallocation autorisée par RPC doit être identifiée transactionnellement.");
+assert.match(storageMigration, /perform set_config\('app\.ws241_storage_allocation_rpc', 'on', true\)/, "Le marqueur de réallocation est posé uniquement après validation du Webmaster.");
+assert.match(storageMigration, /role='webmaster_admin' and school_id is null/, "La RPC conserve le contrôle du rôle Webmaster global.");
+assert.match(app, /response\?\.clone\?/, "Les erreurs Edge Function doivent exposer le message serveur utile.");
+assert.match(app, /signedOutUrl/, "La déconnexion dispose d'une navigation de secours.");
+assert.match(html, /@supabase\/supabase-js@2\.121\.0/, "Le client Auth utilise une version récente et corrigée.");
