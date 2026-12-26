@@ -3352,11 +3352,15 @@ async function renderWebmasterCountsChart(){
   const staffCount=Number(profilesRes.count)||0;
   const studentIds=new Set((enrolmentsRes.data||[]).map(row=>row.student_id).filter(Boolean));
   const studentCount=Number(enrolmentsRes.count)||studentIds.size;
-  const [parentsRes,contentRes]=await Promise.all([
+  const [parentsRes,contentRes,storageData]=await Promise.all([
    client.from("profiles").select("user_id",{count:"exact",head:true}).eq("role","parent"),
-   client.rpc("webmaster_published_content_totals")
+   client.rpc("webmaster_published_content_totals"),
+   loadStorageUsage()
   ]);
   if(parentsRes.error)throw parentsRes.error;
+  const bucketFiles=storageData?.bucket_usage||{};
+  const storedPhotoFiles=["platform-assets","profile-avatars","school-blog","school-logos","student-photos"]
+   .reduce((sum,name)=>sum+Math.max(0,Number(bucketFiles[name]?.files)||0),0);
   const values=[set(0,schoolsRes.count),set(1,agentsRes.count),set(2,staffCount),set(3,studentCount),set(4,parentsRes.count)];
   if(contentRes.error){
    console.warn("Compteurs de publications indisponibles",contentRes.error.message);
@@ -3365,7 +3369,7 @@ async function renderWebmasterCountsChart(){
    if(contentStatus)contentStatus.textContent="Photos, documents et liens : mesure indisponible.";
   }else{
    const content=contentRes.data?.[0]||{};
-   values.push(set(5,content.photo_count),set(6,content.document_count),set(7,content.link_count));
+   values.push(set(5,Math.max(storedPhotoFiles,Number(content.photo_count)||0)),set(6,content.document_count),set(7,content.link_count));
    const contentStatus=$("webmasterContentCountsStatus");if(contentStatus)contentStatus.textContent="Comptages réels des publications de tous les établissements.";
   }
   const max=Math.max(1,...values);
