@@ -3401,6 +3401,14 @@ async function renderWebmasterCountsChart(){
   }
   const max=Math.max(1,...values);
   values.forEach((value,index)=>{const bar=$(bars[index]);if(bar)bar.style.width=(value/max*100)+"%"});
+  const directoryByIndex={0:"schools",1:"agents",2:"staff",3:"students",4:"parents"};
+  host.querySelectorAll(".webmaster-count-row").forEach((row,index)=>{
+   const type=directoryByIndex[index];if(!type)return;
+   row.setAttribute("role","button");row.setAttribute("tabindex","0");row.setAttribute("aria-label","Ouvrir la liste : "+row.querySelector(".webmaster-count-label")?.textContent);
+   if(row.dataset.directoryBound==="true")return;row.dataset.directoryBound="true";
+   const open=()=>type==="agents"?openWebmasterDirectory("agents"):openWebmasterDirectory(type);
+   row.addEventListener("click",open);row.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open()}});
+  });
  }catch(err){
   console.warn("Effectifs globaux indisponibles",err?.message||err);
   ids.forEach((id,index)=>{if($(id))$(id).textContent="—";if($(bars[index]))$(bars[index]).style.width="0%"});
