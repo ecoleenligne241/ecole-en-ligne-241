@@ -3348,53 +3348,49 @@ async function renderWebmasterCountsChart(){
  if(!host||currentProfile?.role!=="webmaster_admin")return;
  const ids=["webmasterCountSchools","webmasterCountAgents","webmasterCountStaff","webmasterCountStudents","webmasterCountParents","webmasterCountPhotos","webmasterCountDocuments","webmasterCountLinks"];
  const bars=["webmasterCountSchoolsBar","webmasterCountAgentsBar","webmasterCountStaffBar","webmasterCountStudentsBar","webmasterCountParentsBar","webmasterCountPhotosBar","webmasterCountDocumentsBar","webmasterCountLinksBar"];
- const set=(index,value)=>{const n=Math.max(0,Number(value)||0),label=$(ids[index]),bar=$(bars[index]);if(label)label.textContent=n.toLocaleString("fr-FR");if(bar)bar.style.width="0%";return n};
- try{
-  const [schoolsRes,agentsRes,profilesRes,enrolmentsRes]=await Promise.all([
-   client.from("schools").select("id",{count:"exact",head:true}).is("deleted_at",null),
-   client.from("commercial_agents").select("id",{count:"exact",head:true}).neq("status","terminated"),
-   client.from("profiles").select("role",{count:"exact"}).in("role",["school_founder","school_director","school_staff","teacher"]),
-   client.from("student_enrollments").select("student_id",{count:"exact"}).eq("status","active").eq("academic_year",currentAcademicYear())
-  ]);
-  for(const result of [schoolsRes,agentsRes,profilesRes,enrolmentsRes])if(result.error)throw result.error;
-  const staffCount=Number(profilesRes.count)||0;
-  const studentIds=new Set((enrolmentsRes.data||[]).map(row=>row.student_id).filter(Boolean));
-  const studentCount=Number(enrolmentsRes.count)||studentIds.size;
-  const [parentsRes,contentRes,storageData]=await Promise.all([
-   client.from("profiles").select("user_id",{count:"exact",head:true}).eq("role","parent"),
-   client.rpc("webmaster_published_content_totals"),
-   loadStorageUsage()
-  ]);
-  if(parentsRes.error)throw parentsRes.error;
-  const bucketFiles=storageData?.bucket_usage||{};
-  const storedPhotoFiles=["platform-assets","profile-avatars","school-blog","school-logos","student-photos"]
-   .reduce((sum,name)=>sum+Math.max(0,Number(bucketFiles[name]?.files)||0),0);
-  const values=[set(0,schoolsRes.count),set(1,agentsRes.count),set(2,staffCount),set(3,studentCount),set(4,parentsRes.count)];
-  if(contentRes.error){
-   console.warn("Compteurs de publications indisponibles",contentRes.error.message);
-   [5,6,7].forEach(i=>values[i]=set(i,0));
-   const contentStatus=$("webmasterContentCountsStatus");
-   if(contentStatus)contentStatus.textContent="Photos, documents et liens : mesure indisponible.";
-  }else{
-   const content=contentRes.data?.[0]||{};
-   values.push(set(5,Math.max(storedPhotoFiles,Number(content.photo_count)||0)),set(6,content.document_count),set(7,content.link_count));
-   const contentStatus=$("webmasterContentCountsStatus");if(contentStatus)contentStatus.textContent="Comptages réels des publications de tous les établissements.";
-  }
-  const max=Math.max(1,...values);
-  values.forEach((value,index)=>{const bar=$(bars[index]);if(bar)bar.style.width=(value/max*100)+"%"});
-  const directoryByIndex={0:"schools",1:"agents",2:"staff",3:"students",4:"parents"};
-  host.querySelectorAll(".webmaster-count-row").forEach((row,index)=>{
-   const type=directoryByIndex[index];if(!type)return;
-   row.setAttribute("role","button");row.setAttribute("tabindex","0");row.setAttribute("aria-label","Ouvrir la liste : "+row.querySelector(".webmaster-count-label")?.textContent);
-   if(row.dataset.directoryBound==="true")return;row.dataset.directoryBound="true";
-   const open=()=>type==="agents"?openWebmasterDirectory("agents"):openWebmasterDirectory(type);
-   row.addEventListener("click",open);row.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open()}});
-  });
- }catch(err){
-  console.warn("Effectifs globaux indisponibles",err?.message||err);
-  ids.forEach((id,index)=>{if($(id))$(id).textContent="—";if($(bars[index]))$(bars[index]).style.width="0%"});
-  const status=$("webmasterContentCountsStatus");if(status)status.textContent="Comptage indisponible : "+(err?.message||"erreur de lecture");
+ const values=Array(8).fill(null),errors=[];
+ const set=(index,value)=>{const n=Math.max(0,Number(value)||0);values[index]=n;const label=$(ids[index]),bar=$(bars[index]);if(label)label.textContent=n.toLocaleString("fr-FR");if(bar)bar.style.width="0%";};
+ const markUnavailable=(index,label)=>{const node=$(ids[index]),bar=$(bars[index]);if(node)node.textContent="—";if(bar)bar.style.width="0%";errors.push(label);};
+ const tasks=await Promise.allSettled([
+  client.from("schools").select("id",{count:"exact",head:true}).is("deleted_at",null),
+  client.from("commercial_agents").select("id",{count:"exact",head:true}).neq("status","terminated"),
+  client.from("profiles").select("user_id",{count:"exact",head:true}).in("role",["school_founder","school_director","school_staff","teacher"]),
+  client.from("student_enrollments").select("student_id",{count:"exact",head:true}).eq("status","active").eq("academic_year",currentAcademicYear()),
+  client.from("profiles").select("user_id",{count:"exact",head:true}).eq("role","parent"),
+  client.rpc("webmaster_published_content_totals"),
+  loadStorageUsage()
+ ]);
+ const read=(index,label)=>{const result=tasks[index];if(result.status!=="fulfilled"||result.value?.error){markUnavailable(index,label);return null;}return result.value;};
+ const schools=read(0,"Établissements"),agents=read(1,"Agents"),staff=read(2,"Personnel"),students=read(3,"Élèves"),parents=read(4,"Parents");
+ if(schools)set(0,schools.count);if(agents)set(1,agents.count);if(staff)set(2,staff.count);if(students)set(3,students.count);if(parents)set(4,parents.count);
+ const content=read(5,"Publications");
+ const storageResult=tasks[6];
+ let storedPhotoFiles=null;
+ if(storageResult.status==="fulfilled"&&storageResult.value?.success===true){
+  const buckets=storageResult.value.bucket_usage||{};
+  storedPhotoFiles=["platform-assets","profile-avatars","school-blog","school-logos","student-photos"].reduce((sum,name)=>sum+Math.max(0,Number(buckets[name]?.files)||0),0);
+ }else errors.push("Fichiers");
+ if(content){
+  const row=content.data?.[0]||{};
+  if(storedPhotoFiles!==null)set(5,Math.max(storedPhotoFiles,Number(row.photo_count)||0));else if(row.photo_count!==undefined)set(5,row.photo_count);else markUnavailable(5,"Photos");
+  if(row.document_count!==undefined&&row.document_count!==null)set(6,row.document_count);else markUnavailable(6,"Documents");
+  if(row.link_count!==undefined&&row.link_count!==null)set(7,row.link_count);else markUnavailable(7,"Liens");
+ }else{
+  if(storedPhotoFiles!==null)set(5,storedPhotoFiles);else markUnavailable(5,"Photos");
+  markUnavailable(6,"Documents");markUnavailable(7,"Liens");
  }
+ const available=values.filter(v=>v!==null),max=Math.max(1,...available);
+ values.forEach((value,index)=>{const bar=$(bars[index]);if(bar)bar.style.width(value===null?"0%":(value/max*100)+"%")});
+ const directoryByIndex={0:"schools",1:"agents",2:"staff",3:"students",4:"parents"};
+ host.querySelectorAll(".webmaster-count-row").forEach((row,index)=>{
+  const type=directoryByIndex[index];if(!type)return;
+  row.setAttribute("role","button");row.setAttribute("tabindex","0");row.setAttribute("aria-label","Ouvrir la liste : "+row.querySelector(".webmaster-count-label")?.textContent);
+  if(row.dataset.directoryBound==="true")return;row.dataset.directoryBound="true";
+  const open=()=>type==="agents"?openWebmasterDirectory("agents"):openWebmasterDirectory(type);
+  row.addEventListener("click",open);row.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open()}});
+ });
+ const status=$("webmasterContentCountsStatus");
+ if(status)status.textContent=errors.length?"Certaines mesures sont indisponibles : "+[...new Set(errors)].join(", ")+". Les autres effectifs restent affichés.":"Effectifs et fichiers comptés à partir des données réelles de tous les établissements.";
 }
 async function loadCommercialAgents(){
  const host=$("commercialAgentList");if(!host)return;
