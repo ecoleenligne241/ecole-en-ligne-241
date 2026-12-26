@@ -3287,39 +3287,41 @@ async function renderWebmasterCountsChart(){
  if(!host||currentProfile?.role!=="webmaster_admin")return;
  const ids=["webmasterCountSchools","webmasterCountAgents","webmasterCountStaff","webmasterCountStudents","webmasterCountParents","webmasterCountPhotos","webmasterCountDocuments","webmasterCountLinks"];
  const bars=["webmasterCountSchoolsBar","webmasterCountAgentsBar","webmasterCountStaffBar","webmasterCountStudentsBar","webmasterCountParentsBar","webmasterCountPhotosBar","webmasterCountDocumentsBar","webmasterCountLinksBar"];
+ const set=(index,value)=>{const n=Math.max(0,Number(value)||0),label=$(ids[index]),bar=$(bars[index]);if(label)label.textContent=n.toLocaleString("fr-FR");if(bar)bar.style.width="0%";return n};
  try{
-  const year=currentAcademicYear();
-  const [totalsRes,peopleRes,agentsRes]=await Promise.all([
-   client.rpc("webmaster_platform_totals",{p_academic_year:year}),
-   client.rpc("webmaster_school_people_totals",{p_academic_year:year}),
-   client.from("commercial_agents").select("id",{count:"exact",head:true}).eq("status","active")
+  const [schoolsRes,agentsRes,profilesRes,enrolmentsRes]=await Promise.all([
+   client.from("schools").select("id",{count:"exact",head:true}).is("deleted_at",null),
+   client.from("commercial_agents").select("id",{count:"exact",head:true}).neq("status","terminated"),
+   client.from("profiles").select("role",{count:"exact"}).in("role",["school_founder","school_director","school_staff","teacher"]),
+   client.from("student_enrollments").select("student_id",{count:"exact"}).eq("status","active").eq("academic_year",currentAcademicYear())
   ]);
-  if(totalsRes.error)throw totalsRes.error;
-  if(peopleRes.error)throw peopleRes.error;
-  if(agentsRes.error)throw agentsRes.error;
-  const totals=totalsRes.data?.[0]||{};
-  const schools=Math.max(0,Number(totals.establishment_count)||0);
-  const agents=Math.max(0,Number(agentsRes.count)||0);
-  const staff=(peopleRes.data||[]).reduce((sum,row)=>sum+Math.max(0,Number(row.administrator_count)||0),0);
-  const students=Math.max(0,Number(totals.student_count)||0);
-  const parents=(peopleRes.data||[]).reduce((sum,row)=>sum+Math.max(0,Number(row.parent_count)||0),0);
-  const values=[schools,agents,staff,students,parents],max=Math.max(1,...values);
-  values.forEach((value,index)=>{
-   const label=$(ids[index]),bar=$(bars[index]);
-   if(label)label.textContent=value.toLocaleString("fr-FR");
-   if(bar)bar.style.width=(value/max*100)+"%";
-  });
-  try{
-   const contentRes=await client.rpc("webmaster_published_content_totals");
-   if(contentRes.error)throw contentRes.error;
+  for(const result of [schoolsRes,agentsRes,profilesRes,enrolmentsRes])if(result.error)throw result.error;
+  const staffCount=Number(profilesRes.count)||0;
+  const studentIds=new Set((enrolmentsRes.data||[]).map(row=>row.student_id).filter(Boolean));
+  const studentCount=Number(enrolmentsRes.count)||studentIds.size;
+  const [parentsRes,contentRes]=await Promise.all([
+   client.from("profiles").select("user_id",{count:"exact",head:true}).eq("role","parent"),
+   client.rpc("webmaster_published_content_totals")
+  ]);
+  if(parentsRes.error)throw parentsRes.error;
+  set(0,schoolsRes.count);set(1,agentsRes.count);set(2,staffCount);set(3,studentCount);set(4,parentsRes.count);
+  if(contentRes.error){
+   console.warn("Compteurs de publications indisponibles",contentRes.error.message);
+   [5,6,7].forEach(i=>set(i,0));
+   const contentStatus=$("webmasterContentCountsStatus");
+   if(contentStatus)contentStatus.textContent="Photos, documents et liens : mesure indisponible.";
+  }else{
    const content=contentRes.data?.[0]||{};
-   const contentValues=[Math.max(0,Number(content.photo_count)||0),Math.max(0,Number(content.document_count)||0),Math.max(0,Number(content.link_count)||0)];
-   contentValues.forEach((value,index)=>{const label=$(ids[index+5]),bar=$(bars[index+5]);if(label)label.textContent=value.toLocaleString("fr-FR");if(bar)bar.style.width=(value/Math.max(1,...contentValues)*100)+"%"});
-  }catch(contentError){console.warn("Compteurs de publications indisponibles",contentError?.message||contentError);ids.slice(5).forEach(id=>{if($(id))$(id).textContent="—"});bars.slice(5).forEach(id=>{if($(id))$(id).style.width="0%"})}
+   set(5,content.photo_count);set(6,content.document_count);set(7,content.link_count);
+   const contentStatus=$("webmasterContentCountsStatus");if(contentStatus)contentStatus.textContent="Comptages réels des publications de tous les établissements.";
+  }
+  const values=ids.map(id=>Number($(id)?.textContent?.replace(/\\s/g,"")||0));
+  const max=Math.max(1,...values);
+  values.forEach((value,index)=>{const bar=$(bars[index]);if(bar)bar.style.width=(value/max*100)+"%"});
  }catch(err){
   console.warn("Effectifs globaux indisponibles",err?.message||err);
-  ids.forEach(id=>{if($(id))$(id).textContent="—"});
-  bars.forEach(id=>{if($(id))$(id).style.width="0%"});
+  ids.forEach((id,index)=>{if($(id))$(id).textContent="—";if($(bars[index]))$(bars[index]).style.width="0%"});
+  const status=$("webmasterContentCountsStatus");if(status)status.textContent="Comptage indisponible : "+(err?.message||"erreur de lecture");
  }
 }
 async function loadCommercialAgents(){
