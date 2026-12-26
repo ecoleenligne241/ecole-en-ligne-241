@@ -312,6 +312,24 @@ Deno.serve(async (req: Request) => {
       return reply({ success: true, status: nextStatus, message: nextStatus === "suspended" ? "Inscription de l’élève suspendue." : "Inscription de l’élève réactivée." });
     }
 
+    if (action === "search-parents") {
+      if (!canManageStudentRecords) return reply({ error: "Recherche réservée aux responsables autorisés." }, 403);
+      const query = String(body.query || "").replace(/[,%()]/g, " ").trim();
+      if (query.length < 2) return reply({ success: true, parents: [] });
+      const pattern = "%" + query.replace(/[%_]/g, "") + "%";
+      const { data: parents, error } = await admin.from("profiles")
+        .select("user_id,first_name,last_name,display_name,phone")
+        .eq("role", "parent")
+        .or("first_name.ilike." + pattern + ",last_name.ilike." + pattern + ",display_name.ilike." + pattern)
+        .order("last_name").order("first_name").limit(20);
+      if (error) return reply({ error: "Recherche des parents impossible : " + error.message }, 500);
+      return reply({ success: true, parents: (parents || []).map((p: any) => ({
+        user_id: p.user_id, first_name: p.first_name, last_name: p.last_name,
+        display_name: p.display_name,
+        phone_masked: p.phone ? "••••" + String(p.phone).replace(/\\D/g, "").slice(-4) : "non renseigné"
+      })) });
+    }
+
     if (action === "create-student") {
       if (!canManageStudentRecords) return reply({ error: "Vous ne pouvez pas inscrire un élève dans cet établissement." }, 403);
       const classId = String(body.classroom_id || "");
@@ -319,20 +337,89 @@ Deno.serve(async (req: Request) => {
       const last = String(body.last_name || "").trim();
       const birth = body.birth_date ? String(body.birth_date) : null;
       const gender = ["male","female","other","undisclosed"].includes(String(body.gender || "")) ? String(body.gender) : null;
+      const parentMode = String(body.parent_mode || "new");
+      const relationship = ["parent","mother","father","guardian"].includes(String(body.parent_relationship || "")) ? String(body.parent_relationship) : "parent";
       if (!classId) return reply({ error: "Choisissez une classe." }, 400);
       if (!first || !last) return reply({ error: "Prénom et nom de l’élève obligatoires." }, 400);
-      if (birth && !/^\d{4}-\d{2}-\d{2}$/.test(birth)) return reply({ error: "Date de naissance invalide." }, 400);
+      if (birth && !/^\\d{4}-\\d{2}-\\d{2}$/.test(birth)) return reply({ error: "Date de naissance invalide." }, 400);
+      if (!["new","existing"].includes(parentMode)) return reply({ error: "Choisissez un parent ancien ou nouveau." }, 400);
+
+      let parentUserId = String(body.parent_user_id || "");
+      let createdParent: any = null;
+      let parentLoginIdentifier = "";
+      let temporaryPassword = "";
+      if (parentMode === "existing") {
+        if (!parentUserId) return reply({ error: "Sélectionnez un compte parent existant." }, 400);
+        const { data: parent, error: parentError } = await admin.from("profiles")
+          .select("user_id,role").eq("user_id", parentUserId).eq("role", "parent").maybeSingle();
+        if (parentError || !parent) return reply({ error: "Compte parent introuvable. Relancez la recherche." }, 404);
+      } else {
+        const parentFirst = String(body.parent_first_name || "").trim();
+        const parentLast = String(body.parent_last_name || "").trim();
+        const parentPhone = String(body.parent_phone || "").trim();
+        const parentEmail = String(body.parent_email || "").trim().toLowerCase();
+        const normalizedPhone = parentPhone.replace(/\\D/g, "");
+        if (!parentFirst || !parentLast || normalizedPhone.length < 8) return reply({ error: "Prénom, nom et téléphone valide du nouveau parent obligatoires." }, 400);
+        const { data: phoneOwner } = await admin.from("profiles").select("user_id,role").eq("phone_normalized", normalizedPhone).maybeSingle();
+        if (phoneOwner) return reply({ error: "Ce numéro possède déjà un compte. Choisissez « Ancien parent » et recherchez son nom." }, 409);
+        if (parentEmail && !/^\\S+@\\S+\\.\\S+$/.test(parentEmail)) return reply({ error: "Adresse e-mail du parent invalide." }, 400);
+        const email = parentEmail || ("parent." + normalizedPhone + "@accounts.webschool241.invalid");
+        temporaryPassword = Array.from(crypto.getRandomValues(new Uint8Array(24))).map(x => x.toString(16).padStart(2,"0")).join("") + "aA!";
+        const { data: created, error: createError } = await admin.auth.admin.createUser({
+          email, password: temporaryPassword, email_confirm: true,
+          user_metadata: { display_name: parentFirst + " " + parentLast }
+        });
+        if (createError || !created.user) return reply({ error: "Création du compte parent impossible : " + (createError?.message || "erreur inconnue") }, 409);
+        createdParent = created.user;
+        parentUserId = created.user.id;
+        const { error: profileError } = await admin.from("profiles").insert({
+          user_id: parentUserId, role: "parent", school_id: null,
+          first_name: parentFirst, last_name: parentLast,
+          display_name: parentFirst + " " + parentLast, phone: parentPhone,
+          must_change_password: true
+        });
+        if (profileError) {
+          await admin.auth.admin.deleteUser(parentUserId);
+          return reply({ error: "Compte parent créé mais profil non enregistré : " + profileError.message }, 500);
+        }
+        parentLoginIdentifier = parentPhone;
+      }
+
+      const cleanupNewParent = async () => {
+        if (createdParent?.id) {
+          await admin.from("profiles").delete().eq("user_id", createdParent.id);
+          await admin.auth.admin.deleteUser(createdParent.id);
+        }
+      };
       const { data: enrolled, error: enrollmentError } = await admin.rpc("ws241_create_student_enrollment", {
         p_school_id: schoolId, p_classroom_id: classId, p_academic_year: academicYear(),
         p_first_name: first, p_last_name: last, p_birth_date: birth, p_gender: gender
       });
       if (enrollmentError || !enrolled?.length) {
-        const message = enrollmentError?.message || "Inscription impossible.";
-        return reply({ error: message }, 409);
+        await cleanupNewParent();
+        return reply({ error: enrollmentError?.message || "Inscription impossible." }, 409);
       }
       const student = enrolled[0];
-      return reply({ success: true, student_number: student.student_number, message: "Élève inscrit dans la classe " + student.classroom_name + ".", enrolled_count: student.enrolled_count, capacity: student.capacity });
+      const { error: guardianError } = await admin.from("student_guardians").insert({
+        student_id: student.student_id, parent_user_id: parentUserId,
+        school_id: schoolId, relationship, is_active: true, created_by: actor.user_id
+      });
+      if (guardianError) {
+        await admin.from("student_enrollments").delete().eq("student_id", student.student_id).eq("school_id", schoolId);
+        await admin.from("students").delete().eq("id", student.student_id);
+        await cleanupNewParent();
+        return reply({ error: "L’élève n’a pas été rattaché au parent : " + guardianError.message }, 500);
+      }
+      return reply({
+        success: true, student_number: student.student_number,
+        message: "Élève inscrit dans la classe " + student.classroom_name + " et rattaché au compte parent.",
+        enrolled_count: student.enrolled_count, capacity: student.capacity,
+        parent_account_created: parentMode === "new",
+        parent_login_identifier: parentLoginIdentifier,
+        parent_temporary_password: temporaryPassword || null
+      });
     }
+
     return reply({ error: "Action inconnue." }, 400);
   } catch (error) {
     return reply({ error: error instanceof Error ? error.message : "Erreur inattendue." }, 500);
