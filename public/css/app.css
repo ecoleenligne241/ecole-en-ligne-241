@@ -4930,3 +4930,34 @@ body.member-dashboard main button.btn:not([aria-label]):hover{
   text-decoration:underline!important;
   text-underline-offset:3px!important;
 }
+
+/* CODE 01 — création d’établissement et choix de l’organisation financière */
+#webmasterDirectoryScreen[data-directory-type="schools"] .wd-head{
+ display:flex;flex-direction:column;align-items:stretch;gap:8px;
+}
+#webmasterDirectoryScreen[data-directory-type="schools"] #webmasterDirectoryTitle,
+#webmasterDirectoryScreen[data-directory-type="schools"] #webmasterDirectoryBack,
+#webmasterDirectoryScreen[data-directory-type="schools"] #webmasterDirectoryClose{display:none!important}
+#webmasterDirectoryScreen[data-directory-type="schools"] #webmasterDirectoryCreateSchool{
+ display:block!important;width:min(100%,520px);max-width:520px;margin:0 auto;
+ text-align:center;min-height:54px;font-size:16px;font-weight:800;
+}
+.school-finance-setup{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.school-finance-setup>strong{display:block;font-size:14px}
+.school-finance-setup>.sub{margin:5px 0 10px}
+.school-finance-option{display:flex;align-items:flex-start;gap:9px;padding:8px 0;font-size:13px;font-weight:650}
+.school-finance-option input{width:17px;height:17px;flex:none;margin:1px 0 0;accent-color:#14764b}
+.school-finance-option input:disabled{opacity:.65}
+.school-finance-merged{border-top:1px solid var(--line);margin-top:4px;padding-top:12px}
+.app-drawer .quicknav button.active[data-national-tone="green"],
+body.dashboard-fixed .app-drawer #drawerMenu .quicknav>button[data-page].active[data-national-tone="green"],
+body.webmaster-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active[data-national-tone="green"],
+body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active[data-national-tone="green"]{color:#159447!important}
+.app-drawer .quicknav button.active[data-national-tone="yellow"],
+body.dashboard-fixed .app-drawer #drawerMenu .quicknav>button[data-page].active[data-national-tone="yellow"],
+body.webmaster-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active[data-national-tone="yellow"],
+body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active[data-national-tone="yellow"]{color:#b58a00!important}
+.app-drawer .quicknav button.active[data-national-tone="blue"],
+body.dashboard-fixed .app-drawer #drawerMenu .quicknav>button[data-page].active[data-national-tone="blue"],
+body.webmaster-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active[data-national-tone="blue"],
+body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active[data-national-tone="blue"]{color:#1769b0!important}

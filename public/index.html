@@ -86,7 +86,7 @@
 
 
 
-<link rel="stylesheet" href="./css/app.css?v=20261226-code01-clean-1">
+<link rel="stylesheet" href="./css/app.css?v=20261226-code01-national-menu-1">
 <link rel="stylesheet" href="./css/provinces-gabon.css?v=20261216-1">
 </head>
 <body class="ws241-opening-active"><section id="platformOpeningSplash" class="platform-opening" aria-label="Ouverture de Web School 241"><div class="ws-open"><img id="platformOpeningSplashImage" alt="Logo officiel de Web School 241" src="https://moqqalncnmgjowwgiabb.supabase.co/storage/v1/object/public/platform-assets/webmaster-logo.webp"><h1 class="ws-open-title"><span style="--d:.55s;color:#14764b">Web</span> <span style="--d:.85s;color:#e0a800">School</span> <span style="--d:1.15s;color:#1769a6">241</span></h1><div class="opening-caption">SUIVI, RIGUEUR ET DISCIPLINE</div><div class="ws-open-bar"><i></i></div></div></section>
@@ -148,6 +148,14 @@
 <div class="field"><label for="schoolEmail">E-mail de l'école</label><input id="schoolEmail" type="email" placeholder="contact@ecole.ga"></div>
 <div class="field wide"><label for="schoolMotto">Devise officielle de l'établissement</label><input id="schoolMotto" placeholder="La devise propre à cette école"></div>
 <div class="field wide"><label for="schoolLogo">Logo officiel de l'établissement (PNG, JPG ou WebP — 5 Mo maximum)</label><input id="schoolLogo" type="file" accept="image/*,.heic,.heif"><div class="logo-preview-wrap" style="margin-top:10px"><img id="schoolLogoPreview" alt="Aperçu du logo" class="hidden"><span id="schoolLogoHint" style="font-size:12px;color:var(--muted)">Le fond blanc connecté aux bords sera automatiquement rendu transparent lorsque possible.</span></div></div>
+<div class="field wide school-finance-setup">
+ <strong>Organisation de la trésorerie et de la comptabilité</strong>
+ <p class="sub">Chaque établissement choisit son organisation. Les deux fonctions peuvent rester séparées ou être confiées à une seule personne.</p>
+ <label class="school-finance-option"><input id="schoolFinanceAccounting" type="checkbox"> Comptabilité — un comptable distinct</label>
+ <label class="school-finance-option"><input id="schoolFinanceTreasury" type="checkbox"> Trésorerie — un trésorier distinct</label>
+ <label class="school-finance-option school-finance-merged"><input id="schoolFinanceMerged" type="checkbox"> Comptabilité et trésorerie jumelées — une seule personne, un seul secteur fusionné</label>
+ <small class="sub">Coche les deux premières cases pour prévoir deux responsables séparés. Coche « jumelées » pour réunir les deux fonctions.</small>
+</div>
 <div class="field wide"><label>Position GPS obligatoire de l'établissement</label><button class="btn secondary" id="captureSchoolGps" type="button">⌖ Capturer les coordonnées GPS</button><div id="schoolGpsStatus" class="sub" role="status" style="margin-top:8px">Autorise la localisation sur ton téléphone lorsque le navigateur le demande.</div><input id="schoolLatitude" type="hidden"><input id="schoolLongitude" type="hidden"></div>
 <div class="field"><label for="responsibleName">Nom du responsable</label><input id="responsibleName" required placeholder="Prénom et nom"></div>
 <div class="field"><label for="responsiblePhone">Téléphone personnel du responsable *</label><input id="responsiblePhone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+241 …"></div><div class="field"><label for="responsibleRole">Fonction initiale</label><select id="responsibleRole"><option value="school_director">Directeur / Directrice</option><option value="school_founder">Fondateur / Fondatrice</option></select></div>
@@ -516,7 +524,7 @@
 <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
 <script src="./js/context-menu-guard.js?v=20261215-2"></script>
-<script src="./js/app.js?v=20261226-code00-neutral-2"></script>
+<script src="./js/app.js?v=20261226-code00-national-menu-1"></script>
 <script src="./js/provinces-gabon.js?v=20261216-1"></script>
 
 <script id="webschool-selection-guard" src="./js/03-app.js?v=20261215-2"></script>

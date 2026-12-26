@@ -3338,7 +3338,7 @@ async function openWebmasterDirectory(type){
  if(currentProfile?.role!=="webmaster_admin")return;
  const config=webmasterDirectoryConfig[type];if(!config)return;
  webmasterDirectoryType=type;webmasterDirectoryRows=[];webmasterStaffRoleFilter=null;webmasterStudentSchoolFilter=null;webmasterStudentClassFilter=null;
- const screen=ensureWebmasterDirectoryScreen();$("webmasterDirectoryCreateSchool")?.classList.toggle("hidden",type!=="schools");screen.classList.remove("hidden");screen.setAttribute("aria-hidden","false");screen.style.display="flex";document.body.classList.add("webmaster-directory-open");
+ const screen=ensureWebmasterDirectoryScreen();screen.dataset.directoryType=type;$("webmasterDirectoryCreateSchool")?.classList.toggle("hidden",type!=="schools");screen.classList.remove("hidden");screen.setAttribute("aria-hidden","false");screen.style.display="flex";document.body.classList.add("webmaster-directory-open");
  $("webmasterDirectoryTitle").textContent=config.title;
  $("webmasterDirectoryList").replaceChildren();$("webmasterDirectoryList").classList.remove("hidden");
  $("webmasterDirectoryDetail").classList.add("hidden");$("webmasterDirectoryBack").classList.remove("hidden");
@@ -3719,7 +3719,7 @@ $("schoolForm").addEventListener("submit",async e=>{
  try{
   if(!capturedSchoolGps)throw new Error("Capture d’abord les coordonnées GPS de l’établissement.");
   const palette=selectedSchoolLogoPalette||{primary_color:"#14764b",secondary_color:"#f3c623",tertiary_color:"#1769a6",accent_color:"#f3c623",title_color:"#18332a",subtitle_color:"#66786e",background_color:"#f3f7f4",surface_color:"#ffffff",text_color:"#18332a"};
-  const payload={latitude:capturedSchoolGps.latitude,longitude:capturedSchoolGps.longitude,gps_captured_at:new Date().toISOString(),name:$("schoolName").value.trim(),address:[$("schoolNeighborhood").value.trim(),$("schoolCity").value.trim(),$("schoolCountry").value.trim()||"Gabon"].filter(Boolean).join(", "),neighborhood:$("schoolNeighborhood").value.trim()||null,city:$("schoolCity").value.trim()||null,country:$("schoolCountry").value.trim()||"Gabon",phone:$("schoolPhone").value.trim()||null,email:$("schoolEmail").value.trim()||null,motto:$("schoolMotto").value.trim()||null,responsible_name:$("responsibleName").value.trim(),responsible_phone:$("responsiblePhone").value.trim()||null,responsible_email:$("responsibleEmail").value.trim().toLowerCase(),created_by:currentUser.id,school_level:$("schoolLevel").value,...palette};
+  const financeMerged=$("schoolFinanceMerged")?.checked===true;const payload={finance_accounting_enabled:financeMerged||$("schoolFinanceAccounting")?.checked===true,finance_treasury_enabled:financeMerged||$("schoolFinanceTreasury")?.checked===true,finance_roles_merged:financeMerged,latitude:capturedSchoolGps.latitude,longitude:capturedSchoolGps.longitude,gps_captured_at:new Date().toISOString(),name:$("schoolName").value.trim(),address:[$("schoolNeighborhood").value.trim(),$("schoolCity").value.trim(),$("schoolCountry").value.trim()||"Gabon"].filter(Boolean).join(", "),neighborhood:$("schoolNeighborhood").value.trim()||null,city:$("schoolCity").value.trim()||null,country:$("schoolCountry").value.trim()||"Gabon",phone:$("schoolPhone").value.trim()||null,email:$("schoolEmail").value.trim()||null,motto:$("schoolMotto").value.trim()||null,responsible_name:$("responsibleName").value.trim(),responsible_phone:$("responsiblePhone").value.trim()||null,responsible_email:$("responsibleEmail").value.trim().toLowerCase(),created_by:currentUser.id,school_level:$("schoolLevel").value,...palette};
   const {data:school,error:insertError}=await client.from("schools").insert(payload).select("id").single();if(insertError)throw insertError;
   const file=$("schoolLogo").files[0];if(file){const png=await removeWhiteBackground(file);const uploadedPath=school.id+"/"+Date.now()+".webp";const {error:uploadError}=await client.storage.from("school-logos").upload(uploadedPath,png,{contentType:"image/webp",upsert:false});if(uploadError)throw uploadError;const logoUrl=client.storage.from("school-logos").getPublicUrl(uploadedPath).data.publicUrl;const {error:updateError}=await client.from("schools").update({logo_url:logoUrl}).eq("id",school.id);if(updateError)throw updateError}
   const {data:created,error:fnError}=await client.functions.invoke("create-school-head-invite",{body:{school_id:school.id,responsible_name:$("responsibleName").value.trim(),responsible_email:$("responsibleEmail").value.trim().toLowerCase(),responsible_phone:$("responsiblePhone").value.trim(),responsible_role:$("responsibleRole").value,responsible_password:pass}});
@@ -3903,4 +3903,33 @@ if(sharedLogoutButton){sharedLogoutButton.type="button";sharedLogoutButton.addEv
  new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
   if(node.nodeType===1)hideHeaderNavigation(node);
  }))).observe(document.documentElement,{childList:true,subtree:true});
+})();
+
+// CODE 01 — même navigation pour tous les profils, avec accent national cyclique.
+(()=>{
+ let nationalStep=0;
+ document.addEventListener("click",event=>{
+  const selected=event.target.closest("#drawerMenu .quicknav button[data-page]");
+  if(!selected)return;
+  const tone=["green","yellow","blue"][nationalStep%3];
+  nationalStep=(nationalStep+1)%3;
+  window.setTimeout(()=>{
+   const active=document.querySelector("#drawerMenu .quicknav button[data-page].active");
+   if(!active)return;
+   active.dataset.nationalTone=tone;
+   document.querySelectorAll("#drawerMenu .quicknav button[data-page]").forEach(button=>{
+    if(button!==active)button.removeAttribute("data-national-tone");
+   });
+  },0);
+ },false);
+ const merged=document.getElementById("schoolFinanceMerged");
+ const accounting=document.getElementById("schoolFinanceAccounting");
+ const treasury=document.getElementById("schoolFinanceTreasury");
+ const syncFinance=()=>{
+  if(!merged||!accounting||!treasury)return;
+  if(merged.checked){accounting.checked=true;treasury.checked=true;}
+  accounting.disabled=merged.checked;treasury.disabled=merged.checked;
+ };
+ merged?.addEventListener("change",syncFinance);
+ syncFinance();
 })();
