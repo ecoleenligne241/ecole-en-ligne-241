@@ -1,6 +1,5 @@
 -- Web School 241: accès IA activé par défaut, puis piloté par le commutateur Webmaster.
 alter table public.schools alter column ai_enabled set default true;
-update public.schools set ai_enabled=true where deleted_at is null;
 create table if not exists public.ai_usage_daily(user_id uuid not null references auth.users(id) on delete cascade,usage_date date not null default (now() at time zone 'UTC')::date,request_count integer not null default 0 check(request_count>=0),primary key(user_id,usage_date));
 alter table public.ai_usage_daily enable row level security;
 revoke all on public.ai_usage_daily from public,anon,authenticated;
