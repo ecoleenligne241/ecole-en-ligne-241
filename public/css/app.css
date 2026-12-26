@@ -4548,3 +4548,18 @@ body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active
   font-weight:750!important;
   text-decoration:none!important;
 }
+
+
+/* CODE 00 — Défilement vertical universel, sans déplacer la navigation fixe. */
+html{min-height:100%;overflow-x:hidden;overflow-y:auto!important;scroll-behavior:auto}
+body{min-height:100dvh!important;height:auto!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto}
+body :is(#webmasterView,#memberView,#parentPublicView,#notificationPage){min-height:calc(100dvh - 76px);height:auto!important;max-height:none!important;overflow:visible!important;overscroll-behavior:contain}
+body :is(#webmasterView,#memberView,#parentPublicView,#notificationPage) main,
+body :is(#webmasterView,#memberView,#parentPublicView,#notificationPage) .panel,
+body :is(#webmasterView,#memberView,#parentPublicView,#notificationPage) [data-nav-page]{height:auto!important;max-height:none!important;overflow:visible!important;overscroll-behavior:contain}
+body :is(#webmasterView,#memberView,#parentPublicView,#notificationPage) .top{position:fixed!important;top:0;z-index:100010}
+body :is(#webmasterView,#memberView) .drawer,
+body :is(#webmasterView,#memberView) #drawerMenu{overscroll-behavior:contain;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+body :is(#webmasterView,#memberView,#parentPublicView,#notificationPage) *{touch-action:pan-y}
+body :is(input,textarea,select,button,a,[role=button]){touch-action:manipulation}
+@media(max-width:700px){html,body{width:100%;min-height:100dvh!important}body :is(#webmasterView,#memberView,#parentPublicView,#notificationPage){padding-bottom:env(safe-area-inset-bottom)}}
