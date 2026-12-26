@@ -2343,6 +2343,7 @@ async function renderCommercialAgentPortal(profile,user){
      const {data:result,error:invokeError}=await client.functions.invoke("manage-commercial-agent",{body:{action:"accept-contract",signature_name:signature}});
      if(invokeError||result?.error)throw new Error(result?.error||invokeError.message);
      agent.contract_status="accepted";agent.account_status="active";agent.contract_signature_name=signature;agent.contract_signed_at=new Date().toISOString();agent.contract_version="WS241-AGENT-2026-01";agent.matricule=result.matricule;
+     if(agentContractNav)agentContractNav.textContent="Mon contrat · Signé";
      $("memberDescription").textContent="Espace agent commercial · "+(agent.matricule||agent.agent_code);
      $("commercialAgentPortalMessage").textContent=result.message||"Contrat signé et accepté.";
      renderAgentContract();
@@ -2355,6 +2356,7 @@ async function renderCommercialAgentPortal(profile,user){
      const {data:result,error:invokeError}=await client.functions.invoke("manage-commercial-agent",{body:{action:"decline-contract"}});
      if(invokeError||result?.error)throw new Error(result?.error||invokeError.message);
      agent.contract_status="declined";agent.account_status="paused";agent.contract_rejected_at=new Date().toISOString();
+     if(agentContractNav)agentContractNav.textContent="Mon contrat · Refusé";
      $("commercialAgentPortalMessage").textContent=result.message||"Refus enregistré. Ton compte est en pause.";
      renderAgentContract();
     }catch(err){status.textContent="Refus impossible : "+(err.message||"réessaie.");button.disabled=false}
@@ -2367,6 +2369,8 @@ async function renderCommercialAgentPortal(profile,user){
  $("memberView")?.querySelectorAll(":scope > [data-nav-page]").forEach(node=>{if(node!==panel)node.classList.add("hidden")});
  ensureAgentAlmadaPanel();
  setupQuickNav("memberView");
+ const agentContractNav=$("memberNav")?.querySelector('[data-page="agent-contract"]');
+ if(agentContractNav)agentContractNav.textContent=agent.contract_status==="pending"?"Mon contrat · À signer":agent.contract_status==="accepted"?"Mon contrat · Signé":"Mon contrat · Refusé";
  $("globalMessagingShortcut")?.classList.remove("hidden");
  if($("globalMessagingShortcut"))$("globalMessagingShortcut").onclick=()=>$("memberNav")?.querySelector('[data-page="messaging-hub"]')?.click();
  setupDrawerProfile();
