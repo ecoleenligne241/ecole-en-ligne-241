@@ -33,22 +33,35 @@ create table if not exists public.school_payment_declarations(id uuid primary ke
 create index if not exists school_payment_declarations_school_idx on public.school_payment_declarations(school_id,declared_at desc);
 alter table public.school_subscriptions drop constraint if exists school_subscriptions_last_declaration_fkey;
 alter table public.school_subscriptions add constraint school_subscriptions_last_declaration_fkey foreign key(last_declaration_id) references public.school_payment_declarations(id) on delete set null;
+with due as (
+ select s.id,(s.created_at at time zone 'Africa/Libreville')::date+100 as due_date
+ from public.schools s where s.deleted_at is null
+)
 insert into public.school_subscriptions(school_id,trial_ends_at,next_due_at,grace_until,status)
-select s.id,s.created_at+interval '100 days',s.created_at+interval '100 days',((s.created_at+interval '100 days')::date+((10-extract(day from (s.created_at+interval '100 days'))::integer+31)%31)*interval '1 day')::date,case when now()<s.created_at+interval '100 days' then 'trial' else 'unpaid' end from public.schools s where s.deleted_at is null on conflict(school_id) do nothing;
+select id,((due_date+1)::timestamp at time zone 'Africa/Libreville'),
+ ((due_date+1)::timestamp at time zone 'Africa/Libreville'),
+ case when extract(day from due_date)::integer<=10
+ then (date_trunc('month',due_date::timestamp)::date+9)
+ else (date_trunc('month',due_date::timestamp)+interval '1 month'+interval '9 days')::date end,
+ case when now()<((due_date+1)::timestamp at time zone 'Africa/Libreville') then 'trial' else 'unpaid' end
+from due on conflict(school_id) do nothing;
 
 create or replace function private.initialize_school_subscription()
 returns trigger language plpgsql security definer set search_path=''
-as $
-declare v_due timestamptz; v_due_date date;
+as $function$
+declare v_due_date date; v_due timestamptz; v_grace date;
 begin
- v_due:=new.created_at+interval '100 days';
- v_due_date:=(v_due at time zone 'Africa/Libreville')::date;
+ v_due_date:=(new.created_at at time zone 'Africa/Libreville')::date+100;
+ v_due:=((v_due_date+1)::timestamp at time zone 'Africa/Libreville');
+ v_grace:=case when extract(day from v_due_date)::integer<=10
+   then (date_trunc('month',v_due_date::timestamp)::date+9)
+   else (date_trunc('month',v_due_date::timestamp)+interval '1 month'+interval '9 days')::date end;
  insert into public.school_subscriptions(school_id,trial_ends_at,next_due_at,grace_until,status)
- values(new.id,v_due,v_due,(v_due_date+((10-extract(day from v_due_date)::integer+31)%31))::date,'trial')
+ values(new.id,v_due,v_due,v_grace,'trial')
  on conflict(school_id) do nothing;
  return new;
 end;
-$;
+$function$;
 revoke all on function private.initialize_school_subscription() from public,anon,authenticated;
 drop trigger if exists schools_initialize_subscription on public.schools;
 create trigger schools_initialize_subscription after insert on public.schools
