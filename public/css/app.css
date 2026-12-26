@@ -4647,3 +4647,25 @@ body :is(input,textarea,select,button,a,[role=button]){touch-action:manipulation
 #wsFriendProfileDialog small{display:block;color:var(--muted);font-size:11px;font-weight:750}
 #wsFriendProfileDialog strong{display:block;overflow-wrap:anywhere}
 @media(max-width:520px){#wsFriendProfileDialog .ws-friend-profile-facts{grid-template-columns:1fr}}
+
+/* Webmaster — liens de noms sans soulignement et listes de postes repliables. */
+.webmaster-profile-link,
+#webmasterDirectoryScreen .webmaster-profile-link,
+.webmaster-position-schools .webmaster-profile-link{
+ text-decoration:none!important;border:0!important;box-shadow:none!important;
+ background:transparent!important;color:inherit!important;padding:0!important;
+ font:inherit!important;font-weight:800!important;cursor:pointer!important;
+}
+.webmaster-profile-link:hover,.webmaster-profile-link:focus-visible,
+#webmasterDirectoryScreen .webmaster-profile-link:hover,
+#webmasterDirectoryScreen .webmaster-profile-link:focus-visible{
+ text-decoration:none!important;outline:2px solid #d8b52b!important;outline-offset:3px;
+}
+.webmaster-position-details>summary{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ list-style:none;cursor:pointer;padding:5px 2px;font-weight:800;color:#176b49;
+}
+.webmaster-position-details>summary::-webkit-details-marker{display:none}
+.webmaster-position-details>summary::after{content:"＋";font-size:18px;font-weight:900}
+.webmaster-position-details[open]>summary::after{content:"−"}
+.webmaster-position-details .webmaster-position-schools{margin-top:10px}
