@@ -52,3 +52,54 @@ document.addEventListener("DOMContentLoaded",()=>{
  });
 },{once:true});
 })();
+
+// CODE 01 — barre B241 fixe et défilement de page sans boucle d'observation.
+(()=>{
+"use strict";
+if(window.__ws241Code01Installed)return;
+window.__ws241Code01Installed=true;
+const css=`
+body.dashboard-fixed,body.webmaster-dashboard,body.member-dashboard{height:auto!important;min-height:100dvh!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important}
+body.dashboard-fixed .shell,body.webmaster-dashboard .shell,body.member-dashboard .shell{height:auto!important;min-height:100dvh!important;max-height:none!important;overflow:visible!important}
+body.dashboard-fixed .top,body.webmaster-dashboard .top,body.member-dashboard .top{position:fixed!important;top:0!important;left:0!important;right:0!important;width:100%!important;z-index:100010!important}
+body.dashboard-fixed main,body.webmaster-dashboard main,body.member-dashboard main{height:auto!important;min-height:calc(100dvh - 77px)!important;max-height:none!important;overflow:visible!important;padding-top:85px!important;padding-bottom:32px!important}
+body.dashboard-fixed main>section:not(.hidden),body.webmaster-dashboard main>section:not(.hidden),body.member-dashboard main>section:not(.hidden){height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;touch-action:pan-y!important}
+#activeSectionRibbon:not(.hidden){display:flex!important;position:fixed!important;top:52px!important;left:0!important;right:0!important;width:100%!important;height:25px!important;min-height:25px!important;z-index:100009!important;pointer-events:none!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;overflow:hidden!important;background:#fff!important;box-shadow:0 2px 8px rgba(20,60,40,.10)!important}
+@media(max-width:600px){body.dashboard-fixed main,body.webmaster-dashboard main,body.member-dashboard main{padding-top:84px!important}}
+`;
+const style=document.createElement("style");style.id="ws241-code01-fixed-navigation";style.textContent=css;document.head.appendChild(style);
+const ribbon=document.getElementById("activeSectionRibbon");
+const norm=s=>(s||"").toString().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+function update(){
+ if(!ribbon)return;
+ const b=document.body,login=document.getElementById("loginView");
+ const active=b.classList.contains("dashboard-fixed")||b.classList.contains("webmaster-dashboard")||b.classList.contains("member-dashboard");
+ const visible=active&&!(login&&!login.classList.contains("hidden"));
+ const desiredHidden=!visible;
+ if(ribbon.classList.contains("hidden")!==desiredHidden)ribbon.classList.toggle("hidden",desiredHidden);
+ if(!visible)return;
+ const role=document.getElementById("drawerRole")?.textContent?.trim()||"";
+ const account=document.getElementById("topAccountLabel")?.textContent||"";
+ const all=norm(role+" "+account);
+ let label="ESPACE UTILISATEUR";
+ if(/webmaster|administrateur global/.test(all))label="ESPACE WEBMASTER";
+ else if(/fondateur|fondatrice/.test(all))label="ESPACE FONDATEUR";
+ else if(/directeur|directrice/.test(all))label="ESPACE DIRECTEUR";
+ else if(/secretaire|secretariat/.test(all))label="ESPACE SECRÉTAIRE";
+ else if(/enseignant|enseignante|professeur/.test(all))label="ESPACE ENSEIGNANT";
+ else if(/agent/.test(all))label="ESPACE AGENT";
+ else if(/parent|maman|papa|famille/.test(all))label="ESPACE PARENT";
+ else if(/eleve|etudiant/.test(all))label="ESPACE ÉLÈVE";
+ else if(/comptable|comptabilite/.test(all))label="ESPACE COMPTABILITÉ";
+ else if(/surveillant|vie scolaire/.test(all))label="ESPACE VIE SCOLAIRE";
+ else if(role)label=("ESPACE "+role).toLocaleUpperCase("fr-FR");
+ if(ribbon.textContent!==label)ribbon.textContent=label;
+ ribbon.setAttribute("aria-label","Vous êtes dans "+label);
+}
+update();
+new MutationObserver(update).observe(document.body,{attributes:true,attributeFilter:["class"]});
+const login=document.getElementById("loginView");
+if(login)new MutationObserver(update).observe(login,{attributes:true,attributeFilter:["class"]});
+for(const id of ["drawerRole","topAccountLabel"]){const el=document.getElementById(id);if(el)new MutationObserver(update).observe(el,{childList:true,characterData:true,subtree:true})}
+window.addEventListener("pageshow",update);
+})();
