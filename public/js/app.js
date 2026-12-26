@@ -3281,7 +3281,7 @@ function showWebmasterDirectoryList(){
  ensureWebmasterDirectoryScreen();$("webmasterDirectoryDetail").classList.add("hidden");$("webmasterDirectoryList").classList.remove("hidden");
  $("webmasterDirectoryBack").classList.toggle("hidden",!(webmasterDirectoryType==="staff"&&webmasterStaffRoleFilter));
  $("webmasterDirectoryBack").textContent=webmasterStaffRoleFilter?"← Personnel":"← Accueil";
- $("webmasterDirectoryTitle").textContent=webmasterStaffRoleFilter?(webmasterDirectoryConfig.staffRoles?.[webmasterStaffRoleFilter]||"Personnel"):webmasterDirectoryConfig[webmasterDirectoryType]?.title||"Répertoire";
+ $("webmasterDirectoryTitle").textContent=webmasterStaffRoleFilter?(webmasterDirectoryConfig.staff.staffRoles?.[webmasterStaffRoleFilter]||"Personnel"):webmasterDirectoryConfig[webmasterDirectoryType]?.title||"Répertoire";
  renderWebmasterDirectoryRows();
 }
 function renderWebmasterDirectoryRows(){
