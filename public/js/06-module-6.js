@@ -22,7 +22,7 @@ if(mic){
   recognition.onstart=()=>{voiceActive=true;voiceText="";mic.textContent="■";mic.setAttribute("aria-label","Arrêter la dictée");status.textContent="Je vous écoute…"};
   recognition.onresult=e=>{let finalText="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0]?.transcript||"";if(e.results[i].isFinal)finalText+=t;}if(finalText)voiceText=(voiceText+" "+finalText).trim();const interim=Array.from(e.results).filter(x=>!x.isFinal).map(x=>x[0]?.transcript||"").join(" ");input.value=(voiceText+" "+interim).trim();resizeInput()};
   recognition.onerror=e=>{status.textContent=e.error==="not-allowed"?"Autorisez le microphone dans votre navigateur.":"Dictée interrompue : "+e.error;voiceText=""};
-  recognition.onend=()=>{voiceActive=false;mic.textContent="🎙️";mic.setAttribute("aria-label","Dicter une demande");const spoken=String(input.value||"").trim();if(spoken&&!busy){input.value="";resizeInput();void ask(spoken)}else if(!spoken)status.textContent="Aucune parole détectée."};
+  recognition.onend=()=>{voiceActive=false;mic.textContent="🎙️";mic.setAttribute("aria-label","Dicter une demande");mic.title="Dicter une demande";const spoken=String(input.value||"").trim();if(spoken)status.textContent="Dictée arrêtée. Relisez et modifiez votre texte, puis appuyez sur Envoyer.";else status.textContent="Aucune parole détectée."};
   mic.addEventListener("click",()=>{if(busy)return;if(voiceActive){recognition.stop();return}try{input.value="";voiceText="";recognition.start()}catch(e){status.textContent="Le microphone est déjà en cours d’utilisation."}});
  }
 }
