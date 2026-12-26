@@ -17,7 +17,7 @@ const itemsForRole=()=>{
   ["school","Établissement","＋",()=>{window.__webschoolNavigate?.("create");setTimeout(()=>{$("schoolForm")?.scrollIntoView({behavior:"smooth",block:"start"});$("schoolName")?.focus({preventScroll:true})},120)}],
   ["agent","Agent","♙",()=>{window.__webschoolNavigate?.("personnel");setTimeout(()=>$("personnelAddButton")?.click(),180)}],
   ["student","Élève","♧",()=>{window.__webschoolNavigate?.("staff-directory")}],
-  ["ai","Assistant IA","✦",()=>{const bubble=$("wsAssistantBubble");if(!bubble)return;bubble.classList.remove("hidden");bubble.click()}]
+  ["ai","Assistant IA","✦",()=>{if(typeof window.__ws241OpenAssistant==="function"){window.__ws241OpenAssistant();return}const panel=$("wsAssistantPanel"),bubble=$("wsAssistantBubble");if(!panel||!bubble)return;bubble.classList.remove("hidden");panel.hidden=false;bubble.setAttribute("aria-expanded","true");$("wsAssistantInput")?.focus({preventScroll:true})}]
  ];
  if(isSchoolAdmin())return [
   ["staff","Personnel / enseignant","♙",()=>go("admin","schoolPersonnelAddButton")],
