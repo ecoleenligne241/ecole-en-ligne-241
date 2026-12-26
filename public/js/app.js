@@ -717,6 +717,7 @@ function setupQuickNav(view){
  if(!nav.querySelector('[data-page="jsp"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="jsp">JSP — Je suis parent</button>');
  if(role==="commercial_agent"&&!nav.querySelector('[data-page="almada"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="almada">Almada</button>');
  if(role==="commercial_agent"&&!nav.querySelector('[data-page="home"]'))nav.insertAdjacentHTML("afterbegin",'<button type="button" data-page="home">Accueil</button>');
+ if(role==="commercial_agent"&&!nav.querySelector('[data-page="agent-contract"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="agent-contract">Mon contrat</button>');
   if(!wm&&["school_founder","school_director","school_staff"].includes(role)){nav.querySelectorAll('[data-page="canteen"]').forEach(b=>b.remove());}
  if(!wm&&role==="parent"){
   if(!nav.querySelector('[data-page="jsp"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="jsp">JSP — Je suis parent</button>');
@@ -751,7 +752,7 @@ function setupQuickNav(view){
 
  // Pour les fondateurs/fondatrices, conserver uniquement Accueil, Personnel et Paramètres.
  if(role==="commercial_agent"){
-  const allowedAgentPages=new Set(["home","friends","messaging-hub","jsp","almada","settings","blog-general"]);
+  const allowedAgentPages=new Set(["home","agent-contract","friends","messaging-hub","jsp","almada","settings","blog-general"]);
   nav.querySelectorAll("button[data-page]").forEach(button=>{if(!allowedAgentPages.has(button.dataset.page))button.remove()});
  }
  if(!wm&&role==="school_founder"){
@@ -790,7 +791,7 @@ function setupQuickNav(view){
  }).forEach(button=>nav.appendChild(button));
  // Menu plat : chaque rubrique est un bouton unique, sans accordéon ni sous-menu.
  const pageButtons=[...nav.querySelectorAll("button[data-page]")];
- const shortLabels={live:"Live",classes:"Classes",schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",almada:"Almada",settings:"Paramètres",home:"Accueil",friends:"Amis",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","blog-general":"Blog général","service-promo":"Service et promo","parent-password":"Accès parent"};
+ const shortLabels={live:"Live",classes:"Classes",schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",almada:"Almada",settings:"Paramètres",home:"Accueil",friends:"Amis",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat","agent-contract":"Mon contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","blog-general":"Blog général","service-promo":"Service et promo","parent-password":"Accès parent"};
  pageButtons.forEach(button=>{const key=button.dataset.page;if(shortLabels[key])button.textContent=shortLabels[key]});
  nav.replaceChildren();
  pageButtons.forEach(button=>nav.appendChild(button));
@@ -836,7 +837,7 @@ function setupQuickNav(view){
 
   if(role==="parent"&&!currentProfile?.school_id&&!currentSchoolData?.id&&(page==="home"||page==="blog"))page="establishments";
   nav.querySelectorAll("button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page||(b.dataset.page==="messaging-hub"&&["messaging-platform-thread","messaging-school-thread"].includes(page))));
-  items.forEach(n=>{if(!n)return;const sharedPageById={commercialAgentPortal:"home",friendsPanel:"friends",parentJspPanel:"jsp",agentAlmadaPanel:"almada",accountSettingsPanel:"settings",messagingHubPanel:"messaging-hub",platformMessagingPanel:"messaging-platform-thread",schoolMessagingPanel:"messaging-school-thread"};let p=sharedPageById[n.id]||n.dataset.navPage||(n.id==="studentWorkspace"?(role==="teacher"&&page==="classes"?"classes":"students"):"");const active=(p===page||(n.id==="classroomPlacesPanel"&&page==="classes")||(n.id==="canteenWorkspace"&&page==="canteen"&&role==="parent"))&&!(n.id==="classroomPlacesPanel"&&!["school_founder","school_director"].includes(role)&&!(role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary()))&&!(n.id==="schoolPeoplePanel"&&!["school_founder","school_director"].includes(role))&&!(n.id==="adminManagementPanel"&&role==="school_staff"&&!(typeof adminIsSecretary==="function"&&adminIsSecretary()));n.classList.toggle("hidden",!active);n.classList.toggle("ws-page-hidden",!active);if(!active){n.style.setProperty("display","none","important");n.style.removeProperty("visibility");n.style.removeProperty("opacity");}else{n.style.removeProperty("display");n.style.setProperty("display",n.id==="messagingHubPanel"?"flex":"block","important");n.style.setProperty("visibility","visible","important");n.style.setProperty("opacity","1","important");n.style.setProperty("position","relative","important");n.style.setProperty("z-index","1","important");}});/* Séparation stricte des espaces Élèves et Classes :
+  items.forEach(n=>{if(!n)return;const sharedPageById={commercialAgentPortal:"home",friendsPanel:"friends",parentJspPanel:"jsp",agentAlmadaPanel:"almada",commercialAgentContractPanel:"agent-contract",accountSettingsPanel:"settings",messagingHubPanel:"messaging-hub",platformMessagingPanel:"messaging-platform-thread",schoolMessagingPanel:"messaging-school-thread"};let p=sharedPageById[n.id]||n.dataset.navPage||(n.id==="studentWorkspace"?(role==="teacher"&&page==="classes"?"classes":"students"):"");const active=(p===page||(n.id==="classroomPlacesPanel"&&page==="classes")||(n.id==="canteenWorkspace"&&page==="canteen"&&role==="parent"))&&!(n.id==="classroomPlacesPanel"&&!["school_founder","school_director"].includes(role)&&!(role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary()))&&!(n.id==="schoolPeoplePanel"&&!["school_founder","school_director"].includes(role))&&!(n.id==="adminManagementPanel"&&role==="school_staff"&&!(typeof adminIsSecretary==="function"&&adminIsSecretary()));n.classList.toggle("hidden",!active);n.classList.toggle("ws-page-hidden",!active);if(!active){n.style.setProperty("display","none","important");n.style.removeProperty("visibility");n.style.removeProperty("opacity");}else{n.style.removeProperty("display");n.style.setProperty("display",n.id==="messagingHubPanel"?"flex":"block","important");n.style.setProperty("visibility","visible","important");n.style.setProperty("opacity","1","important");n.style.setProperty("position","relative","important");n.style.setProperty("z-index","1","important");}});/* Séparation stricte des espaces Élèves et Classes :
    le panneau de création/configuration des salles ne doit jamais rester visible
    lorsque la route Élèves est sélectionnée. */
   if(page==="students"){
@@ -2301,6 +2302,66 @@ async function renderCommercialAgentPortal(profile,user){
  panel.className="panel";
  panel.dataset.navPage="home";
  panel.innerHTML='<div class="dashhead"><div><div class="eyebrow">Espace agent · Web School 241</div><h2>Accueil</h2><p class="sub">Carte des établissements et suivi de votre activité.</p></div><button type="button" class="btn secondary" id="agentMapRecenter">Recentrer</button></div><div class="webmaster-schools-map" id="agentSchoolsMap" aria-label="Carte GPS des établissements"></div><div class="memory-grid memory-grid-four"><article class="memory-card"><div class="memory-card-head"><strong>Mon statut</strong></div><strong>'+escapeHtml(statusLabel)+'</strong></article><article class="memory-card"><div class="memory-card-head"><strong>Mon matricule</strong></div><strong>'+escapeHtml(agent.matricule||agent.agent_code||"En attente")+'</strong></article><article class="memory-card"><div class="memory-card-head"><strong>Mes affectations</strong></div><strong>'+assignments.length+'</strong></article></div><section class="rolebox"><h3>Commissions</h3><strong id="agentCommissionTotal">0 FCFA</strong><p id="agentCommissionStatus" class="sub">Seuls les apports commerciaux confirmés donnent droit à 10 000 FCFA. Les affectations d’assistance ne génèrent aucune commission.</p></section><section class="rolebox"><h3>Déclarer un établissement apporté</h3><input id="agentOriginSearch" type="search" placeholder="Rechercher un établissement"><div id="agentOriginResults" class="webmaster-map-list"></div><p id="agentOriginStatus" class="sub" role="status"></p></section><section class="rolebox"><h3>Mes missions et affectations</h3><div id="commercialAgentAssignments">'+assignmentsHtml+'</div></section><p id="commercialAgentPortalMessage" class="sub" role="status" aria-live="polite">'+(agent.contract_status==="pending"?"Votre contrat est en attente de signature. Contactez le Webmaster pour finaliser votre activation.":agent.account_status==="active"?"Votre compte agent est activé.":"Votre compte nécessite une vérification par le Webmaster.")+'</p>';
+
+ let contractPanel=$("commercialAgentContractPanel");
+ if(!contractPanel){
+  contractPanel=document.createElement("section");
+  contractPanel.id="commercialAgentContractPanel";
+  contractPanel.className="panel";
+  contractPanel.dataset.navPage="agent-contract";
+  $("memberView")?.append(contractPanel);
+ }
+ const renderAgentContract=()=>{
+  const accepted=agent.contract_status==="accepted"&&!!agent.contract_signed_at;
+  const declined=agent.contract_status==="declined";
+  const signedDate=agent.contract_signed_at?new Date(agent.contract_signed_at).toLocaleString("fr-FR",{dateStyle:"long",timeStyle:"short"}):"";
+  const rejectedDate=agent.contract_rejected_at?new Date(agent.contract_rejected_at).toLocaleString("fr-FR",{dateStyle:"long",timeStyle:"short"}):"";
+  contractPanel.innerHTML='<div class="dashhead"><div><div class="eyebrow">DOCUMENT OFFICIEL · WEB SCHOOL 241</div><h2>Mon contrat de mission</h2><p class="sub">Lis l’ensemble des engagements avant de prendre ta décision.</p></div></div>'+
+   '<div class="rolebox"><strong>CONTRAT DE MISSION — AGENT COMMERCIAL</strong><p class="sub">Version WS241-AGENT-2026-01 · Web School 241</p><p>Entre Web School 241, plateforme de services numériques dédiés aux établissements scolaires, et <strong>'+escapeHtml(fullName)+'</strong>, ci-après « l’Agent ».</p>'+
+   '<h3>1. Objet de la mission</h3><p>L’Agent a pour mission de présenter Web School 241 aux établissements scolaires, d’identifier des établissements intéressés, de transmettre des informations exactes et de faciliter leur prise de contact et leur intégration sur la plateforme. L’Agent agit dans le respect des consignes et informations officielles communiquées par Web School 241.</p>'+
+   '<h3>2. Engagements de l’Agent</h3><p>L’Agent s’engage à agir avec honnêteté et loyauté, à ne pas communiquer de fausses informations ni prendre d’engagement au nom de Web School 241 sans autorisation, à protéger ses identifiants de connexion et à préserver la confidentialité des informations auxquelles sa mission lui donne accès, notamment les données des établissements et de leurs membres.</p>'+
+   '<h3>3. Commission commerciale</h3><p>Une commission de <strong>10 000 FCFA</strong> est due à l’Agent pour chaque établissement qu’il a effectivement apporté et dont le transfert/paiement client est confirmé par Web School 241. La commission est attribuée à l’Agent à l’origine de l’inscription confirmée. Une simple affectation d’assistance ou de support à un établissement ne donne droit à aucune commission commerciale.</p>'+
+   '<h3>4. Fin de collaboration et commissions futures</h3><p>En cas de départ ou de retrait de l’Agent, les commissions futures non acquises ne lui sont plus dues et reviennent à Web School 241. Les commissions déjà confirmées et acquises avant la fin de la collaboration restent distinguées des commissions futures.</p>'+
+   '<h3>5. Utilisation de la plateforme et confidentialité</h3><p>L’Agent utilise uniquement les fonctionnalités autorisées pour son rôle. Il ne partage pas son compte, ne consulte pas les données scolaires qui ne lui sont pas destinées et signale au Webmaster toute difficulté ou anomalie liée à sa mission.</p>'+
+   '<h3>6. Acceptation électronique</h3><p>La signature électronique consiste à saisir le prénom et le nom correspondant à la fiche de l’Agent et à confirmer explicitement l’acceptation du présent contrat. La date, l’identité du signataire et la version du document sont conservées dans le dossier administratif de l’Agent.</p></div>'+
+   (accepted?'<div class="rolebox"><strong>Contrat signé et accepté</strong><p class="sub">Signataire : '+escapeHtml(agent.contract_signature_name||fullName)+' · Date : '+escapeHtml(signedDate)+' · Matricule : '+escapeHtml(agent.matricule||"en attente")+'</p><button type="button" class="btn primary" id="agentDownloadSignedContract">Télécharger mon contrat signé</button></div>':
+    declined?'<div class="rolebox"><strong>Contrat refusé</strong><p class="sub">Refus enregistré le '+escapeHtml(rejectedDate)+'. Ton compte est en pause. Contacte le Webmaster si tu souhaites recevoir une nouvelle proposition.</p></div>':
+    '<div class="rolebox"><strong>Décision en attente</strong><p class="sub">Ton compte reste accessible pendant que tu prends connaissance du contrat. Tu peux l’accepter ou le refuser.</p><div class="field"><label for="agentContractSignature">Prénom et nom pour la signature électronique</label><input id="agentContractSignature" autocomplete="name" value="'+escapeHtml(fullName)+'" maxlength="160"></div><label style="display:flex;align-items:flex-start;gap:9px;margin:12px 0"><input type="checkbox" id="agentContractAcceptCheck" style="width:auto;margin-top:3px"><span>Je confirme avoir lu le contrat et j’accepte ses conditions.</span></label><p id="agentContractActionStatus" class="sub" role="status" aria-live="polite"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="agentContractAccept">Signer et accepter</button><button type="button" class="btn secondary" id="agentContractDecline">Refuser le contrat</button></div></div>');
+  if(accepted){
+   $("agentDownloadSignedContract")?.addEventListener("click",()=>{
+    const safeName=escapeHtml(agent.contract_signature_name||fullName),safeDate=escapeHtml(signedDate),safeMatricule=escapeHtml(agent.matricule||"");
+    const doc='<!doctype html><html lang="fr"><meta charset="utf-8"><title>Contrat signé — Web School 241</title><body style="font:16px/1.6 Arial,sans-serif;max-width:850px;margin:40px auto;padding:24px;color:#17212b"><h1>Web School 241</h1><h2>Contrat de mission — Agent commercial</h2><p>Version WS241-AGENT-2026-01</p>'+contractPanel.querySelector(".rolebox").innerHTML+'<hr><p><strong>Signature électronique :</strong> '+safeName+'</p><p><strong>Date :</strong> '+safeDate+'</p><p><strong>Matricule :</strong> '+safeMatricule+'</p></body></html>';
+    const blob=new Blob([doc],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="Web-School-241-Contrat-agent-signe.html";document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+   });
+  }else if(!declined){
+   $("agentContractAccept")?.addEventListener("click",async()=>{
+    const button=$("agentContractAccept"),status=$("agentContractActionStatus"),signature=$("agentContractSignature")?.value.trim();
+    if(!$("agentContractAcceptCheck")?.checked){status.textContent="Coche la case pour confirmer que tu as lu et accepté le contrat.";return}
+    if(signature.toLocaleLowerCase("fr")!==fullName.toLocaleLowerCase("fr")){status.textContent="Saisis exactement ton prénom et ton nom comme sur ta fiche agent.";return}
+    button.disabled=true;status.textContent="Enregistrement sécurisé de la signature…";
+    try{
+     const {data:result,error:invokeError}=await client.functions.invoke("manage-commercial-agent",{body:{action:"accept-contract",signature_name:signature}});
+     if(invokeError||result?.error)throw new Error(result?.error||invokeError.message);
+     agent.contract_status="accepted";agent.account_status="active";agent.contract_signature_name=signature;agent.contract_signed_at=new Date().toISOString();agent.contract_version="WS241-AGENT-2026-01";agent.matricule=result.matricule;
+     $("memberDescription").textContent="Espace agent commercial · "+(agent.matricule||agent.agent_code);
+     $("commercialAgentPortalMessage").textContent=result.message||"Contrat signé et accepté.";
+     renderAgentContract();
+    }catch(err){status.textContent="Signature impossible : "+(err.message||"réessaie.");button.disabled=false}
+   });
+   $("agentContractDecline")?.addEventListener("click",async()=>{
+    if(!window.confirm("Confirmer le refus du contrat ? Ton compte sera mis en pause."))return;
+    const button=$("agentContractDecline"),status=$("agentContractActionStatus");button.disabled=true;status.textContent="Enregistrement du refus…";
+    try{
+     const {data:result,error:invokeError}=await client.functions.invoke("manage-commercial-agent",{body:{action:"decline-contract"}});
+     if(invokeError||result?.error)throw new Error(result?.error||invokeError.message);
+     agent.contract_status="declined";agent.account_status="paused";agent.contract_rejected_at=new Date().toISOString();
+     $("commercialAgentPortalMessage").textContent=result.message||"Refus enregistré. Ton compte est en pause.";
+     renderAgentContract();
+    }catch(err){status.textContent="Refus impossible : "+(err.message||"réessaie.");button.disabled=false}
+   });
+  }
+ };
+ renderAgentContract();
  show("memberView");
  $("studentWorkspace")?.classList.add("hidden");
  $("memberView")?.querySelectorAll(":scope > [data-nav-page]").forEach(node=>{if(node!==panel)node.classList.add("hidden")});
