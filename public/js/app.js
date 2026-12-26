@@ -3279,9 +3279,9 @@ function renderWebmasterDirectoryRows(){
  if(webmasterDirectoryType==="students"){
   const age=birth=>{if(!birth)return "—";const d=new Date(birth+"T00:00:00");if(Number.isNaN(d.getTime()))return "—";const now=new Date();let n=now.getFullYear()-d.getFullYear();if(now.getMonth()<d.getMonth()||(now.getMonth()===d.getMonth()&&now.getDate()<d.getDate()))n--;return n>=0?n+" ans":"—"};
   if(!webmasterStudentSchoolFilter){
-   const groups=new Map();rows.forEach(r=>{const id=r.data?.school_id;if(!id)return;const current=groups.get(id)||{name:r.data.school_name||"Établissement",count:0};current.count++;groups.set(id,current)});
+   const groups=new Map();rows.forEach(r=>{const id=r.data?.school_id,studentId=r.data?.student_id;if(!id||!studentId)return;const current=groups.get(id)||{name:r.data.school_name||"Établissement",studentIds:new Set()};current.studentIds.add(studentId);groups.set(id,current)});
    const total=new Set(rows.map(r=>r.data?.student_id).filter(Boolean)).size;
-   host.innerHTML='<div class="wd-total-count"><h2>Élèves global</h2><strong>'+total.toLocaleString("fr-FR")+'</strong></div>'+(groups.size?[...groups].sort((a,b)=>a[1].name.localeCompare(b[1].name,"fr")).map(([id,item])=>'<button type="button" class="wd-row" data-student-school="'+escapeHtml(id)+'"><span><strong>'+escapeHtml(item.name)+'</strong></span><strong>'+item.count+'</strong></button>').join(""):'<div class="empty">Aucun élève inscrit pour l’année scolaire en cours.</div>');
+   host.innerHTML='<div class="wd-total-count"><h2>Élèves global</h2><strong>'+total.toLocaleString("fr-FR")+'</strong></div>'+(groups.size?[...groups].sort((a,b)=>a[1].name.localeCompare(b[1].name,"fr")).map(([id,item])=>'<button type="button" class="wd-row" data-student-school="'+escapeHtml(id)+'"><span><strong>'+escapeHtml(item.name)+'</strong></span><strong>'+item.studentIds.size+'</strong></button>').join(""):'<div class="empty">Aucun élève inscrit pour l’année scolaire en cours.</div>');
    host.querySelectorAll("[data-student-school]").forEach(button=>button.addEventListener("click",()=>{webmasterStudentSchoolFilter=button.dataset.studentSchool;showWebmasterDirectoryList()}));return;
   }
   const schoolRows=rows.filter(r=>r.data?.school_id===webmasterStudentSchoolFilter);
