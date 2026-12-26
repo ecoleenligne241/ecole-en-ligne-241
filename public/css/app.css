@@ -5121,3 +5121,20 @@ body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active
 .ws-ai-form textarea{flex:1;min-width:0;resize:vertical;max-height:110px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);color:var(--ink);font:inherit;font-size:13px}
 .ws-ai-form button{margin:0!important;white-space:nowrap;padding:9px 11px}
 .ws-ai-status{min-height:15px;margin:0!important;font-size:11px!important}
+
+
+/* Assistant IA — saisie mobile lisible, pleine largeur et indépendante du bouton. */
+#wsAssistantPanel{box-sizing:border-box;width:min(440px,calc(100vw - 20px));max-width:calc(100vw - 20px);padding:14px;gap:11px;overflow:hidden}
+#wsAssistantPanel *{box-sizing:border-box}
+.ws-ai-messages{width:100%;min-width:0;max-height:38vh;min-height:130px;padding:5px 2px}
+.ws-ai-welcome,.ws-ai-message{max-width:94%;font-size:15px;line-height:1.55;padding:10px 12px}
+.ws-ai-form{display:flex;flex-direction:column;align-items:stretch;gap:9px;width:100%;min-width:0}
+.ws-ai-form textarea{display:block;flex:none;width:100%;min-width:100%;max-width:100%;min-height:92px;max-height:190px;resize:vertical;padding:12px 13px;font-size:16px;line-height:1.5;border:1px solid #cbd9d0;border-radius:13px;background:#fff;color:#17251f;box-shadow:inset 0 1px 2px rgba(0,0,0,.04)}
+.ws-ai-form textarea:focus{outline:2px solid #168747;outline-offset:1px}
+.ws-ai-form button{display:block;width:100%;min-height:48px;margin:0!important;font-size:16px}
+.ws-ai-status{width:100%;font-size:12px!important;line-height:1.4!important;overflow-wrap:anywhere}
+@media(max-width:600px){
+ #wsAssistantPanel{width:calc(100vw - 20px);max-width:calc(100vw - 20px);max-height:calc(100dvh - 16px);padding:12px}
+ .ws-ai-messages{max-height:34vh;min-height:115px}
+ .ws-ai-welcome,.ws-ai-message{font-size:14px}
+}
