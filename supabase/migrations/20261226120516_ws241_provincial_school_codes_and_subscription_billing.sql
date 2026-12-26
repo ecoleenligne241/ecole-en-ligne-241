@@ -78,8 +78,7 @@ insert into public.notifications(user_id,school_id,notification_type,title,messa
 select distinct p.user_id,sub.school_id,'school_subscription_reminder',case when v_day=8 then 'Rappel : abonnement à régulariser' when v_day=10 then 'Échéance : abonnement Web School 241' else 'Relance : abonnement toujours impayé' end,
 case when v_day=8 then 'Votre abonnement est à régulariser. Merci de prévoir le règlement auprès du Webmaster.' when v_day=10 then 'Votre abonnement arrive à échéance de grâce. Appuyez sur « Régulariser mon abonnement » pour signaler votre régularisation.' else 'Votre abonnement reste en attente de régularisation. Merci de contacter le Webmaster et de signaler votre paiement dans votre espace.' end,null
 from inserted i join public.school_subscriptions sub on sub.school_id=i.school_id join public.profiles p on p.school_id=sub.school_id
-left join lateral(select string_agg(sa.position_title,' ') as titles from public.staff_assignments sa where sa.school_id=p.school_id and sa.user_id=p.user_id and sa.is_active=true) positions on true
-where p.role in('school_founder','school_director') or(p.role='school_staff' and coalesce(positions.titles,'')~*'(trésor|tresor|comptab|secrét|secretar)');end $$;
+where p.role in('school_founder','school_director') or exists(select 1 from public.staff_assignments sa where sa.school_id=p.school_id and sa.user_id=p.user_id and sa.is_active=true and coalesce(sa.position_title,'')~*'(trésor|tresor|comptab|secrét|secretar)');end $;
 revoke all on function private.process_school_subscription_reminders() from public,anon,authenticated;
 select cron.unschedule(jobid) from cron.job where jobname='ws241-school-subscription-reminders';
 select cron.schedule('ws241-school-subscription-reminders','0 7 * * *','select private.process_school_subscription_reminders()');

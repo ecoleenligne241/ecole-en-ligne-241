@@ -19,15 +19,24 @@ function resolveProvince(address: Record<string,string>) {
   const candidate = [address.state,address.province,address.region,address.county].filter(Boolean).join(" ");
   return provinceCodes.find(([pattern]) => pattern.test(candidate)) || null;
 }
+async function canAccessBilling(admin:any, actor:any):Promise<boolean> {
+  if(["school_founder","school_director"].includes(actor.role)) return !!actor.school_id;
+  if(!actor.school_id) return false;
+  const {data,error}=await admin.from("staff_assignments").select("position_title")
+    .eq("school_id",actor.school_id).eq("user_id",actor.user_id).eq("is_active",true);
+  if(error) throw error;
+  return (data||[]).some((a:any)=>/(trésor|tresor|comptab|secrét|secretar)/i.test(a.position_title||""));
+}
 async function recipients(admin:any, schoolId:string) {
   const {data,error}=await admin.from("profiles").select("user_id,role").eq("school_id",schoolId);
   if(error) throw error;
   const rows=data||[];
-  const staffIds=rows.filter((p:any)=>p.role==="school_staff").map((p:any)=>p.user_id);
+  const userIds=rows.map((p:any)=>p.user_id);
   let financeIds:string[]=[];
-  if(staffIds.length){
-    const {data:assignments}=await admin.from("staff_assignments").select("user_id,position_title")
-      .eq("school_id",schoolId).eq("is_active",true).in("user_id",staffIds);
+  if(userIds.length){
+    const {data:assignments,error:assignmentError}=await admin.from("staff_assignments").select("user_id,position_title")
+      .eq("school_id",schoolId).eq("is_active",true).in("user_id",userIds);
+    if(assignmentError) throw assignmentError;
     financeIds=(assignments||[]).filter((a:any)=>/(trésor|tresor|comptab|secrét|secretar)/i.test(a.position_title||"")).map((a:any)=>a.user_id);
   }
   return [...new Set(rows.filter((p:any)=>["school_founder","school_director"].includes(p.role)).map((p:any)=>p.user_id).concat(financeIds))];
@@ -54,17 +63,15 @@ Deno.serve(async(req:Request)=>{
     if(profileError||!actor) return reply({error:"Profil utilisateur introuvable."},403);
     const body=await req.json(),action=String(body.action||"");
     const isWebmaster=actor.role==="webmaster_admin"&&actor.school_id===null;
-    const isSchoolManager=!!actor.school_id&&["school_founder","school_director","school_staff"].includes(actor.role);
-
     if(action==="status"){
-      if(!isSchoolManager) return reply({error:"Action réservée aux responsables de l’établissement."},403);
+      if(!await canAccessBilling(admin,actor)) return reply({error:"Cette information est réservée aux fondateurs, directeurs, trésoriers, secrétaires et comptables de l’établissement."},403);
       const {data:sub,error}=await admin.from("school_subscriptions").select("*").eq("school_id",actor.school_id).maybeSingle();
       if(error||!sub) return reply({error:"État de l’abonnement indisponible."},500);
       const {data:declaration}=sub.last_declaration_id
         ? await admin.from("school_payment_declarations").select("id,status,declared_at").eq("id",sub.last_declaration_id).maybeSingle()
         : {data:null};
       const {data:school}=await admin.from("schools").select("school_code,school_login_code,province_code,location_status").eq("id",actor.school_id).maybeSingle();
-      return reply({success:true,subscription:sub,declaration,school});
+      return reply({success:true,can_manage_billing:true,subscription:sub,declaration,school});
     }
 
     if(action==="localize"){
@@ -91,7 +98,7 @@ Deno.serve(async(req:Request)=>{
     }
 
     if(action==="declare-payment"){
-      if(!isSchoolManager) return reply({error:"Action réservée aux responsables de l’établissement."},403);
+      if(!await canAccessBilling(admin,actor)) return reply({error:"Cette action est réservée aux fondateurs, directeurs, trésoriers, secrétaires et comptables de l’établissement."},403);
       const {data:sub,error:subError}=await admin.from("school_subscriptions").select("id,status,last_declaration_id").eq("school_id",actor.school_id).maybeSingle();
       if(subError||!sub) return reply({error:"Abonnement introuvable."},404);
       if(sub.status==="paid") return reply({success:true,already_paid:true,message:"Votre abonnement est déjà régularisé."});

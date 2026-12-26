@@ -4,7 +4,7 @@ const supabaseClient=(typeof client!=="undefined"?client:window.__ws241Client),$
 const getProfile=()=>{try{return typeof currentProfile!=="undefined"?currentProfile:null}catch(_){return null}};
 const invoke=async(action,body={})=>{const {data,error}=await supabaseClient.functions.invoke("school-billing",{body:{action,...body}});if(error||data?.error)throw new Error(data?.error||error?.message||"Opération impossible.");return data};
 let lastSchoolId=null,alertVibrated=false,refreshRunning=false;
-const roleEligible=p=>!!p&&(["school_founder","school_director"].includes(p.role)||(p.role==="school_staff"&&/(trésor|tresor|comptab|secrét|secretar)/i.test(p.position_title||"")));
+
 function showScreenAlert(){document.body.classList.add("ws241-subscription-alert-active");$("welcomeScreen")?.classList.add("ws241-billing-glow");if(!alertVibrated){alertVibrated=true;try{navigator.vibrate?.([180,80,180])}catch(_){}}}
 function mountCard(id,html){const p=$("memberView");if(!p)return null;let node=document.getElementById(id);if(!node){node=document.createElement("section");node.id=id;node.className="ws241-billing-card";const head=p.querySelector(".dashhead");if(head)head.insertAdjacentElement("afterend",node);else p.insertBefore(node,p.firstChild)}node.innerHTML=html;return node}
 async function refreshMemberBilling(){
@@ -18,7 +18,7 @@ async function refreshMemberBilling(){
    $("ws241CaptureLocation")?.addEventListener("click",captureLocation);
   }else document.getElementById("ws241LocationCard")?.remove();
   const due=sub.status==="unpaid"||sub.status==="restricted";
-  if(due&&roleEligible(p)){
+  if(due&&result.can_manage_billing===true){
    showScreenAlert();
    const pending=declaration?.status==="pending";
    mountCard("ws241SubscriptionCard",'<div class="ws241-billing-kicker">ALERTE ABONNEMENT</div><strong>'+(sub.status==="restricted"?"Votre établissement est temporairement restreint":"Votre abonnement doit être régularisé")+'</strong><p>'+(pending?"Votre déclaration a été transmise au Webmaster. Elle attend la confirmation de la remise des fonds.":"Merci de signaler votre régularisation. Le Webmaster prendra contact avec votre établissement pour vérifier et récupérer les fonds.")+'</p><button type="button" class="ws241-billing-pay" id="ws241DeclarePayment" '+(pending?"disabled":"")+'>'+(pending?"Déclaration envoyée":"Régulariser mon abonnement")+'</button><p class="ws241-billing-status" id="ws241PaymentStatus" aria-live="polite"></p>');
