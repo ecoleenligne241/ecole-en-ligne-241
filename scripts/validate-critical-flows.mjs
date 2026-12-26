@@ -80,3 +80,14 @@ assert.match(app, /action:"create-school",school:payload/, "La fiche établissem
 assert.match(schoolCreateFunction, /body\.action === "create-school"/, "La fonction serveur doit traiter la création complète d’établissement.");
 assert.match(schoolCreateFunction, /auth\.admin\.createUser/, "Le compte responsable doit être créé côté serveur.");
 assert.match(schoolCreateFunction, /admin\.from\("profiles"\)\.insert/, "Le profil responsable doit être lié à l’établissement côté serveur.");
+
+const supabaseConsole = readFileSync("public/js/supabase-console.js", "utf8");
+assert.match(app, /supabaseButton\.dataset\.page="supabase"/, "Le menu Webmaster doit proposer Supabase.");
+assert.match(app, /else if\(page==="supabase"\)/, "La rubrique Supabase doit être routée dans le menu Webmaster.");
+assert.match(html, /id="webmasterSupabasePanel"/, "Le panneau de supervision Supabase doit exister.");
+assert.match(supabaseConsole, /webmaster-storage-manager/, "La supervision doit utiliser la fonction serveur sécurisée existante.");
+assert.match(supabaseConsole, /window\.__ws241IsWebmaster/, "L’accès à la supervision doit être réservé au Webmaster.");
+assert.match(supabaseConsole, /bucket_usage/, "Le détail des buckets doit être consultable.");
+assert.match(supabaseConsole, /database_usage_bytes/, "La taille réelle de la base doit être affichée.");
+assert.match(supabaseConsole, /count:"exact",head:true/, "Le comptage des profils doit être exact sans charger leurs données.");
+console.log("Supabase Webmaster read-only console checks passed.");

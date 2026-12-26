@@ -388,11 +388,12 @@ function setupQuickNav(view){
   postButton.dataset.page="post";
   postButton.textContent="Postes";
   const jspButton=document.createElement("button");jspButton.type="button";jspButton.dataset.page="jsp";jspButton.textContent="JSP";
+  const supabaseButton=document.createElement("button");supabaseButton.type="button";supabaseButton.dataset.page="supabase";supabaseButton.textContent="Supabase";
   const settingsButton=document.createElement("button");
   settingsButton.type="button";
   settingsButton.dataset.page="settings";
   settingsButton.textContent="⚙ Paramètres";
-  const schoolsButton=document.createElement("button");schoolsButton.type="button";schoolsButton.dataset.page="schools";schoolsButton.textContent="Établissements";const friendsButton=document.createElement("button");friendsButton.type="button";friendsButton.dataset.page="friends-global";friendsButton.textContent="Amis";const blogsButton=document.createElement("button");blogsButton.type="button";blogsButton.dataset.page="blogs-global";blogsButton.textContent="Blogs";nav.append(homeButton,liveButton,mapButton,messagingButton,personnelButton,staffDirectoryButton,postButton,schoolsButton,friendsButton,blogsButton,jspButton,settingsButton);
+  const schoolsButton=document.createElement("button");schoolsButton.type="button";schoolsButton.dataset.page="schools";schoolsButton.textContent="Établissements";const friendsButton=document.createElement("button");friendsButton.type="button";friendsButton.dataset.page="friends-global";friendsButton.textContent="Amis";const blogsButton=document.createElement("button");blogsButton.type="button";blogsButton.dataset.page="blogs-global";blogsButton.textContent="Blogs";nav.append(homeButton,liveButton,mapButton,messagingButton,personnelButton,staffDirectoryButton,postButton,schoolsButton,friendsButton,blogsButton,jspButton,supabaseButton,settingsButton);
   const drawer=$("drawerMenu"),installButton=$("installAppBtn");
   if(drawer){drawer.replaceChildren();if(installButton)drawer.appendChild(installButton);drawer.appendChild(nav);}
   const hideWebmasterSections=()=>{
@@ -416,9 +417,9 @@ function setupQuickNav(view){
    messagingButton.classList.toggle("active",page==="messaging-hub");
    personnelButton.classList.toggle("active",page==="personnel");staffDirectoryButton.classList.toggle("active",page==="staff-directory");
    postButton.classList.toggle("active",page==="post");
-   settingsButton.classList.toggle("active",page==="settings");schoolsButton.classList.toggle("active",page==="schools");friendsButton.classList.toggle("active",page==="friends-global");blogsButton.classList.toggle("active",page==="blogs-global");jspButton.classList.toggle("active",page==="jsp");
+   settingsButton.classList.toggle("active",page==="settings");schoolsButton.classList.toggle("active",page==="schools");friendsButton.classList.toggle("active",page==="friends-global");blogsButton.classList.toggle("active",page==="blogs-global");jspButton.classList.toggle("active",page==="jsp");supabaseButton.classList.toggle("active",page==="supabase");
    const ribbon=$("activeSectionRibbon");
-   const titles={home:"ACCUEIL",live:"LIVE",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"AGENTS","staff-directory":"ÉLÈVES",post:"POSTES",schools:"ÉTABLISSEMENTS",create:"CRÉER UN ÉTABLISSEMENT","friends-global":"AMIS","blogs-global":"BLOGS",jsp:"JSP",settings:"PARAMÈTRES"};
+   const titles={home:"ACCUEIL",live:"LIVE",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"AGENTS","staff-directory":"ÉLÈVES",post:"POSTES",schools:"ÉTABLISSEMENTS",create:"CRÉER UN ÉTABLISSEMENT","friends-global":"AMIS","blogs-global":"BLOGS",jsp:"JSP",supabase:"SUPABASE",settings:"PARAMÈTRES"};
    if(ribbon){ribbon.textContent=titles[page]||"";ribbon.classList.toggle("hidden",!titles[page]);}
    if(page==="personnel"){
     const personnel=$("webmasterPersonnelPanel");
@@ -455,6 +456,10 @@ function setupQuickNav(view){
     openWebmasterDirectory("schools");
    }else if(page==="jsp"){
     const panel=$("parentJspPanel");if(panel){panel.classList.remove("hidden");panel.style.removeProperty("display");panel.style.setProperty("display","block","important");}loadParentJSP();parentViewMode=true;
+   }else if(page==="supabase"){
+    const panel=$("webmasterSupabasePanel");
+    if(panel){panel.classList.remove("hidden");panel.style.removeProperty("display");panel.style.setProperty("display","block","important");}
+    if(typeof window.__ws241OpenSupabaseConsole==="function")window.__ws241OpenSupabaseConsole();
    }else if(page==="settings"){
     const settings=$("accountSettingsPanel");
     if(settings){settings.classList.remove("hidden");settings.style.removeProperty("display");settings.style.setProperty("display","block","important");}
@@ -475,7 +480,7 @@ function setupQuickNav(view){
   personnelButton.onclick=()=>showWebmasterPage("personnel");
   staffDirectoryButton.onclick=()=>showWebmasterPage("staff-directory");
   postButton.onclick=()=>showWebmasterPage("post");
-  settingsButton.onclick=()=>showWebmasterPage("settings");schoolsButton.onclick=()=>showWebmasterPage("schools");friendsButton.onclick=()=>showWebmasterPage("friends-global");blogsButton.onclick=()=>showWebmasterPage("blogs-global");jspButton.onclick=()=>showWebmasterPage("jsp");
+  settingsButton.onclick=()=>showWebmasterPage("settings");schoolsButton.onclick=()=>showWebmasterPage("schools");friendsButton.onclick=()=>showWebmasterPage("friends-global");blogsButton.onclick=()=>showWebmasterPage("blogs-global");jspButton.onclick=()=>showWebmasterPage("jsp");supabaseButton.onclick=()=>showWebmasterPage("supabase");
   $("refreshWebmasterSchoolStaff")?.addEventListener("click",loadWebmasterSchoolStaffDirectory);
   $("refreshWebmasterPosts")?.addEventListener("click",loadWebmasterPosts);
   $("refreshWebmasterMap")?.addEventListener("click",loadWebmasterSchoolsMap);
