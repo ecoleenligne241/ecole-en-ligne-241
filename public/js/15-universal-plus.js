@@ -81,7 +81,7 @@ window.addEventListener("popstate",()=>setTimeout(()=>{
  if(b)paintActive(b.dataset.page);
 },0));
 function update(){
- const login=$("loginView"),visible=isDashboard()&&login?.classList.contains("hidden")&&(isWebmaster()||isSchoolAdmin()||isAgent());
+ const login=$("loginView"),visible=isDashboard()&&login?.classList.contains("hidden")&&(isWebmaster()||!!nav());
  plus.classList.toggle("is-visible",!!visible);
  if(!visible)closeMenu();
  const top=document.querySelector(".top");if(top){const bottom=Math.max(0,top.getBoundingClientRect().bottom);document.documentElement.style.setProperty("--ws241-navbar-bottom",bottom+"px")}
