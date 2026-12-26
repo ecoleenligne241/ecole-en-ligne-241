@@ -4619,3 +4619,17 @@ body :is(input,textarea,select,button,a,[role=button]){touch-action:manipulation
   padding-top:84px!important;padding-bottom:max(32px,env(safe-area-inset-bottom))!important;
  }
 }
+
+/* Webmaster : fiches professionnelles accessibles depuis les noms de l'annuaire. */
+.webmaster-profile-link{border:0;background:transparent;padding:0;color:var(--g);font:inherit;font-weight:850;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#webmasterStaffProfileDialog{border:0;padding:0;width:min(560px,calc(100% - 24px));max-width:560px;max-height:85dvh;border-radius:18px;box-shadow:0 20px 70px #10251d55}
+#webmasterStaffProfileDialog::backdrop{background:#10251dcc}
+#webmasterStaffProfileDialog .ws-profile-sheet{padding:20px;max-height:85dvh;overflow:auto;background:#fff;color:#18332a}
+#webmasterStaffProfileDialog .ws-profile-close{float:right}
+#webmasterStaffProfileDialog .ws-profile-photo{width:88px;height:88px;border-radius:50%;object-fit:cover;display:block;margin:12px auto}
+#webmasterStaffProfileDialog h2{text-align:center;clear:both;padding-top:12px}
+#webmasterStaffProfileDialog .ws-profile-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#webmasterStaffProfileDialog .ws-profile-fields>div{padding:12px;background:#f4f8f5;border-radius:10px;min-width:0}
+#webmasterStaffProfileDialog small{display:block;color:var(--muted);font-size:11px;font-weight:750}
+#webmasterStaffProfileDialog strong{display:block;overflow-wrap:anywhere}
+@media(max-width:520px){#webmasterStaffProfileDialog .ws-profile-fields{grid-template-columns:1fr}}
