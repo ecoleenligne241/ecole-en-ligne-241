@@ -326,7 +326,7 @@ Deno.serve(async (req: Request) => {
       return reply({ success: true, parents: (parents || []).map((p: any) => ({
         user_id: p.user_id, first_name: p.first_name, last_name: p.last_name,
         display_name: p.display_name,
-        phone_masked: p.phone ? "••••" + String(p.phone).replace(/\\D/g, "").slice(-4) : "non renseigné"
+        phone_masked: p.phone ? "••••" + String(p.phone).replace(/\D/g, "").slice(-4) : "non renseigné"
       })) });
     }
 
@@ -341,7 +341,7 @@ Deno.serve(async (req: Request) => {
       const relationship = ["parent","mother","father","guardian"].includes(String(body.parent_relationship || "")) ? String(body.parent_relationship) : "parent";
       if (!classId) return reply({ error: "Choisissez une classe." }, 400);
       if (!first || !last) return reply({ error: "Prénom et nom de l’élève obligatoires." }, 400);
-      if (birth && !/^\\d{4}-\\d{2}-\\d{2}$/.test(birth)) return reply({ error: "Date de naissance invalide." }, 400);
+      if (birth && !/^\d{4}-\d{2}-\d{2}$/.test(birth)) return reply({ error: "Date de naissance invalide." }, 400);
       if (!["new","existing"].includes(parentMode)) return reply({ error: "Choisissez un parent ancien ou nouveau." }, 400);
 
       let parentUserId = String(body.parent_user_id || "");
@@ -358,11 +358,11 @@ Deno.serve(async (req: Request) => {
         const parentLast = String(body.parent_last_name || "").trim();
         const parentPhone = String(body.parent_phone || "").trim();
         const parentEmail = String(body.parent_email || "").trim().toLowerCase();
-        const normalizedPhone = parentPhone.replace(/\\D/g, "");
+        const normalizedPhone = parentPhone.replace(/\D/g, "");
         if (!parentFirst || !parentLast || normalizedPhone.length < 8) return reply({ error: "Prénom, nom et téléphone valide du nouveau parent obligatoires." }, 400);
         const { data: phoneOwner } = await admin.from("profiles").select("user_id,role").eq("phone_normalized", normalizedPhone).maybeSingle();
         if (phoneOwner) return reply({ error: "Ce numéro possède déjà un compte. Choisissez « Ancien parent » et recherchez son nom." }, 409);
-        if (parentEmail && !/^\\S+@\\S+\\.\\S+$/.test(parentEmail)) return reply({ error: "Adresse e-mail du parent invalide." }, 400);
+        if (parentEmail && !/^\S+@\S+\\.\S+$/.test(parentEmail)) return reply({ error: "Adresse e-mail du parent invalide." }, 400);
         const email = parentEmail || ("parent." + normalizedPhone + "@accounts.webschool241.invalid");
         temporaryPassword = Array.from(crypto.getRandomValues(new Uint8Array(24))).map(x => x.toString(16).padStart(2,"0")).join("") + "aA!";
         const { data: created, error: createError } = await admin.auth.admin.createUser({
