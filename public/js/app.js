@@ -3121,7 +3121,7 @@ async function loadWebmasterSchoolStaffDirectory(){
     const role=roleName(p.role,p.gender||p.civility)||p.role;
     return '<article class="personnel-agent-row">'+
      (p.avatar_url?'<img src="'+escapeHtml(p.avatar_url)+'" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover">':'<span class="admin-staff-list-avatar">'+escapeHtml(name.split(/\\s+/).map(x=>x[0]||"").slice(0,2).join("").toUpperCase())+'</span>')+
-     '<div class="personnel-agent-main"><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(role)+' · '+escapeHtml(p.school_name)+'</small><small>'+escapeHtml(p.phone||"Téléphone non renseigné")+'</small></div>'+
+     '<div class="personnel-agent-main"><button type="button" class="webmaster-profile-link" data-webmaster-profile="'+escapeHtml(p.user_id)+'">'+escapeHtml(name)+'</button><small>'+escapeHtml(role)+' · '+escapeHtml(p.school_name)+'</small><small>'+escapeHtml(p.phone||"Téléphone non renseigné")+'</small></div>'+
      '<span class="personnel-agent-status">'+escapeHtml(p.role==="school_founder"?"Fondatrice":p.role==="school_director"?"Directeur":p.role==="teacher"?"Enseignant":"Personnel")+'</span></article>';
    }).join(""):'<div class="empty">'+(term?"Aucun compte ne correspond à cette recherche.":"Aucun compte de personnel d’établissement enregistré.")+'</div>';
    if(status)status.textContent=rows.length+" compte(s) affiché(s) · "+webmasterSchoolStaffCache.length+" compte(s) rattaché(s) à un établissement.";
@@ -3135,6 +3135,27 @@ async function loadWebmasterSchoolStaffDirectory(){
  }
 }
 let webmasterSchoolStaffCache=[];
+function openWebmasterStaffProfile(userId){
+ if(currentProfile?.role!=="webmaster_admin")return;
+ const person=webmasterSchoolStaffCache.find(item=>item.user_id===userId);if(!person)return;
+ let dialog=$("webmasterStaffProfileDialog");
+ if(!dialog){
+  dialog=document.createElement("dialog");dialog.id="webmasterStaffProfileDialog";
+  dialog.innerHTML='<section class="ws-profile-sheet"><button type="button" class="btn secondary ws-profile-close">Fermer</button><div class="ws-profile-content"></div></section>';
+  document.body.append(dialog);dialog.querySelector(".ws-profile-close").addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close()});
+ }
+ const name=person.display_name||[person.first_name,person.last_name].filter(Boolean).join(" ")||"Compte sans nom";
+ const role=roleName(person.role,person.gender||person.civility)||person.role;
+ const photo=person.avatar_url?'<img src="'+escapeHtml(person.avatar_url)+'" alt="" class="ws-profile-photo">':'';
+ const rows=[["Fonction",role],["Établissement",person.school_name],["Téléphone",person.phone],["Compte créé",person.created_at?new Date(person.created_at).toLocaleDateString("fr-FR"):""]];
+ dialog.querySelector(".ws-profile-content").innerHTML=photo+'<h2>'+escapeHtml(name)+'</h2><div class="ws-profile-fields">'+rows.map(([label,value])=>'<div><small>'+escapeHtml(label)+'</small><strong>'+escapeHtml(value||"Non renseigné")+'</strong></div>').join("")+'</div>';
+ if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+}
+document.addEventListener("click",event=>{
+ const trigger=event.target.closest("[data-webmaster-profile]");
+ if(trigger){event.preventDefault();openWebmasterStaffProfile(trigger.dataset.webmasterProfile);}
+});
 async function loadStorageUsage(){
  try{
   const {data,error:fnError}=await client.functions.invoke("webmaster-storage-manager",{body:{action:"storage-usage"}});
