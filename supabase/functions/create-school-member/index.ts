@@ -68,7 +68,7 @@ Deno.serve(async (req: Request) => {
     const action = String(body.action || "");
     const canManageStudentRecords = isFounder || isDirector || isSecretary;
     const canViewSchoolDashboard = isFounder || isDirector || isSecretary || actor.role === "teacher";
-    if (!canManageStaff && !(isSecretary && ["create-student","set-student-status","school-dashboard-summary","list-staff"].includes(action)) && !(actor.role === "teacher" && action === "school-dashboard-summary")) {
+    if (!canManageStaff && !(isSecretary && ["create-student","search-parents","set-student-status","school-dashboard-summary","list-staff"].includes(action)) && !(actor.role === "teacher" && action === "school-dashboard-summary")) {
       return reply({ error: "Cette fonction est réservée aux responsables autorisés de l’établissement." }, 403);
     }
 
