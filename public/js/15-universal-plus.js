@@ -85,7 +85,7 @@ function update(){
  plus.classList.toggle("is-visible",!!visible);
  if(!visible)closeMenu();
  const top=document.querySelector(".top");if(top){const bottom=Math.max(0,top.getBoundingClientRect().bottom);document.documentElement.style.setProperty("--ws241-navbar-bottom",bottom+"px")}
- const active=document.querySelector("#webmasterNav button.active[data-page],#memberNav button.active[data-page]");if(active&&!colorByPage.has(active.dataset.page))paintActive(active.dataset.page);
+ const active=document.querySelector("#webmasterNav button.active[data-page],#memberNav button.active[data-page]");if(active&&!active.dataset.nationalTone)paintActive(active.dataset.page);
 }
 new MutationObserver(update).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-hidden"]});
 const top=document.querySelector(".top");if(top&&"ResizeObserver"in window)new ResizeObserver(update).observe(top);
