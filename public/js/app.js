@@ -3260,8 +3260,8 @@ function ensureWebmasterDirectoryScreen(){
 function closeWebmasterDirectory(){webmasterStaffRoleFilter=null;webmasterStudentSchoolFilter=null;webmasterStudentClassFilter=null;const root=$("webmasterDirectoryScreen");if(root){root.classList.add("hidden");root.setAttribute("aria-hidden","true");root.style.removeProperty("display");}document.body.classList.remove("webmaster-directory-open");}
 function showWebmasterDirectoryList(){
  ensureWebmasterDirectoryScreen();$("webmasterDirectoryDetail").classList.add("hidden");$("webmasterDirectoryList").classList.remove("hidden");
- $("webmasterDirectoryBack").classList.toggle("hidden",!(webmasterDirectoryType==="staff"&&webmasterStaffRoleFilter));
- $("webmasterDirectoryBack").textContent=webmasterStaffRoleFilter?"← Personnel":"← Accueil";
+ $("webmasterDirectoryBack").classList.toggle("hidden",!(webmasterDirectoryType==="staff"&&webmasterStaffRoleFilter)&&!(webmasterDirectoryType==="students"&&(webmasterStudentSchoolFilter||webmasterStudentClassFilter)));
+ $("webmasterDirectoryBack").textContent=webmasterStaffRoleFilter?"← Personnel":webmasterDirectoryType==="students"&&webmasterStudentClassFilter?"← Classes":webmasterDirectoryType==="students"&&webmasterStudentSchoolFilter?"← Établissements":"← Accueil";
  $("webmasterDirectoryTitle").textContent=webmasterStaffRoleFilter?(webmasterDirectoryConfig.staff.staffRoles?.[webmasterStaffRoleFilter]||"Personnel"):webmasterDirectoryType==="students"&&webmasterStudentClassFilter?webmasterStudentClassFilter:webmasterDirectoryType==="students"&&webmasterStudentSchoolFilter?webmasterStudentSchoolFilter:webmasterDirectoryConfig[webmasterDirectoryType]?.title||"Répertoire";
  renderWebmasterDirectoryRows();
 }
@@ -3277,18 +3277,20 @@ function renderWebmasterDirectoryRows(){
  if(webmasterDirectoryType==="students"){
   const age=birth=>{if(!birth)return "—";const d=new Date(birth+"T00:00:00");if(Number.isNaN(d.getTime()))return "—";const now=new Date();let n=now.getFullYear()-d.getFullYear();if(now.getMonth()<d.getMonth()||(now.getMonth()===d.getMonth()&&now.getDate()<d.getDate()))n--;return n>=0?n+" ans":"—"};
   if(!webmasterStudentSchoolFilter){
-   const groups=new Map();rows.forEach(r=>{const school=r.data?.school_name||"Établissement non renseigné";groups.set(school,(groups.get(school)||0)+1)});
-   host.innerHTML=groups.size?[...groups].sort((a,b)=>a[0].localeCompare(b[0],"fr")).map(([school,count])=>'<button type="button" class="wd-row" data-student-school="'+escapeHtml(school)+'"><span><strong>'+escapeHtml(school)+'</strong><small>Élèves inscrits dans cet établissement</small></span><strong>'+count+'</strong></button>').join(""):'<div class="empty">Aucun élève inscrit pour l’année scolaire en cours.</div>';
+   const groups=new Map();rows.forEach(r=>{const id=r.data?.school_id;if(!id)return;const current=groups.get(id)||{name:r.data.school_name||"Établissement",count:0};current.count++;groups.set(id,current)});
+   const total=rows.length;
+   host.innerHTML='<p class="wd-total-count"><strong>'+total.toLocaleString("fr-FR")+'</strong> élève(s) inscrit(s) dans tous les établissements</p>'+(groups.size?[...groups].sort((a,b)=>a[1].name.localeCompare(b[1].name,"fr")).map(([id,item])=>'<button type="button" class="wd-row" data-student-school="'+escapeHtml(id)+'"><span><strong>'+escapeHtml(item.name)+'</strong><small>Effectif de l’établissement</small></span><strong>'+item.count+'</strong></button>').join(""):'<div class="empty">Aucun élève inscrit pour l’année scolaire en cours.</div>');
    host.querySelectorAll("[data-student-school]").forEach(button=>button.addEventListener("click",()=>{webmasterStudentSchoolFilter=button.dataset.studentSchool;showWebmasterDirectoryList()}));return;
   }
-  const schoolRows=rows.filter(r=>(r.data?.school_name||"Établissement non renseigné")===webmasterStudentSchoolFilter);
+  const schoolRows=rows.filter(r=>r.data?.school_id===webmasterStudentSchoolFilter);
   if(!webmasterStudentClassFilter){
-   const groups=new Map();schoolRows.forEach(r=>{const cls=r.data?.class_name||"Classe non renseignée";groups.set(cls,(groups.get(cls)||0)+1)});
-   host.innerHTML=[...groups].sort((a,b)=>a[0].localeCompare(b[0],"fr")).map(([cls,count])=>'<button type="button" class="wd-row" data-student-class="'+escapeHtml(cls)+'"><span><strong>'+escapeHtml(cls)+'</strong><small>'+escapeHtml(webmasterStudentSchoolFilter)+'</small></span><strong>'+count+'</strong></button>').join("")||'<div class="empty">Aucune classe trouvée.</div>';
+   const groups=new Map();schoolRows.forEach(r=>{const id=r.data?.classroom_id||"unassigned";const current=groups.get(id)||{name:r.data?.class_name||"Classe non renseignée",count:0};current.count++;groups.set(id,current)});
+   host.innerHTML='<p class="wd-total-count"><strong>'+schoolRows.length.toLocaleString("fr-FR")+'</strong> élève(s) dans cet établissement</p>'+([...groups].sort((a,b)=>a[1].name.localeCompare(b[1].name,"fr")).map(([id,item])=>'<button type="button" class="wd-row" data-student-class="'+escapeHtml(id)+'"><span><strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml(schoolRows[0]?.data?.school_name||"")+'</small></span><strong>'+item.count+'</strong></button>').join("")||'<div class="empty">Aucune classe trouvée.</div>');
    host.querySelectorAll("[data-student-class]").forEach(button=>button.addEventListener("click",()=>{webmasterStudentClassFilter=button.dataset.studentClass;showWebmasterDirectoryList()}));return;
   }
-  const visible=schoolRows.filter(r=>(r.data?.class_name||"Classe non renseignée")===webmasterStudentClassFilter);
-  host.innerHTML=visible.length?'<div class="wd-table-wrap"><table class="wd-table"><thead><tr><th>Élève</th><th>Âge</th><th>Classe</th><th>Établissement</th></tr></thead><tbody>'+visible.map(r=>'<tr><td>'+escapeHtml(r.title||"Sans nom")+'</td><td>'+age(r.data?.birth_date)+'</td><td>'+escapeHtml(r.data?.class_name||"—")+'</td><td>'+escapeHtml(r.data?.school_name||"—")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Aucun élève dans cette classe.</div>';return;
+  const visible=schoolRows.filter(r=>(r.data?.classroom_id||"unassigned")===webmasterStudentClassFilter);
+  host.innerHTML=visible.length?'<div class="wd-table-wrap"><table class="wd-table"><thead><tr><th>Élève</th><th>Âge</th><th>Classe</th></tr></thead><tbody>'+visible.map(r=>'<tr><td><button type="button" class="webmaster-profile-link" data-student-profile="'+escapeHtml(r.id)+'">'+escapeHtml(r.title||"Sans nom")+'</button></td><td>'+age(r.data?.birth_date)+'</td><td>'+escapeHtml(r.data?.class_name||"—")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Aucun élève dans cette classe.</div>';
+  host.querySelectorAll("[data-student-profile]").forEach(button=>button.addEventListener("click",()=>openWebmasterStudentProfile(button.dataset.studentProfile)));return;
  }
  if(webmasterDirectoryType==="staff"&&webmasterStaffRoleFilter){
   host.innerHTML=rows.filter(r=>r.data?.role===webmasterStaffRoleFilter).length?'<div class="wd-table-wrap"><table class="wd-table"><thead><tr><th>Nom</th><th>Téléphone</th><th>Établissement</th></tr></thead><tbody>'+rows.filter(r=>r.data?.role===webmasterStaffRoleFilter).map(r=>'<tr><td><button type="button" class="webmaster-profile-link" data-staff-user="'+escapeHtml(r.id)+'">'+escapeHtml(r.title)+'</button></td><td>'+escapeHtml(r.data?.phone||"Non renseigné")+'</td><td>'+escapeHtml(r.data?.school_name||"Non renseigné")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">Aucun compte dans cette fonction.</div>';
@@ -3319,8 +3321,8 @@ async function loadWebmasterDirectoryRows(type){
    if(schoolIds.length){const sr=await client.from("schools").select("id,name").in("id",schoolIds);if(sr.error)throw sr.error;schoolMap=new Map((sr.data||[]).map(s=>[s.id,s.name]));}
    rows=(data||[]).map(p=>({id:p.user_id,title:p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||"Personnel sans nom",subtitle:[roleName(p.role,p.gender||p.civility),schoolMap.get(p.school_id)].filter(Boolean).join(" · "),data:{...p,school_name:schoolMap.get(p.school_id)||""}}));
   }else if(type==="students"){
-   const {data,error}=await client.from("students").select("id,student_number,first_name,last_name,birth_date,gender,student_enrollments!inner(school_id,academic_year,status,classrooms(name),schools(name))").eq("student_enrollments.status","active").eq("student_enrollments.academic_year",currentAcademicYear()).order("last_name",{ascending:true}).order("first_name",{ascending:true}).limit(5000);if(error)throw error;
-   rows=(data||[]).map(s=>{const enrollment=(s.student_enrollments||[])[0]||{};return {id:s.id,title:[s.last_name,s.first_name].filter(Boolean).join(" ")||"Élève sans nom",subtitle:"",data:{...s,class_name:enrollment.classrooms?.name||"",school_name:enrollment.schools?.name||""}}});
+   const {data,error}=await client.rpc("webmaster_student_directory",{p_academic_year:currentAcademicYear()});if(error)throw error;
+   rows=(data||[]).map(s=>({id:s.student_id,title:[s.last_name,s.first_name].filter(Boolean).join(" ")||"Élève sans nom",subtitle:s.school_name||"",data:{...s,id:s.student_id,class_name:s.class_name||"",school_name:s.school_name||"",school_history:Array.isArray(s.school_history)?s.school_history:[]}}));
   }else if(type==="parents"){
    const {data,error}=await client.from("profiles").select("user_id,display_name,first_name,last_name,phone,avatar_url,school_id,role").eq("role","parent").order("display_name",{ascending:true}).limit(5000);if(error)throw error;
    const schoolIds=[...new Set((data||[]).map(p=>p.school_id).filter(Boolean))];let schoolMap=new Map();
@@ -3342,13 +3344,25 @@ async function openWebmasterDirectory(type){
 }
 window.__ws241OpenDirectory=openWebmasterDirectory;
 window.__ws241CloseDirectory=closeWebmasterDirectory;
+function openWebmasterStudentProfile(studentId){
+ const row=webmasterDirectoryRows.find(r=>String(r.id)===String(studentId));if(!row)return;
+ const d=row.data||{},history=d.school_history||[],years=new Set(history.map(h=>h.academic_year).filter(Boolean));
+ const age=d.birth_date?(()=>{const b=new Date(d.birth_date+"T00:00:00"),n=new Date();let y=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))y--;return y>=0?y+" ans":"—"})():"—";
+ const repeated=new Map();history.forEach(h=>{if(h.school_id&&h.grade_level){const k=h.school_id+"|"+h.grade_level;repeated.set(k,(repeated.get(k)||0)+1)}});
+ const repeatCount=[...repeated.values()].reduce((sum,n)=>sum+Math.max(0,n-1),0);
+ const detail=$("webmasterDirectoryDetail"),list=$("webmasterDirectoryList");
+ const historyHtml=history.length?'<div class="wd-history">'+history.map(h=>'<div class="wd-history-row"><strong>'+escapeHtml(h.academic_year||"Année non renseignée")+'</strong><span>'+escapeHtml(h.school_name||"Établissement")+' · '+escapeHtml(h.class_name||"Classe non renseignée")+'</span><small>'+escapeHtml(h.status||"")+'</small></div>').join("")+'</div>':'<p>Aucun historique d’inscription disponible.</p>';
+ const photo=d.photo_url?'<div class="wd-student-photo"><img src="'+escapeHtml(d.photo_url)+'" alt="Photo de '+escapeHtml(row.title)+'"></div>':'';
+ detail.innerHTML='<h3>'+escapeHtml(row.title)+'</h3>'+photo+'<div class="wd-detail-grid"><div class="wd-detail-item"><small>Matricule</small><strong>'+escapeHtml(d.student_number||"Non renseigné")+'</strong></div><div class="wd-detail-item"><small>Âge</small><strong>'+escapeHtml(age)+'</strong></div><div class="wd-detail-item"><small>Établissement actuel</small><strong>'+escapeHtml(d.school_name||"Non renseigné")+'</strong></div><div class="wd-detail-item"><small>Classe actuelle</small><strong>'+escapeHtml(d.class_name||"Non renseignée")+'</strong></div><div class="wd-detail-item"><small>Années d’inscription enregistrées</small><strong>'+years.size+'</strong></div><div class="wd-detail-item"><small>Redoublements détectables dans l’historique</small><strong>'+repeatCount+'</strong></div></div><h4>Parcours scolaire</h4>'+historyHtml+'<p class="wd-privacy-note">Les notes, moyennes détaillées et devoirs ne sont pas accessibles dans cet espace Webmaster. Les résultats annuels de passage ou d’échec seront affichés lorsqu’ils seront enregistrés dans le suivi officiel des années scolaires.</p>';
+ list.classList.add("hidden");detail.classList.remove("hidden");$("webmasterDirectoryTitle").textContent=row.title;$("webmasterDirectoryBack").classList.remove("hidden");$("webmasterDirectoryBack").textContent="← Liste des élèves";
+}
 function openWebmasterDirectoryDetail(index){
  const row=webmasterDirectoryRows[index];if(!row)return;if(webmasterDirectoryType==="schools"){closeWebmasterDirectory();openSchoolProfile(row.id);return}
  const detail=$("webmasterDirectoryDetail"),list=$("webmasterDirectoryList"),d=row.data||{},fields=[];
  const add=(label,value)=>fields.push('<div class="wd-detail-item"><small>'+escapeHtml(label)+'</small><strong>'+escapeHtml(value===null||value===undefined||value===""?"Non renseigné":String(value))+'</strong></div>');
  if(webmasterDirectoryType==="agents"){add("Prénom",d.first_name);add("Nom",d.last_name);add("Matricule",d.agent_code);add("Téléphone",d.phone);add("E-mail",d.email);add("Zone",d.zone);add("Statut",d.status);add("Compte",d.account_status);add("Contrat",d.contract_status);add("Créé le",d.created_at?new Date(d.created_at).toLocaleDateString("fr-FR"):"Non renseigné")}
  else if(webmasterDirectoryType==="staff"){add("Nom complet",row.title);add("Fonction",roleName(d.role,d.gender||d.civility)||d.role);add("Établissement",d.school_name);add("Téléphone",d.phone);add("E-mail",d.email);if(d.avatar_url)fields.unshift('<div style="grid-column:1/-1;text-align:center"><img src="'+escapeHtml(d.avatar_url)+'" alt="" style="width:88px;height:88px;border-radius:50%;object-fit:cover"></div>')}
- else if(webmasterDirectoryType==="students"){add("Nom complet",row.title);add("Matricule",d.student_number);add("Date de naissance",d.birth_date);add("Genre",d.gender);add("Inscription(s)",(d.student_enrollments||[]).map(e=>(e.schools?.name||"Établissement")+" · "+(e.classrooms?.name||"Classe")+" · "+(e.academic_year||"")).join(" ; "))}
+ else if(webmasterDirectoryType==="students"){openWebmasterStudentProfile(row.id);return}
  else if(webmasterDirectoryType==="parents"){add("Nom complet",row.title);add("Téléphone",d.phone);add("E-mail",d.email);add("Établissement(s)",(d.school_names||[]).join(", "));if(d.avatar_url)fields.unshift('<div style="grid-column:1/-1;text-align:center"><img src="'+escapeHtml(d.avatar_url)+'" alt="" style="width:88px;height:88px;border-radius:50%;object-fit:cover"></div>')}
  $("webmasterDirectoryTitle").textContent=row.title;detail.innerHTML='<h3 style="margin:0 0 8px">'+escapeHtml(row.title)+'</h3><div class="wd-detail-grid">'+fields.join("")+'</div>';
  list.classList.add("hidden");detail.classList.remove("hidden");$("webmasterDirectoryBack").classList.remove("hidden");
