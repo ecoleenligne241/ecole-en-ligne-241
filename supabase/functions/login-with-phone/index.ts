@@ -21,11 +21,12 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const matricule = String(body.agent_matricule || "").trim().toUpperCase();
     const rawIdentifier = String(body.phone || "").trim().toUpperCase();
+    const agentIdentifier = /^(?:EEL-AG[0-9]+|AGT-[0-9]{4}-[0-9]{4})$/.test(rawIdentifier) ? rawIdentifier : matricule;
     const schoolLoginCode = /^G[1-9]-[0-9]{3}[A-Z]$/.test(rawIdentifier) ? rawIdentifier : "";
     const normalized = String(body.phone || "").replace(/\D/g, "");
     const secret = String(body.password || "");
     const temporaryCode = String(body.temporary_code || "").trim().toUpperCase();
-    const isAgentLogin = /^EEL-AG[0-9]+$/.test(matricule);
+    const isAgentLogin = /^(?:EEL-AG[0-9]+|AGT-[0-9]{4}-[0-9]{4})$/.test(agentIdentifier);
     if ((!isAgentLogin && !schoolLoginCode && normalized.length < 8) || (schoolLoginCode && temporaryCode) || (!secret && !temporaryCode) || secret.length > 256 || temporaryCode.length > 32) {
       return badLogin();
     }
@@ -105,9 +106,15 @@ Deno.serve(async (req: Request) => {
     }
 
     if (isAgentLogin) {
-      const { data: agent, error: agentError } = await admin.from("commercial_agents")
-        .select("auth_user_id,contract_status,account_status").eq("matricule", matricule).maybeSingle();
-      if (agentError || !agent?.auth_user_id || agent.contract_status !== "accepted" || agent.account_status !== "active") return badLogin();
+      const agentLookup = admin.from("commercial_agents").select("auth_user_id,contract_status,account_status");
+      const { data: agent, error: agentError } = await (agentIdentifier.startsWith("AGT-")
+        ? agentLookup.eq("agent_code", agentIdentifier)
+        : agentLookup.eq("matricule", agentIdentifier)).maybeSingle();
+      // Un agent dont le contrat est en attente doit pouvoir se connecter pour le lire et choisir.
+      // Un compte refusé (paused) ou retiré reste bloqué.
+      if (agentError || !agent?.auth_user_id ||
+          !["pending_contract", "active"].includes(agent.account_status) ||
+          !["pending", "accepted"].includes(agent.contract_status)) return badLogin();
       userId = agent.auth_user_id;
     } else if (schoolLoginCode) {
       const { data: school, error: schoolError } = await admin.from("schools")
