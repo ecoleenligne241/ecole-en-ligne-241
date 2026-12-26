@@ -203,10 +203,10 @@ async function loadWebmasterPosts(){
  const host=$("webmasterPostFeed"),status=$("webmasterPostStatus");
  if(!host||!status)return;
  host.innerHTML='<div class="empty">Chargement des postes…</div>';
- status.textContent="Récupération des affectations actives du personnel…";
+ status.textContent="Récupération des fonctions et des personnes affectées dans tous les établissements…";
  try{
   const {data:assignments,error}=await client.from("staff_assignments")
-   .select("id,school_id,position_title,is_active,ended_at")
+   .select("id,user_id,school_id,position_title,is_active,ended_at")
    .eq("is_active",true).is("ended_at",null)
    .not("position_title","is",null).order("position_title",{ascending:true}).limit(5000);
   if(error)throw error;
@@ -217,24 +217,30 @@ async function loadWebmasterPosts(){
    return;
   }
   const schoolIds=[...new Set(valid.map(a=>a.school_id).filter(Boolean))];
-  const {data:schools,error:schoolError}=await client.from("schools").select("id,name").in("id",schoolIds);
-  if(schoolError)throw schoolError;
-  const names=Object.fromEntries((schools||[]).map(s=>[s.id,s.name]));
+  const userIds=[...new Set(valid.map(a=>a.user_id).filter(Boolean))];
+  const [schoolsRes,profilesRes]=await Promise.all([
+   client.from("schools").select("id,name").in("id",schoolIds),
+   client.from("profiles").select("user_id,display_name,first_name,last_name,role,gender,civility,avatar_url,phone,school_id").in("user_id",userIds)
+  ]);
+  if(schoolsRes.error)throw schoolsRes.error;
+  if(profilesRes.error)throw profilesRes.error;
+  const schools=new Map((schoolsRes.data||[]).map(s=>[s.id,s.name]));
+  const people=new Map((profilesRes.data||[]).map(p=>[p.user_id,p]));
   const grouped=new Map();
   valid.forEach(a=>{
-   const title=String(a.position_title).trim();
-   const key=title.toLocaleLowerCase("fr-FR");
-   if(!grouped.has(key))grouped.set(key,{title,count:0,schools:new Map()});
-   const item=grouped.get(key);item.count++;
-   const schoolName=names[a.school_id]||"Établissement non identifié";
-   item.schools.set(schoolName,(item.schools.get(schoolName)||0)+1);
+   const title=String(a.position_title).trim(),key=title.toLocaleLowerCase("fr-FR");
+   if(!grouped.has(key))grouped.set(key,{title,people:[]});
+   const p=people.get(a.user_id);
+   const name=p?.display_name||[p?.first_name,p?.last_name].filter(Boolean).join(" ")||"Compte utilisateur";
+   grouped.get(key).people.push({user_id:a.user_id,name,school:schools.get(a.school_id)||"Établissement non identifié",role:p?.role||"",avatar_url:p?.avatar_url||""});
   });
   host.innerHTML=[...grouped.values()].sort((a,b)=>a.title.localeCompare(b.title,"fr")).map(item=>{
-   const schoolRows=[...item.schools.entries()].sort((a,b)=>a[0].localeCompare(b[0],"fr"))
-    .map(([name,count])=>'<li><span>'+escapeHtml(name)+'</span><strong>'+count+'</strong></li>').join("");
-   return '<article class="webmaster-post-card webmaster-position-card"><div class="webmaster-post-meta"><strong>'+escapeHtml(item.title)+'</strong><span>'+item.count+' personne(s)</span></div><ul class="webmaster-position-schools">'+schoolRows+'</ul></article>';
+   const rows=item.people.sort((a,b)=>a.school.localeCompare(b.school,"fr")||a.name.localeCompare(b.name,"fr")).map(person=>
+    '<li><span><button type="button" class="webmaster-profile-link" data-webmaster-profile="'+escapeHtml(person.user_id||"")+'">'+escapeHtml(person.name)+'</button><small>'+escapeHtml(person.school)+'</small></span><small>'+escapeHtml(roleName(person.role)||"Personnel")+'</small></li>'
+   ).join("");
+   return '<article class="webmaster-post-card webmaster-position-card"><div class="webmaster-post-meta"><strong>'+escapeHtml(item.title)+'</strong><span>'+item.people.length+' personne(s)</span></div><ul class="webmaster-position-schools">'+rows+'</ul></article>';
   }).join("");
-  status.textContent=grouped.size+" fonction(s) distincte(s) · "+valid.length+" affectation(s) active(s), regroupées par fonction et établissement.";
+  status.textContent=grouped.size+" fonction(s) distincte(s) · "+valid.length+" affectation(s) active(s), avec les noms des personnes et leurs établissements.";
  }catch(error){
   host.innerHTML='<div class="empty">Impossible de charger les postes de la plateforme.</div>';
   status.textContent="Erreur : "+(error?.message||"chargement indisponible");
