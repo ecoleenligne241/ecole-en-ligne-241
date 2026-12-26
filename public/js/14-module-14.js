@@ -125,7 +125,7 @@ function subscribeRealtime(){
 }
 function openMessaging(){
  if(opening)return;opening=true;try{
-  if(!uid()||!ensureUI())return;const host=$("messagingHubPanel");document.querySelectorAll("[data-nav-page]").forEach(el=>{if(el!==host)el.classList.add("hidden")});host.classList.remove("hidden");
+  if(!uid()||!ensureUI())return;const host=$("messagingHubPanel");document.querySelectorAll("[data-nav-page]").forEach(el=>{if(el!==host)el.classList.add("hidden")});host.classList.remove("hidden","ws-page-hidden");host.style.setProperty("display","flex","important");host.style.setProperty("visibility","visible","important");host.style.setProperty("opacity","1","important");host.style.setProperty("position","relative","important");host.style.setProperty("z-index","1","important");
   const view=isWM()?"webmasterView":"memberView";["webmasterView","memberView"].forEach(id=>$(id)?.classList.toggle("hidden",id!==view));$("studentWorkspace")?.classList.add("hidden");document.body.classList.add("dashboard-fixed");document.body.classList.toggle("webmaster-dashboard",isWM());document.body.classList.toggle("member-dashboard",!isWM());
   subscribeRealtime();if(!booted){booted=true;refreshTimer=setInterval(()=>{if(!document.hidden&&uid()&&!busy)void refreshAll()},30000)}void refreshAll();
  }finally{opening=false}
