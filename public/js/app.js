@@ -3280,8 +3280,8 @@ function renderWebmasterDirectoryRows(){
   const age=birth=>{if(!birth)return "—";const d=new Date(birth+"T00:00:00");if(Number.isNaN(d.getTime()))return "—";const now=new Date();let n=now.getFullYear()-d.getFullYear();if(now.getMonth()<d.getMonth()||(now.getMonth()===d.getMonth()&&now.getDate()<d.getDate()))n--;return n>=0?n+" ans":"—"};
   if(!webmasterStudentSchoolFilter){
    const groups=new Map();rows.forEach(r=>{const id=r.data?.school_id;if(!id)return;const current=groups.get(id)||{name:r.data.school_name||"Établissement",count:0};current.count++;groups.set(id,current)});
-   const total=rows.length;
-   host.innerHTML='<p class="wd-total-count"><strong>'+total.toLocaleString("fr-FR")+'</strong> élève(s) inscrit(s) dans tous les établissements</p>'+(groups.size?[...groups].sort((a,b)=>a[1].name.localeCompare(b[1].name,"fr")).map(([id,item])=>'<button type="button" class="wd-row" data-student-school="'+escapeHtml(id)+'"><span><strong>'+escapeHtml(item.name)+'</strong><small>Effectif de l’établissement</small></span><strong>'+item.count+'</strong></button>').join(""):'<div class="empty">Aucun élève inscrit pour l’année scolaire en cours.</div>');
+   const total=new Set(rows.map(r=>r.data?.student_id).filter(Boolean)).size;
+   host.innerHTML='<div class="wd-total-count"><h2>Élèves global</h2><strong>'+total.toLocaleString("fr-FR")+'</strong></div>'+(groups.size?[...groups].sort((a,b)=>a[1].name.localeCompare(b[1].name,"fr")).map(([id,item])=>'<button type="button" class="wd-row" data-student-school="'+escapeHtml(id)+'"><span><strong>'+escapeHtml(item.name)+'</strong></span><strong>'+item.count+'</strong></button>').join(""):'<div class="empty">Aucun élève inscrit pour l’année scolaire en cours.</div>');
    host.querySelectorAll("[data-student-school]").forEach(button=>button.addEventListener("click",()=>{webmasterStudentSchoolFilter=button.dataset.studentSchool;showWebmasterDirectoryList()}));return;
   }
   const schoolRows=rows.filter(r=>r.data?.school_id===webmasterStudentSchoolFilter);
