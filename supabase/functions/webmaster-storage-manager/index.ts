@@ -111,7 +111,9 @@ Deno.serve(async (req: Request) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!supabaseUrl || !serviceKey) return reply({ error: "Configuration serveur incomplète." }, 500);
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const token = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    const authorization = (req.headers.get("Authorization") || "").trim();
+    // Accepte l'en-tête Bearer standard et évite de transmettre le préfixe au contrôle Auth.
+    const token = authorization.replace(/^Bearer\s+/i, "").trim();
     if (!token) return reply({ error: "Connexion requise." }, 401);
     const { data: authData, error: authError } = await admin.auth.getUser(token);
     if (authError || !authData.user) return reply({ error: "Session invalide." }, 401);
