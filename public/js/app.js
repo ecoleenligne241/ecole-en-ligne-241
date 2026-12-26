@@ -3878,3 +3878,29 @@ document.addEventListener("click",event=>{
 const sharedLogoutButton=$("drawerLogout");
 if(sharedLogoutButton){sharedLogoutButton.type="button";sharedLogoutButton.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();void logout()})}
 (async()=>{const {data}=await client.auth.getSession();await loadPlatformOpeningImage();await loadSchools();if(data.session)await renderSession(data.session.user)})().catch(err=>{console.error("Initialisation Web School 241 :",err);show("loginView");error("loginError","Le chargement a rencontré un problème. Actualise la page et réessaie.")});
+
+
+/* CODE 00 — Neutraliser les commandes de retour/fermeture dans tous les en-têtes,
+   quel que soit le rôle ou la page affichée. La navigation reste assurée par
+   le menu principal et le bouton Retour natif de l’appareil. */
+(function(){
+ const navHeaderSelector=".wd-head,.dashhead,.sectionhead,.notification-page-head";
+ const isNavigationLabel=value=>/^(?:←\s*)?(?:accueil|retour(?:\s+.*)?|fermer)$/i.test(String(value||"").replace(/\s+/g," ").trim());
+ function hideHeaderNavigation(root){
+  const headers=[];
+  if(root?.matches?.(navHeaderSelector))headers.push(root);
+  root?.querySelectorAll?.(navHeaderSelector).forEach(node=>headers.push(node));
+  headers.forEach(header=>header.querySelectorAll("button").forEach(button=>{
+   const label=button.getAttribute("aria-label")||button.textContent||button.title||"";
+   if(!isNavigationLabel(label))return;
+   button.hidden=true;
+   button.setAttribute("aria-hidden","true");
+   button.tabIndex=-1;
+  }));
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>hideHeaderNavigation(document),{once:true});
+ else hideHeaderNavigation(document);
+ new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
+  if(node.nodeType===1)hideHeaderNavigation(node);
+ }))).observe(document.documentElement,{childList:true,subtree:true});
+})();
