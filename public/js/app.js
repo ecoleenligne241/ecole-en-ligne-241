@@ -2955,6 +2955,34 @@ async function loadSchoolMessaging(){
  });
  if(activeSchoolConversationId&&ids.includes(activeSchoolConversationId))await openSchoolConversation(activeSchoolConversationId,(conversations||[]).find(c=>c.id===activeSchoolConversationId)?.subject);
 }
+function messageContentMarkup(rawBody){
+ const body=String(rawBody||"");
+ const match=body.match(/^\[\[WS241_LOCATION:([-+]?\d+(?:\.\d+)?),([-+]?\d+(?:\.\d+)?)\]\](?:\n([\s\S]*))?$/);
+ if(!match)return '<div class="message-bubble-text">'+escapeHtml(body)+'</div>';
+ const lat=Number(match[1]),lng=Number(match[2]),caption=match[3]||"Position partagée";
+ if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return '<div class="message-bubble-text">Position partagée invalide.</div>';
+ const d=.004,bbox=[lng-d,lat-d,lng+d,lat+d].join("%2C"),mapUrl="https://www.openstreetmap.org/?mlat="+lat+"&mlon="+lng+"#map=16/"+lat+"/"+lng;
+ const embed="https://www.openstreetmap.org/export/embed.html?bbox="+bbox+"&layer=mapnik&marker="+lat+"%2C"+lng;
+ return '<div class="message-location-card"><div class="message-location-caption">📍 '+escapeHtml(caption)+'</div><iframe title="Carte de la position partagée" loading="lazy" referrerpolicy="no-referrer" src="'+embed+'"></iframe><a href="'+mapUrl+'" target="_blank" rel="noopener noreferrer">Ouvrir la carte</a></div>';
+}
+async function shareCurrentMessageLocation(kind,conversationId,schoolId,subject,button){
+ if(!navigator.geolocation){alert("La géolocalisation n’est pas disponible sur cet appareil.");return}
+ if(!window.isSecureContext){alert("Le partage de position nécessite une connexion sécurisée HTTPS.");return}
+ button.disabled=true;const previous=button.textContent;button.textContent="Localisation…";
+ try{
+  const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:30000}));
+  const lat=Number(position.coords.latitude.toFixed(6)),lng=Number(position.coords.longitude.toFixed(6));
+  const row={conversation_id:conversationId,sender_id:currentUser.id,body:"[[WS241_LOCATION:"+lat+","+lng+"]]\nMa position"};
+  if(kind==="school")row.school_id=schoolId;
+  const {error}=await client.from(kind==="school"?"school_messages":"platform_messages").insert(row);
+  if(error)throw error;
+  if(kind==="school"){await openSchoolConversation(conversationId,subject);await loadSchoolMessaging()}
+  else{await openPlatformConversation(conversationId,subject);await loadPlatformMessaging()}
+ }catch(err){
+  const message=err?.code===1?"Autorise l’accès à ta position dans les réglages du navigateur.":err?.code===2?"Position introuvable. Vérifie le GPS et réessaie.":err?.code===3?"La localisation a pris trop de temps. Réessaie.":(err?.message||"Impossible de partager la position.");
+  alert("Partage de position impossible : "+message);
+ }finally{button.disabled=false;button.textContent=previous}
+}
 async function openSchoolConversation(conversationId,subject){
  activeSchoolConversationId=conversationId;
  await client.from("school_conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",conversationId).eq("user_id",currentUser.id);
@@ -2968,7 +2996,7 @@ async function openSchoolConversation(conversationId,subject){
  let html='<div class="message-thread-head"><button type="button" class="message-back-button" data-message-back aria-label="Retour aux conversations">‹</button><div><b>'+escapeHtml(subject||"Conversation")+'</b><small>Conversation privée</small></div><span class="message-online-dot" aria-label="Messagerie active"></span></div><div class="message-thread-body" id="schoolMessageThreadBody">';
  for(const m of messages||[]){
   const mine=m.sender_id===currentUser.id,author=people.find(p=>p.user_id===m.sender_id)||(mine?currentProfile:null);
-  html+='<div class="message-bubble'+(mine?" mine":"")+'">'+messageAuthorMarkup(author,mine)+'<div class="message-bubble-text">'+escapeHtml(m.body)+'</div>';
+  html+='<div class="message-bubble'+(mine?" mine":"")+'">'+messageAuthorMarkup(author,mine)+messageContentMarkup(m.body);
   if(m.shared_post_id){
    const {data:post}=await client.from("blog_posts").select("caption,image_path").eq("id",m.shared_post_id).maybeSingle();
    if(post?.image_path){const {data:signed}=await client.storage.from("school-blog").createSignedUrl(post.image_path,3600);if(signed?.signedUrl)html+='<img src="'+escapeHtml(signed.signedUrl)+'" alt="Photo partagée">'}
@@ -2976,10 +3004,11 @@ async function openSchoolConversation(conversationId,subject){
   }
   html+='<small>'+new Date(m.created_at).toLocaleString("fr-FR")+'</small></div>';
  }
- html+='</div><div class="message-emoji-tools" aria-label="Émojis rapides">'+["😀","😂","😊","😍","🙏","👏","👍","❤️","🎉","😢","🤔","📚"].map(e=>'<button type="button" data-message-emoji="'+e+'" aria-label="Ajouter '+e+'">'+e+'</button>').join("")+'</div><form id="schoolMessageForm" class="message-compose"><input name="message" maxlength="5000" placeholder="'+(pendingSharedPostId?"Ajouter un message avec la photo…":"Écrire un message…")+'"><button class="btn primary message-send-icon" type="submit" aria-label="Envoyer" title="Envoyer">➤</button></form>';
+ html+='</div><div class="message-emoji-tools" aria-label="Émojis rapides">'+["😀","😂","😊","😍","🙏","👏","👍","❤️","🎉","😢","🤔","📚"].map(e=>'<button type="button" data-message-emoji="'+e+'" aria-label="Ajouter '+e+'">'+e+'</button>').join("")+'</div><div class="message-compose-tools"><button type="button" class="btn secondary message-location-button" id="schoolShareLocation">📍 Position</button></div><form id="schoolMessageForm" class="message-compose"><input name="message" maxlength="5000" placeholder="'+(pendingSharedPostId?"Ajouter un message avec la photo…":"Écrire un message…")+'"><button class="btn primary message-send-icon" type="submit" aria-label="Envoyer" title="Envoyer">➤</button></form>';
  $("schoolMessageThread").innerHTML=html;
  const body=$("schoolMessageThreadBody");body.scrollTop=body.scrollHeight;
  $("schoolMessageThread").querySelectorAll("[data-message-emoji]").forEach(btn=>btn.addEventListener("click",()=>{const input=$("schoolMessageForm")?.elements.message;if(!input)return;const a=input.selectionStart??input.value.length,b=input.selectionEnd??input.value.length,emoji=btn.dataset.messageEmoji;input.value=input.value.slice(0,a)+emoji+input.value.slice(b);input.focus();input.setSelectionRange(a+emoji.length,a+emoji.length)}));
+ $("schoolShareLocation")?.addEventListener("click",e=>shareCurrentMessageLocation("school",conversationId,messagingSchoolId(),subject,e.currentTarget));
  $("schoolMessageForm").addEventListener("submit",async e=>{
   e.preventDefault();const input=e.currentTarget.elements.message,bodyText=input.value.trim(),shared=pendingSharedPostId;
   if(!bodyText&&!shared)return;
@@ -3085,10 +3114,11 @@ async function openPlatformConversation(id,subject){
  const ids=(members||[]).map(x=>x.user_id),self={...currentProfile,user_id:currentUser.id,display_name:currentProfile?.display_name||currentUser?.email||"Mon compte"},people=[self,...platformMessageContacts].filter((p,i,a)=>ids.includes(p.user_id)&&a.findIndex(x=>x.user_id===p.user_id)===i);
  const {data:msgs,error}=await client.from("platform_messages").select("id,sender_id,body,created_at").eq("conversation_id",id).order("created_at",{ascending:true}).limit(150);if(error){$("platformMessageThread").textContent=error.message;return}
  let html='<div class="message-thread-head"><button type="button" class="message-back-button" data-message-back aria-label="Retour aux conversations">‹</button><div><b>'+escapeHtml(subject||"Échange officiel")+'</b><small>Correspondance officielle</small></div><span class="message-online-dot" aria-label="Messagerie active"></span></div><div class="message-thread-body" id="platformMessageThreadBody">';
- for(const m of msgs||[]){const mine=m.sender_id===currentUser.id,a=people.find(p=>p.user_id===m.sender_id)||(mine?self:null);html+='<div class="message-bubble'+(mine?" mine":"")+'">'+messageAuthorMarkup(a,mine)+'<div class="message-bubble-text">'+escapeHtml(m.body)+'</div><small>'+new Date(m.created_at).toLocaleString("fr-FR")+'</small></div>'}
- html+='</div><div class="message-emoji-tools">'+["😀","😊","🙏","👏","👍","❤️","📚","📄"].map(e=>'<button type="button" data-platform-emoji="'+e+'">'+e+'</button>').join("")+'</div><form id="platformMessageForm" class="message-compose"><input name="message" maxlength="5000" placeholder="Écrire un message officiel…" required><button class="btn primary message-send-icon" type="submit" aria-label="Envoyer" title="Envoyer">➤</button></form>';
+ for(const m of msgs||[]){const mine=m.sender_id===currentUser.id,a=people.find(p=>p.user_id===m.sender_id)||(mine?self:null);html+='<div class="message-bubble'+(mine?" mine":"")+'">'+messageAuthorMarkup(a,mine)+messageContentMarkup(m.body)+'<small>'+new Date(m.created_at).toLocaleString("fr-FR")+'</small></div>'}
+ html+='</div><div class="message-emoji-tools">'+["😀","😊","🙏","👏","👍","❤️","📚","📄"].map(e=>'<button type="button" data-platform-emoji="'+e+'">'+e+'</button>').join("")+'</div><div class="message-compose-tools"><button type="button" class="btn secondary message-location-button" id="platformShareLocation">📍 Position</button></div><form id="platformMessageForm" class="message-compose"><input name="message" maxlength="5000" placeholder="Écrire un message officiel…" required><button class="btn primary message-send-icon" type="submit" aria-label="Envoyer" title="Envoyer">➤</button></form>';
  $("platformMessageThread").innerHTML=html;$("platformMessagingPanel")?.classList.remove("message-inbox-open");$("platformMessagingPanel")?.classList.add("message-thread-open");const body=$("platformMessageThreadBody");body.scrollTop=body.scrollHeight;
  $("platformMessageThread").querySelectorAll("[data-platform-emoji]").forEach(b=>b.onclick=()=>{const i=$("platformMessageForm")?.elements.message;if(!i)return;const a=i.selectionStart??i.value.length,z=i.selectionEnd??i.value.length,e=b.dataset.platformEmoji;i.value=i.value.slice(0,a)+e+i.value.slice(z);i.focus();i.setSelectionRange(a+e.length,a+e.length)});
+ $("platformShareLocation")?.addEventListener("click",e=>shareCurrentMessageLocation("platform",id,null,subject,e.currentTarget));
  $("platformMessageForm").onsubmit=async e=>{e.preventDefault();const input=e.currentTarget.elements.message,bodyText=input.value.trim();if(!bodyText)return;const b=e.currentTarget.querySelector("button");b.disabled=true;const {error:se}=await client.from("platform_messages").insert({conversation_id:id,sender_id:currentUser.id,body:bodyText});b.disabled=false;if(se){alert("Message non envoyé : "+se.message);return}await openPlatformConversation(id,subject);await loadPlatformMessaging()};
  if(platformMessagingLiveChannel)client.removeChannel(platformMessagingLiveChannel);platformMessagingLiveChannel=client.channel("platform-messages-"+id).on("postgres_changes",{event:"INSERT",schema:"public",table:"platform_messages",filter:"conversation_id=eq."+id},()=>openPlatformConversation(id,subject)).subscribe();
 }
