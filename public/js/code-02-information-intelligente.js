@@ -26,3 +26,95 @@ function activateCards(){
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",activateCards);else activateCards();
 new MutationObserver(activateCards).observe(document.body,{childList:true,subtree:true});
 })();
+/* CODE 01 — transversale 241 permanente et défilement global */
+(()=>{
+ "use strict";
+ if(window.__ws241Code01Installed)return;
+ window.__ws241Code01Installed=true;
+ const css=`
+ :is(body.dashboard-fixed,body.webmaster-dashboard,body.member-dashboard){
+   --ws-top-height:50px!important;
+   --ws-ribbon-height:27px!important;
+   height:auto!important;min-height:100dvh!important;max-height:none!important;
+   overflow-x:hidden!important;overflow-y:auto!important;
+   overscroll-behavior-y:auto!important;
+ }
+ :is(body.dashboard-fixed,body.webmaster-dashboard,body.member-dashboard) .shell{
+   height:auto!important;min-height:100dvh!important;max-height:none!important;
+   overflow:visible!important;
+ }
+ :is(body.dashboard-fixed,body.webmaster-dashboard,body.member-dashboard) .top{
+   position:fixed!important;top:0!important;left:0!important;right:0!important;
+   width:100%!important;z-index:100010!important;
+ }
+ :is(body.dashboard-fixed,body.webmaster-dashboard,body.member-dashboard) .top::after{
+   z-index:2!important;
+ }
+ :is(body.dashboard-fixed,body.webmaster-dashboard,body.member-dashboard) #activeSectionRibbon:not(.hidden){
+   display:flex!important;position:fixed!important;
+   top:calc(var(--ws-top-height,50px) + 2px)!important;
+   left:0!important;right:0!important;width:100%!important;
+   height:var(--ws-ribbon-height,27px)!important;min-height:var(--ws-ribbon-height,27px)!important;
+   flex:0 0 var(--ws-ribbon-height,27px)!important;
+   z-index:100009!important;pointer-events:none!important;
+   background:linear-gradient(90deg,#fff 0%,#fff 100%)!important;
+   box-shadow:0 2px 8px rgba(20,60,40,.10)!important;
+ }
+ :is(body.dashboard-fixed,body.webmaster-dashboard,body.member-dashboard) main{
+   height:auto!important;min-height:calc(100dvh - var(--ws-top-height,50px) - var(--ws-ribbon-height,27px))!important;
+   max-height:none!important;overflow:visible!important;
+   padding-top:calc(var(--ws-top-height,50px) + var(--ws-ribbon-height,27px) + 8px)!important;
+   padding-bottom:32px!important;
+ }
+ :is(body.dashboard-fixed,body.webmaster-dashboard,body.member-dashboard) main>section:not(.hidden),
+ :is(body.dashboard-fixed,body.webmaster-dashboard,body.member-dashboard) main>section>.panel[data-nav-page],
+ :is(body.dashboard-fixed,body.webmaster-dashboard,body.member-dashboard) main>section>#studentWorkspace{
+   height:auto!important;min-height:0!important;max-height:none!important;
+   overflow:visible!important;overscroll-behavior:auto!important;
+   touch-action:pan-y!important;
+ }
+ :is(body.dashboard-fixed,body.webmaster-dashboard,body.member-dashboard) .active-section-ribbon{
+   align-items:center!important;justify-content:center!important;
+   white-space:nowrap!important;overflow:hidden!important;
+ }
+ @media(max-width:600px){
+   :is(body.dashboard-fixed,body.webmaster-dashboard,body.member-dashboard){--ws-top-height:50px!important;--ws-ribbon-height:25px!important}
+   :is(body.dashboard-fixed,body.webmaster-dashboard,body.member-dashboard) main{padding-top:calc(var(--ws-top-height,50px) + var(--ws-ribbon-height,25px) + 7px)!important}
+ }
+ `;
+ const style=document.createElement("style");style.id="ws241-code01-fixed-navigation";style.textContent=css;document.head.appendChild(style);
+ const ribbon=document.getElementById("activeSectionRibbon");
+ const norm=s=>(s||"").toString().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+ function roleLabel(){
+   const role=document.getElementById("drawerRole")?.textContent?.trim()||"";
+   const all=norm(role+" "+(document.getElementById("topAccountLabel")?.textContent||""));
+   if(/webmaster|administrateur global/.test(all))return "ESPACE WEBMASTER";
+   if(/fondateur|fondatrice/.test(all))return "ESPACE FONDATEUR";
+   if(/directeur|directrice/.test(all))return "ESPACE DIRECTEUR";
+   if(/secretaire|secrétariat/.test(all))return "ESPACE SECRÉTAIRE";
+   if(/enseignant|enseignante|professeur/.test(all))return "ESPACE ENSEIGNANT";
+   if(/agent/.test(all))return "ESPACE AGENT";
+   if(/parent|maman|papa|famille/.test(all))return "ESPACE PARENT";
+   if(/eleve|etudiant/.test(all))return "ESPACE ÉLÈVE";
+   if(/comptable|comptabilite/.test(all))return "ESPACE COMPTABILITÉ";
+   if(/surveillant|vie scolaire/.test(all))return "ESPACE VIE SCOLAIRE";
+   if(role)return ("ESPACE "+role).toLocaleUpperCase("fr-FR");
+   return "ESPACE UTILISATEUR";
+ }
+ function updateRibbon(){
+   if(!ribbon)return;
+   const body=document.body;
+   const authenticated=body.classList.contains("dashboard-fixed")||body.classList.contains("webmaster-dashboard")||body.classList.contains("member-dashboard");
+   const login=document.getElementById("loginView");
+   const loginVisible=login&&!login.classList.contains("hidden");
+   if(!authenticated||loginVisible){ribbon.classList.add("hidden");return}
+   ribbon.textContent=roleLabel();
+   ribbon.classList.remove("hidden");
+   ribbon.setAttribute("aria-label","Vous êtes dans "+ribbon.textContent);
+ }
+ updateRibbon();
+ const observer=new MutationObserver(updateRibbon);
+ observer.observe(document.body,{attributes:true,attributeFilter:["class"],childList:true,subtree:true,characterData:true});
+ window.addEventListener("pageshow",updateRibbon);
+ window.addEventListener("resize",updateRibbon,{passive:true});
+})();
