@@ -395,7 +395,6 @@ function setupQuickNav(view){
    }else if(page==="staff-directory"){
     openWebmasterDirectory("staff");
    }else if(page==="post"){
-    loadWebmasterSchoolStaffDirectory();
     const postPanel=$("webmasterPostPanel");
     if(postPanel){postPanel.classList.remove("hidden");postPanel.style.removeProperty("display");postPanel.style.setProperty("display","block","important");}
     loadWebmasterPosts();
