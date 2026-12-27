@@ -141,8 +141,9 @@ Deno.serve(async (req: Request) => {
       const { data: target, error: targetError } = await admin.from("profiles")
         .select("user_id,display_name,first_name,last_name,role,school_id,phone,phone_normalized")
         .eq("user_id", targetUserId).maybeSingle();
-      const resettableRoles = ["school_founder","school_director","school_staff","teacher"];
-      if (targetError || !target || !resettableRoles.includes(target.role)) return reply({ error: "Ce compte n'est pas un compte administrateur ou collaborateur réinitialisable." }, 404);
+      const schoolAdminResettableRoles = ["school_founder","school_director","school_staff","teacher"];
+      const webmasterResettable = isWebmaster && target && target.role !== "webmaster_admin";
+      if (targetError || !target || !(webmasterResettable || schoolAdminResettableRoles.includes(target.role))) return reply({ error: "Ce compte n'est pas réinitialisable par cet administrateur." }, 404);
       if (!isWebmaster && (!schoolId || target.school_id !== schoolId)) return reply({ error: "Vous ne pouvez gérer que les comptes de votre propre établissement." }, 403);
       if (target.user_id === auth.user.id) return reply({ error: "Vous ne pouvez pas réinitialiser votre propre compte depuis cette fiche." }, 403);
       if (target.role === "school_founder" && !isWebmaster) return reply({ error: "Seul le Webmaster peut réinitialiser le compte de la fondatrice." }, 403);
