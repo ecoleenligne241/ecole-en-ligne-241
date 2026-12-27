@@ -1,5 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
 
+const INITIAL_PASSWORD = Deno.env.get("WS241_INITIAL_PASSWORD")!;
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -70,10 +72,9 @@ Deno.serve(async (req: Request) => {
       const responsibleName = String(body.responsible_name || "").trim().slice(0,160);
       const responsibleEmail = String(body.responsible_email || "").trim().toLowerCase();
       const responsiblePhone = String(body.responsible_phone || "").trim().slice(0,40);
-      const password = String(body.responsible_password || "");
       const role = body.responsible_role === "school_founder" ? "school_founder" : "school_director";
-      if (!name || !responsibleName || !/^\S+@\S+\.\S+$/.test(responsibleEmail) || responsiblePhone.replace(/\D/g,"").length < 8 || password.length < 12) {
-        return reply({ error: "Nom de l’établissement, responsable, téléphone valide, e-mail et mot de passe de 12 caractères minimum sont obligatoires." }, 400);
+      if (!name || !responsibleName || !/^\S+@\S+\.\S+$/.test(responsibleEmail) || responsiblePhone.replace(/\D/g,"").length < 8) {
+        return reply({ error: "Nom de l’établissement, responsable, téléphone valide et e-mail obligatoires. Aucun mot de passe ne doit être saisi à la création." }, 400);
       }
       if (!["primary","secondary","combined","other"].includes(String(schoolInput.school_level || ""))) {
         return reply({ error: "Choisissez le type d’établissement." }, 400);
@@ -106,7 +107,7 @@ Deno.serve(async (req: Request) => {
       const { data: school, error: schoolError } = await admin.from("schools").insert(schoolPayload).select("id,name,school_code").single();
       if (schoolError || !school) return reply({ error: "Enregistrement de l’établissement impossible : " + (schoolError?.message || "aucun identifiant retourné") }, 400);
       const { data: created, error: createError } = await admin.auth.admin.createUser({
-        email: responsibleEmail, password, email_confirm: true,
+        email: responsibleEmail, password: INITIAL_PASSWORD, email_confirm: true,
         user_metadata: { display_name: responsibleName, school_name: name }
       });
       if (createError || !created?.user?.id) {
@@ -129,16 +130,16 @@ Deno.serve(async (req: Request) => {
         title: "Bienvenue dans votre établissement",
         message: "Votre compte responsable de " + name + " est créé. Connectez-vous avec le mot de passe initial remis par le Webmaster."
       });
-      return reply({ success: true, school_id: school.id, school_code: school.school_code, school_name: school.name, email: responsibleEmail, responsible_name: responsibleName });
+      return reply({ success: true, school_id: school.id, school_code: school.school_code, school_name: school.name, email: responsibleEmail, responsible_name: responsibleName, must_change_password: true });
     }
 
     if (body.action === "create-director") {
       if (!actor || actor.role !== "webmaster_admin" || actor.school_id !== null) return reply({ error: "Action réservée au Webmaster global connecté." }, 403);
-      const schoolId=String(body.school_id||""),first=String(body.first_name||"").trim(),last=String(body.last_name||"").trim(),email=String(body.email||"").trim().toLowerCase(),phone=String(body.phone||"").trim(),password=String(body.password||"");
-      if(!schoolId||!first||!last||!/^\S+@\S+\\.\S+$/.test(email)||password.length<12)return reply({error:"Établissement, prénom, nom, e-mail valide et mot de passe de 12 caractères minimum obligatoires."},400);
+      const schoolId=String(body.school_id||""),first=String(body.first_name||"").trim(),last=String(body.last_name||"").trim(),email=String(body.email||"").trim().toLowerCase(),phone=String(body.phone||"").trim();
+      if(!schoolId||!first||!last||!/^\S+@\S+\.\S+$/.test(email))return reply({error:"Établissement, prénom, nom et e-mail valide obligatoires. Aucun mot de passe ne doit être saisi à la création."},400);
       const {data:school,error:schoolError}=await admin.from("schools").select("id,name,status,deleted_at").eq("id",schoolId).is("deleted_at",null).single();
       if(schoolError||!school||school.status!=="active")return reply({error:"Établissement introuvable, supprimé ou inactif."},404);
-      const {data:created,error:createError}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{display_name:first+" "+last,school_name:school.name}});
+      const {data:created,error:createError}=await admin.auth.admin.createUser({email,password:INITIAL_PASSWORD,email_confirm:true,user_metadata:{display_name:first+" "+last,school_name:school.name}});
       if(createError||!created?.user?.id)return reply({error:createError?.message||"Création du compte directeur impossible."},400);
       const {error:profileError}=await admin.from("profiles").insert({user_id:created.user.id,display_name:first+" "+last,first_name:first,last_name:last,phone:phone||null,role:"school_director",school_id:schoolId,must_change_password:true});
       if(profileError){await admin.auth.admin.deleteUser(created.user.id);return reply({error:"Profil directeur non enregistré : "+profileError.message},500);}
