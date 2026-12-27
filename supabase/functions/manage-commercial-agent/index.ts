@@ -30,7 +30,17 @@ Deno.serve(async (req: Request) => {
     if (!actor) return reply({ error: "Profil Web School 241 introuvable." }, 403);
     const body = await req.json();
     const isWebmaster = actor.role === "webmaster_admin" && actor.school_id === null;
-    const canCreateAgents = isWebmaster || (!!actor.school_id && ["school_founder","school_director","school_staff"].includes(actor.role));
+    let isSecretary = false;
+    if (actor.role === "school_staff" && actor.school_id) {
+      const { data: secretaryAssignments } = await admin.from("staff_assignments")
+        .select("position_title,position_code").eq("school_id", actor.school_id)
+        .eq("user_id", actor.user_id).eq("is_active", true).is("service_schedule_id", null);
+      isSecretary = (secretaryAssignments || []).some((row: any) =>
+        /secr[ée]tariat|secr[ée]taire/i.test(String(row.position_title || "")) ||
+        String(row.position_code || "").toLowerCase() === "secretariat"
+      );
+    }
+    const canCreateAgents = isWebmaster || (!!actor.school_id && ["school_founder","school_director"].includes(actor.role)) || isSecretary;
     const requireWebmaster = () => isWebmaster ? null : "Action réservée au Webmaster global.";
     const agentResult = (payload: Record<string, unknown>, status = 200) =>
       reply({ ...payload, ...(status === 200 ? {} : { http_status: status }) }, 200);
