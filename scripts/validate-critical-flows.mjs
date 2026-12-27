@@ -49,6 +49,10 @@ assert.match(styles, /data-national-tone="yellow"/, "Le menu doit proposer l’a
 assert.match(styles, /data-national-tone="blue"/, "Le menu doit proposer l’accent bleu.");
 
 const agentRequests = readFileSync("supabase/functions/manage-commercial-agent/index.ts", "utf8");
+assert.match(agentRequests, /canCreateAgents = isWebmaster \|\| \(\!\!actor\.school_id && \["school_founder","school_director","school_staff"\]/, "Les administrateurs d’établissement autorisés peuvent créer un agent.");
+assert.match(agentRequests, /phone_normalized:normalizedPhone/, "La création d’agent enregistre le téléphone normalisé.");
+assert.match(agentRequests, /agentResult\(\{ success:true/, "Les résultats de création d’agent sont renvoyés dans une réponse JSON exploitable.");
+assert.match(agentRequests, /const makeDefaultPassword =/, "Le mot de passe provisoire est généré de manière sécurisée côté serveur.");
 const storageMigration = readFileSync("supabase/migrations/20261226105116_authorize_secure_school_storage_reallocation_rpc.sql", "utf8");
 assert.match(app, /webmaster-position-count/, "Les cartes de postes affichent uniquement le nombre.");
 assert.ok(styles.includes("background:linear-gradient(135deg,#f4faff 0%,#e8f3ff 100%)"), "Les cartes de postes doivent utiliser le fond bleu clair.");
