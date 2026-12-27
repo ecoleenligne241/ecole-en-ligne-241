@@ -99,7 +99,7 @@ async function loadSchoolPersonnelPanel(){
  // Le personnel et les élèves sont chargés indépendamment : une erreur sur l’un
  // ne doit jamais empêcher l’affichage des données disponibles de l’autre.
  const [staffResult,studentResult]=await Promise.allSettled([
-  isSecretary?Promise.resolve({staff:[]}):safeInvoke("list-staff"),
+  safeInvoke("list-staff"),
   safeInvoke("list-students")
  ]);
  const staff=staffResult.status==="fulfilled"?(staffResult.value.staff||[]):[];
