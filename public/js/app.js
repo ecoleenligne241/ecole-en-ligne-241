@@ -2067,10 +2067,7 @@ async function loadWebmasterUserDirectory(search=""){
     try{
      const {data:result,error:fnError}=await client.functions.invoke("password-reset-requests",{body:{action:"generate-staff-temporary-code",target_user_id:user.user_id}});
      if(fnError||result?.error)throw new Error(result?.error||fnError.message);
-     status.replaceChildren();const label=document.createElement("strong");label.textContent="Code temporaire : "+result.temporary_code+" · valable 24 h";label.style.userSelect="text";
-     const copy=document.createElement("button");copy.type="button";copy.className="btn secondary";copy.textContent="Copier";
-     copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(result.temporary_code);copy.textContent="Copié";}catch(_){status.textContent="Sélectionne le code affiché pour le copier."; }});
-     status.append(label,document.createTextNode(" "),copy);status.style.fontWeight="800";status.style.userSelect="text";reset.textContent="Code généré · 24 h";
+     status.replaceChildren();const label=document.createElement("strong");label.textContent="Mot de passe réinitialisé. Communiquez au titulaire le mot de passe initial officiel : il devra le remplacer dès sa prochaine connexion.";status.append(label);status.style.fontWeight="800";reset.textContent="Réinitialisé · changement obligatoire";
     }catch(err){status.textContent="Échec : "+err.message;reset.disabled=false;reset.textContent="Réessayer";}
    });
    actions.append(reset);
