@@ -30,17 +30,8 @@ Deno.serve(async (req: Request) => {
     if (!actor) return reply({ error: "Profil Web School 241 introuvable." }, 403);
     const body = await req.json();
     const isWebmaster = actor.role === "webmaster_admin" && actor.school_id === null;
-    let isSecretary = false;
-    if (actor.role === "school_staff" && actor.school_id) {
-      const { data: secretaryAssignments } = await admin.from("staff_assignments")
-        .select("position_title,position_code").eq("school_id", actor.school_id)
-        .eq("user_id", actor.user_id).eq("is_active", true).is("service_schedule_id", null);
-      isSecretary = (secretaryAssignments || []).some((row: any) =>
-        /secr[ée]tariat|secr[ée]taire/i.test(String(row.position_title || "")) ||
-        String(row.position_code || "").toLowerCase() === "secretariat"
-      );
-    }
-    const canCreateAgents = isWebmaster || (!!actor.school_id && ["school_founder","school_director"].includes(actor.role)) || isSecretary;
+    // Les agents appartiennent exclusivement à l’équipe du Webmaster.
+    const canCreateAgents = isWebmaster;
     const requireWebmaster = () => isWebmaster ? null : "Action réservée au Webmaster global.";
     const agentResult = (payload: Record<string, unknown>, status = 200) =>
       reply({ ...payload, ...(status === 200 ? {} : { http_status: status }) }, 200);
@@ -67,7 +58,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (body.action === "create-agent") {
-      if (!canCreateAgents) return agentResult({ success:false, code:"FORBIDDEN", error:"La création d’un agent est réservée aux administrateurs Web School 241 et aux responsables d’établissement autorisés." }, 403);
+      if (!canCreateAgents) return agentResult({ success:false, code:"FORBIDDEN", error:"La création d’un agent est réservée exclusivement au Webmaster." }, 403);
       const first = String(body.first_name || "").trim().slice(0,80);
       const last = String(body.last_name || "").trim().slice(0,80);
       const phone = String(body.phone || "").trim().slice(0,40);
