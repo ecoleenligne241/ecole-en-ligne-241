@@ -2099,14 +2099,12 @@ async function loadPasswordResetRequests(){
    try{const {data:result,error}=await client.functions.invoke("password-reset-requests",{body:{action:"generate-temporary-code",request_id:r.id}});
     if(error||result?.error)throw new Error(result?.error||error.message);
     msg.innerHTML="";
-    const label=document.createElement("strong");label.textContent=result.temporary_code+" · valable jusqu’à "+new Date(result.expires_at).toLocaleTimeString("fr-FR");label.style.userSelect="text";
-    const copy=document.createElement("button");copy.type="button";copy.className="btn secondary";copy.textContent="Copier le code";
-    copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(result.temporary_code);copy.textContent="Code copié";}catch(_){msg.textContent="Sélectionne le code affiché pour le copier."; }});
+    const label=document.createElement("strong");label.textContent="Mot de passe réinitialisé. Communiquez le mot de passe initial officiel au titulaire : il ne pourra l'utiliser qu'une fois, puis devra choisir son mot de passe personnel.";
     const messenger=document.createElement("button");messenger.type="button";messenger.className="btn secondary";messenger.textContent="Ouvrir la messagerie";
     messenger.addEventListener("click",()=>{document.querySelector('#drawerMenu [data-page="messaging-hub"]')?.click();setTimeout(()=>document.getElementById("openPlatformMessaging")?.click(),250);});
-    msg.append(label,document.createTextNode(" "),copy,document.createTextNode(" "),messenger);
-    const currentStateTag=card.querySelector(".tag");if(currentStateTag){currentStateTag.textContent="Code en attente d’utilisation";currentStateTag.style.color="#8a6500";currentStateTag.style.background="#fff7db";}
-    msg.style.fontWeight="800";msg.style.userSelect="text";b.textContent="Code généré · 24 h";
+    msg.append(label,document.createTextNode(" "),messenger);
+    const currentStateTag=card.querySelector(".tag");if(currentStateTag){currentStateTag.textContent="Réinitialisé · changement obligatoire";currentStateTag.style.color="#14764b";currentStateTag.style.background="#e7f5ed";}
+    msg.style.fontWeight="800";b.textContent="Mot de passe réinitialisé";
    }catch(err){msg.textContent="Échec : "+err.message;b.disabled=false;b.textContent="Réessayer";}
   });
   actions.append(b);box.append(card);
