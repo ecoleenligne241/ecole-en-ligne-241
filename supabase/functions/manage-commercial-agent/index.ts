@@ -8,6 +8,8 @@ const corsHeaders = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 const CONTRACT_VERSION = "WS241-AGENT-2026-01";
+const makeDefaultPassword = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(18))).map(x => x.toString(16).padStart(2,"0")).join("") + "aA!";
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -27,7 +29,10 @@ Deno.serve(async (req: Request) => {
     if (!actor) return reply({ error: "Profil Web School 241 introuvable." }, 403);
     const body = await req.json();
     const isWebmaster = actor.role === "webmaster_admin" && actor.school_id === null;
+    const canCreateAgents = isWebmaster || (!!actor.school_id && ["school_founder","school_director","school_staff"].includes(actor.role));
     const requireWebmaster = () => isWebmaster ? null : "Action réservée au Webmaster global.";
+    const agentResult = (payload: Record<string, unknown>, status = 200) =>
+      reply({ ...payload, ...(status === 200 ? {} : { http_status: status }) }, 200);
 
     if (body.action === "request-agent") {
       if (actor.role !== "commercial_agent" || actor.school_id !== null) return reply({error:"Cette demande est réservée aux agents de terrain."},403);
@@ -51,30 +56,30 @@ Deno.serve(async (req: Request) => {
     }
 
     if (body.action === "create-agent") {
-      if (requireWebmaster()) return reply({ error: requireWebmaster() }, 403);
+      if (!canCreateAgents) return agentResult({ success:false, code:"FORBIDDEN", error:"La création d’un agent est réservée aux administrateurs Web School 241 et aux responsables d’établissement autorisés." }, 403);
       const first = String(body.first_name || "").trim().slice(0,80);
       const last = String(body.last_name || "").trim().slice(0,80);
       const phone = String(body.phone || "").trim().slice(0,40);
       const normalizedPhone = phone.replace(/\D/g, "");
-      const defaultPassword = String(body.default_password || "");
+      const defaultPassword = String(body.default_password || makeDefaultPassword());
       const contactEmail = String(body.email || "").trim().toLowerCase().slice(0,160);
       const zone = String(body.zone || "").trim().slice(0,120);
       const photo = String(body.photo_url || "").trim().slice(0,1000);
       const notes = String(body.notes || "").trim().slice(0,1000);
-      if (!first || !last) return reply({ error: "Le prénom et le nom de l’agent sont obligatoires." }, 400);
-      if (normalizedPhone.length < 8 || normalizedPhone.length > 15) return reply({ error: "Saisissez un numéro de téléphone valide avec son indicatif si nécessaire." }, 400);
-      if (defaultPassword.length < 8 || defaultPassword.length > 72) return reply({ error: "Le mot de passe provisoire doit contenir entre 8 et 72 caractères." }, 400);
+      if (!first || !last) return agentResult({ success:false, code:"INVALID_NAME", error:"Le prénom et le nom de l’agent sont obligatoires." }, 400);
+      if (normalizedPhone.length < 8 || normalizedPhone.length > 15) return agentResult({ success:false, code:"INVALID_PHONE", error:"Saisissez un numéro de téléphone valide avec son indicatif si nécessaire." }, 400);
+      if (defaultPassword.length < 8 || defaultPassword.length > 72) return agentResult({ success:false, code:"INVALID_PASSWORD", error:"Le mot de passe provisoire doit contenir entre 8 et 72 caractères." }, 400);
       const { data: existingPhone, error: phoneLookupError } = await admin.from("profiles").select("user_id").eq("phone_normalized", normalizedPhone).limit(1);
-      if (phoneLookupError) return reply({ error: "Vérification du téléphone impossible : " + phoneLookupError.message }, 500);
-      if (existingPhone?.length) return reply({ error: "Ce numéro de téléphone est déjà associé à un compte de la plateforme." }, 409);
-      if (contactEmail && !/^\S+@\S+\.\S+$/.test(contactEmail)) return reply({ error: "Adresse e-mail de contact invalide." }, 400);
+      if (phoneLookupError) console.error("[manage-commercial-agent:create-agent] phone lookup", phoneLookupError.code, phoneLookupError.message); return agentResult({ success:false, code:"PHONE_LOOKUP_FAILED", error:"Vérification du téléphone impossible. Réessayez ; si le problème persiste, contactez le Webmaster." }, 500);
+      if (existingPhone?.length) return agentResult({ success:false, code:"PHONE_ALREADY_USED", error:"Ce numéro de téléphone est déjà associé à un compte de la plateforme." }, 409);
+      if (contactEmail && !/^\S+@\S+\.\S+$/.test(contactEmail)) return agentResult({ success:false, code:"INVALID_EMAIL", error:"Adresse e-mail de contact invalide." }, 400);
       const { data: agent, error: insertError } = await admin.from("commercial_agents").insert({
         first_name:first,last_name:last,phone:phone||null,email:contactEmail||null,
         zone:zone||null,photo_url:photo||null,notes:notes||null,
         status:"active",account_status:"pending_contract",contract_status:"pending",
         contract_version:CONTRACT_VERSION,created_by:actor.user_id
       }).select("id,agent_code").single();
-      if (insertError || !agent) return reply({ error: "Création de la fiche agent impossible : " + (insertError?.message || "erreur inconnue") }, 500);
+      if (insertError || !agent) { console.error("[manage-commercial-agent:create-agent] agent insert", insertError?.code, insertError?.message); return agentResult({ success:false, code:"AGENT_RECORD_CREATE_FAILED", error:"La fiche agent n’a pas pu être créée. Vérifiez les informations et réessayez." }, 500); }
       const loginIdentifier = String(agent.agent_code).toLowerCase() + "@agents.webschool241.com";
       const { data: created, error: createError } = await admin.auth.admin.createUser({
         email: loginIdentifier, password: defaultPassword, email_confirm: true,
@@ -82,26 +87,26 @@ Deno.serve(async (req: Request) => {
       });
       if (createError || !created?.user?.id) {
         await admin.from("commercial_agents").delete().eq("id",agent.id);
-        return reply({ error: "Création du compte de connexion impossible : " + (createError?.message || "erreur inconnue") }, 500);
+        console.error("[manage-commercial-agent:create-agent] auth create", createError?.code, createError?.message); return agentResult({ success:false, code:"AUTH_ACCOUNT_CREATE_FAILED", error:"Le compte de connexion n’a pas pu être créé. Aucun dossier incomplet n’a été conservé." }, 500);
       }
       const uid = created.user.id;
       const { error: profileError } = await admin.from("profiles").insert({
         user_id:uid,display_name:first+" "+last,first_name:first,last_name:last,
-        phone:phone,role:"commercial_agent",school_id:null,must_change_password:false
+        phone:phone,phone_normalized:normalizedPhone,role:"commercial_agent",school_id:null,must_change_password:false
       });
       if (profileError) {
         await admin.auth.admin.deleteUser(uid);
         await admin.from("commercial_agents").delete().eq("id",agent.id);
-        return reply({ error: "Création du profil de connexion impossible : " + profileError.message }, 500);
+        console.error("[manage-commercial-agent:create-agent] profile insert", profileError.code, profileError.message); return agentResult({ success:false, code:"PROFILE_CREATE_FAILED", error:"Le profil de connexion n’a pas pu être créé. Le système a annulé les éléments déjà préparés." }, 500);
       }
       const { error: linkError } = await admin.from("commercial_agents")
         .update({ auth_user_id:uid,login_identifier:loginIdentifier }).eq("id",agent.id);
       if (linkError) {
         await admin.auth.admin.deleteUser(uid);
         await admin.from("commercial_agents").delete().eq("id",agent.id);
-        return reply({ error: "Liaison du compte agent impossible : " + linkError.message }, 500);
+        console.error("[manage-commercial-agent:create-agent] agent link", linkError.code, linkError.message); return agentResult({ success:false, code:"ACCOUNT_LINK_FAILED", error:"La liaison du compte agent a échoué. Le système a annulé les éléments déjà préparés." }, 500);
       }
-      return reply({ success:true, agent_id:agent.id, agent_code:agent.agent_code, login_identifier:loginIdentifier, message:"Compte agent créé. Communiquez ces identifiants à l’agent de manière confidentielle." });
+      return agentResult({ success:true, agent_id:agent.id, agent_code:agent.agent_code, login_identifier:loginIdentifier, default_password:defaultPassword, message:"Compte agent créé. Communiquez ces identifiants à l’agent de manière confidentielle." });
     }
 
     if (body.action === "update-agent-profile") {
