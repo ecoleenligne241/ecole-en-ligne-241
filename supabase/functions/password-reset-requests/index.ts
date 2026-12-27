@@ -168,11 +168,6 @@ Deno.serve(async (req: Request) => {
         console.error("[password-reset-requests] reset profile flag", profileError);
         return reply({ error: "Le mot de passe a été réinitialisé, mais le verrouillage de première connexion n'a pas pu être activé. Contactez le Webmaster." }, 500);
       }
-      const { error: revokeError } = await admin.auth.admin.signOut(target.user_id, "global");
-      if (revokeError) {
-        console.error("[password-reset-requests] revoke sessions", revokeError);
-        return reply({ error: "Le mot de passe a été réinitialisé, mais les anciennes sessions n'ont pas pu être révoquées. Contactez le Webmaster." }, 500);
-      }
       const { error: invalidateError } = await admin.from("password_reset_codes")
         .update({ invalidated_at: now }).eq("user_id", target.user_id)
         .is("used_at", null).is("invalidated_at", null);
@@ -239,6 +234,10 @@ Deno.serve(async (req: Request) => {
     if (action === "generate-temporary-code") {
       const requestId = String(body.request_id || "");
       if (!requestId) return reply({ error: "Demande introuvable." }, 400);
+      if (!INITIAL_PASSWORD || INITIAL_PASSWORD.length < 12) {
+        console.error("[password-reset-requests] WS241_INITIAL_PASSWORD missing or invalid");
+        return reply({ error: "Le mot de passe initial n'est pas configuré côté serveur. Aucune modification effectuée." }, 503);
+      }
       const { data: request } = await admin.from("support_requests")
         .select("id,school_id,requester_name,requester_phone,request_type,schools(name)")
         .eq("id", requestId).eq("request_type", "password_reset").maybeSingle();
@@ -248,48 +247,35 @@ Deno.serve(async (req: Request) => {
         .select("user_id,display_name,role,school_id,phone_normalized")
         .eq("school_id", request.school_id).eq("phone_normalized", normalized).maybeSingle();
       if (!profile || profile.role === "webmaster_admin") return reply({ error: "Compte associé à cette demande introuvable." }, 404);
-
-      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      const random = new Uint8Array(10);
-      crypto.getRandomValues(random);
-      const code = [...random].map(byte => alphabet[byte % alphabet.length]).join("");
-      const codeHash = await hashCode(code);
-      const now = new Date();
-      const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
-
-      const { error: invalidateError } = await admin.from("password_reset_codes")
-        .update({ invalidated_at: now.toISOString() })
+      const now = new Date().toISOString();
+      const { error: passwordError } = await admin.auth.admin.updateUserById(profile.user_id, { password: INITIAL_PASSWORD });
+      if (passwordError) {
+        console.error("[password-reset-requests] Webmaster reset password", passwordError);
+        return reply({ error: "Le mot de passe n'a pas pu être réinitialisé." }, 500);
+      }
+      const { error: profileError } = await admin.from("profiles").update({ must_change_password: true, updated_at: now }).eq("user_id", profile.user_id);
+      if (profileError) return reply({ error: "Mot de passe réinitialisé, mais le changement obligatoire n'a pas pu être activé. Contactez le support." }, 500);
+      const { error: invalidateError } = await admin.from("password_reset_codes").update({ invalidated_at: now })
         .eq("user_id", profile.user_id).is("used_at", null).is("invalidated_at", null);
-      if (invalidateError) return reply({ error: "Impossible d'invalider l'ancien code." }, 500);
-
-      const { error: insertError } = await admin.from("password_reset_codes").insert({
-        request_id: requestId, user_id: profile.user_id, school_id: request.school_id,
-        phone_normalized: normalized, code_hash: codeHash, created_by: auth.user.id,
-        created_at: now.toISOString(), expires_at: expiresAt,
-      });
-      if (insertError) return reply({ error: "Le code temporaire n'a pas pu être enregistré." }, 500);
-
+      if (invalidateError) return reply({ error: "Mot de passe réinitialisé, mais les anciens codes n'ont pas pu être invalidés." }, 500);
       const { error: requestError } = await admin.from("support_requests").update({
-        status: "accepted", handled_by: auth.user.id, handled_at: now.toISOString(),
-        default_password_generated_at: now.toISOString(),
+        status: "accepted", handled_by: auth.user.id, handled_at: now, default_password_generated_at: now,
       }).eq("id", requestId);
-      if (requestError) return reply({ error: "Le code a été créé, mais la demande n'a pas pu être mise à jour." }, 500);
-
+      if (requestError) return reply({ error: "Mot de passe réinitialisé, mais la demande n'a pas pu être mise à jour." }, 500);
       await admin.from("password_reset_audit").insert({
         request_id: requestId, user_id: profile.user_id, school_id: request.school_id,
-        handled_by: auth.user.id, action: "temporary_code_generated",
+        handled_by: auth.user.id, action: "default_password_reset",
       });
       await admin.from("notifications").insert({
         user_id: profile.user_id, school_id: request.school_id, notification_type: "temporary_login_code_ready",
-        title: "Code de connexion temporaire préparé",
-        message: "Le Webmaster a préparé un code valable 24 heures. Demande-le à l'auditeur de ton établissement.",
+        title: "Mot de passe réinitialisé",
+        message: "Le Webmaster a réinitialisé votre mot de passe. Utilisez le mot de passe initial communiqué par le Webmaster une seule fois, puis choisissez votre mot de passe personnel.",
         reference_id: requestId,
       });
       return reply({
         success: true, person_name: profile.display_name || request.requester_name,
         school_name: (request.schools as any)?.name || "Établissement",
-        temporary_code: code, expires_at: expiresAt,
-        message: (profile.display_name || request.requester_name) + " : code temporaire valable 24 heures",
+        reset_required: true, message: (profile.display_name || request.requester_name) + " : changement de mot de passe obligatoire à la prochaine connexion",
       });
     }
 
