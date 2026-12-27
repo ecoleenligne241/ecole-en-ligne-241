@@ -107,10 +107,10 @@ async function loadSchoolPersonnelPanel(){
  const staffError=staffResult.status==="rejected"?staffResult.reason?.message:"";
  const studentError=studentResult.status==="rejected"?studentResult.reason?.message:"";
  const entries=[
-  ...staff.map(p=>({kind:"staff",id:p.user_id,name:[p.first_name,p.last_name].filter(Boolean).join(" "),detail:p.position_title||({teacher:"Enseignant",school_director:"Directeur d’établissement",school_staff:"Personnel administratif"}[p.role]||p.role),search:[p.first_name,p.last_name,p.display_name,p.position_title,p.role,p.email,p.employee_number,p.matricule].filter(Boolean).join(" ")})),
+  ...staff.map(p=>({kind:"staff",id:p.user_id,role:p.role,name:[p.first_name,p.last_name].filter(Boolean).join(" "),detail:p.position_title||({teacher:"Enseignant",school_director:"Directeur d’établissement",school_staff:"Personnel administratif"}[p.role]||p.role),search:[p.first_name,p.last_name,p.display_name,p.position_title,p.role,p.email,p.employee_number,p.matricule].filter(Boolean).join(" ")})),
   ...students.map(e=>({kind:"student",id:e.id,name:[e.students?.first_name,e.students?.last_name].filter(Boolean).join(" "),detail:(e.students?.student_number||"")+(e.classrooms?.name?" · "+e.classrooms.name:""),status:e.status,search:[e.students?.first_name,e.students?.last_name,e.students?.display_name,e.students?.student_number,e.classrooms?.name].filter(Boolean).join(" ")}))
  ];
- host.innerHTML=entries.map(x=>'<article class="personnel-agent-row" data-personnel-search="'+escapeHtml(x.search||x.name||"")+'"><div class="personnel-agent-main"><strong>'+escapeHtml(x.name||"Sans nom")+'</strong><small>'+escapeHtml(x.detail||"")+'</small></div><span class="personnel-agent-status">'+(x.kind==="student"?(x.status==="suspended"?"Suspendu":"Élève"):escapeHtml(x.detail||"Personnel"))+'</span>'+(x.kind==="student"?'<button type="button" class="btn secondary" data-enrollment-status="'+escapeHtml(x.id)+'" data-next-status="'+(x.status==="suspended"?"active":"suspended")+'" '+(x.status==="suspended"&&isSecretary?"disabled":"")+'>'+(x.status==="suspended"?(isSecretary?"Réactivation direction":"Réactiver"):"Suspendre")+'</button>':"")+'</article>').join("")||'<div class="empty">Aucun membre ni élève enregistré dans cet établissement.</div>';
+ host.innerHTML=entries.map(x=>'<article class="personnel-agent-row" data-personnel-search="'+escapeHtml(x.search||x.name||"")+'"><div class="personnel-agent-main"><strong>'+escapeHtml(x.name||"Sans nom")+'</strong><small>'+escapeHtml(x.detail||"")+'</small></div><span class="personnel-agent-status">'+(x.kind==="student"?(x.status==="suspended"?"Suspendu":"Élève"):escapeHtml(x.detail||"Personnel"))+'</span>'+(x.kind==="student"?'<button type="button" class="btn secondary" data-enrollment-status="'+escapeHtml(x.id)+'" data-next-status="'+(x.status==="suspended"?"active":"suspended")+'" '+(x.status==="suspended"&&isSecretary?"disabled":"")+'>'+(x.status==="suspended"?(isSecretary?"Réactivation direction":"Réactiver"):"Suspendre")+'</button>':((leadership()||secretary())&&x.role!=="school_founder"?'<button type="button" class="btn secondary" data-reset-password="'+escapeHtml(x.id)+'">Réinitialiser le mot de passe</button><small data-reset-status role="status"></small>':""))+'</article>').join("")||'<div class="empty">Aucun membre ni élève enregistré dans cet établissement.</div>';
  const searchInput=$("schoolPersonnelSearchInput");
  const applyFilter=()=>{
   const term=(searchInput?.value||"").trim().toLocaleLowerCase("fr");
@@ -124,6 +124,13 @@ async function loadSchoolPersonnelPanel(){
   const parts=[];if(staffError)parts.push("Personnel : "+staffError);if(studentError)parts.push("Élèves : "+studentError);
   status.textContent=parts.join(" · ")+(entries.length?" Les autres données chargées restent affichées.":"");
  }else status.textContent=entries.length?staff.length+" membre(s) du personnel · "+students.length+" élève(s) chargé(s).":"Aucune personne enregistrée pour le moment.";
+ host.querySelectorAll("[data-reset-password]").forEach(button=>button.addEventListener("click",async()=>{
+  const row=button.closest(".personnel-agent-row"),statusNode=row?.querySelector("[data-reset-status]");
+  if(!confirm("Réinitialiser le mot de passe de ce collaborateur ? Son ancien mot de passe cessera de fonctionner."))return;
+  button.disabled=true;button.textContent="Réinitialisation…";
+  try{const {data,error}=await client.functions.invoke("password-reset-requests",{body:{action:"generate-staff-temporary-code",target_user_id:button.dataset.resetPassword}});if(error||data?.error)throw new Error(data?.error||error.message);if(statusNode)statusNode.textContent="Mot de passe initial rétabli. Le titulaire devra le personnaliser à sa prochaine connexion.";button.textContent="Réinitialisé";}
+  catch(e){if(statusNode)statusNode.textContent="Échec : "+e.message;button.disabled=false;button.textContent="Réessayer";}
+ }));
  host.querySelectorAll("[data-enrollment-status]").forEach(button=>button.addEventListener("click",async()=>{
   const next=button.dataset.nextStatus;if(!confirm(next==="suspended"?"Suspendre cet élève ?":"Réactiver cet élève ?"))return;
   button.disabled=true;
