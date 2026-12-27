@@ -49,8 +49,8 @@ assert.match(styles, /data-national-tone="yellow"/, "Le menu doit proposer l’a
 assert.match(styles, /data-national-tone="blue"/, "Le menu doit proposer l’accent bleu.");
 
 const agentRequests = readFileSync("supabase/functions/manage-commercial-agent/index.ts", "utf8");
-assert.match(agentRequests, /\|\| isSecretary/, "Seuls les fondateurs, directeurs et secrétaires peuvent créer des agents depuis un établissement.");
-assert.match(agentRequests, /isSecretary = \(secretaryAssignments \|\| \[\]\)\.some/, "Un membre administratif ordinaire ne reçoit pas les droits de secrétaire.");
+assert.match(agentRequests, /const canCreateAgents = isWebmaster;/, "Seul le Webmaster peut créer un agent.");
+assert.doesNotMatch(agentRequests, /isSecretary|school_founder|school_director/, "Aucun rôle d’établissement ne peut créer un agent.");
 const memberCreation = readFileSync("supabase/functions/create-school-member/index.ts", "utf8");
 const schoolCreation = readFileSync("supabase/functions/create-school-head-invite/index.ts", "utf8");
 const passwordActivation = readFileSync("supabase/functions/password-reset-requests/index.ts", "utf8");
@@ -62,7 +62,6 @@ assert.match(schoolCreation, /password: INITIAL_PASSWORD/, "Les comptes fondateu
 assert.match(agentRequests, /must_change_password:true/, "Un nouvel agent doit changer son mot de passe à la première connexion.");
 assert.match(passwordActivation, /auth\.admin\.updateUserById\(auth\.user\.id, \{ password: newPassword \}\)/, "L'activation enregistre réellement le nouveau mot de passe Auth.");
 assert.match(passwordActivation, /new_password/, "Le serveur valide le nouveau mot de passe avant d'autoriser l'accès.");
-assert.match(agentRequests, /const canCreateAgents = isWebmaster;/, "Seul le Webmaster peut créer un agent.");
 assert.match(agentRequests, /phone_normalized:normalizedPhone/, "La création d’agent enregistre le téléphone normalisé.");
 assert.match(agentRequests, /agentResult\(\{ success:true/, "Les résultats de création d’agent sont renvoyés dans une réponse JSON exploitable.");
 assert.match(agentRequests, /const makeDefaultPassword =/, "Le mot de passe provisoire est généré de manière sécurisée côté serveur.");
