@@ -2065,7 +2065,7 @@ async function loadWebmasterUserDirectory(search=""){
    detail.innerHTML='<h3>'+escapeHtml(name)+'</h3><p><b>Fonction :</b> '+escapeHtml(functionLabel)+'</p><p><b>Rôle technique :</b> '+escapeHtml(user.role||"Non renseigné")+'</p><p><b>Établissement :</b> '+escapeHtml(school)+'</p><p><b>Téléphone :</b> '+escapeHtml(user.phone||"Non renseigné")+'</p><p><b>Compte créé :</b> '+(user.created_at?new Date(user.created_at).toLocaleDateString("fr-FR"):"Non renseigné")+'</p>';
    const old=host.querySelector(".webmaster-directory-profile");old?.remove();detail.classList.add("webmaster-directory-profile");row.after(detail);
   });
-  const resettable=user.role==="school_founder"||user.role==="school_director"||(user.role==="school_staff"&&/secr[ée]taire|secr[ée]tariat/i.test(user.position_title||""));
+  const resettable=user.role!=="webmaster_admin";
   if(resettable){
    const actions=row.querySelector(".profile-actions"),reset=document.createElement("button");reset.type="button";reset.className="btn primary";reset.textContent="Réinitialiser le mot de passe";
    reset.addEventListener("click",async()=>{
