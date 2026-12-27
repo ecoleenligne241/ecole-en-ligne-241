@@ -72,8 +72,6 @@ jobs:
 
           ACTUAL_SHA="$(git rev-parse HEAD)"
 
-          ACTUAL_SHA="$(git rev-parse HEAD)"
-
           if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
             echo "::error::The fetched commit does not match the event commit."
             echo "Expected: $EXPECTED_SHA"
