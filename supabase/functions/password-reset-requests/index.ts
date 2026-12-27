@@ -117,6 +117,10 @@ Deno.serve(async (req: Request) => {
     if (action === "generate-staff-temporary-code") {
       const targetUserId = String(body.target_user_id || "");
       if (!targetUserId) return reply({ error: "Sélectionne un membre du personnel." }, 400);
+      if (!INITIAL_PASSWORD || INITIAL_PASSWORD.length < 12) {
+        console.error("[password-reset-requests] WS241_INITIAL_PASSWORD missing or invalid");
+        return reply({ error: "Le mot de passe initial n'est pas configuré côté serveur. Aucune modification effectuée." }, 503);
+      }
       const isWebmaster = isGlobalWebmaster(actor);
       const schoolId = actor?.school_id || null;
       let isSecretary = false;
@@ -129,60 +133,74 @@ Deno.serve(async (req: Request) => {
           String(a.position_code || "").toLowerCase() === "secretariat"
         );
       }
-      const allowedActor = isWebmaster || ["school_founder","school_director"].includes(actor?.role) || isSecretary;
-      if (!allowedActor) return reply({ error: "Action réservée à la fondatrice, au directeur ou à la secrétaire autorisée." }, 403);
+      const isFounder = actor?.role === "school_founder";
+      const isDirector = actor?.role === "school_director";
+      const allowedActor = isWebmaster || isFounder || isDirector || isSecretary;
+      if (!allowedActor) return reply({ error: "Action réservée aux administrateurs autorisés de l'établissement ou au Webmaster." }, 403);
+
       const { data: target, error: targetError } = await admin.from("profiles")
         .select("user_id,display_name,first_name,last_name,role,school_id,phone,phone_normalized")
         .eq("user_id", targetUserId).maybeSingle();
-      if (targetError || !target || !["school_founder","school_director","school_staff"].includes(target.role)) return reply({ error: "Ce compte n’est pas un membre du personnel réinitialisable." }, 404);
-      if (!isWebmaster && (!schoolId || target.school_id !== schoolId)) return reply({ error: "Vous ne pouvez gérer que le personnel de votre propre établissement." }, 403);
-      if (target.user_id === auth.user.id) return reply({ error: "Vous ne pouvez pas générer un code pour votre propre compte depuis cette fiche." }, 403);
-      if (!isWebmaster && actor.role !== "school_founder" && target.role === "school_director") return reply({ error: "Seule la fondatrice ou le Webmaster peut réinitialiser le compte du directeur." }, 403);
-      // Un directeur est identifié par son rôle officiel et son rattachement à l'établissement.
-      // Les enseignants et autres membres du personnel doivent toujours avoir une affectation active.
-      if (!["school_director","school_founder"].includes(target.role)) {
-        const { data: activeAssignment } = await admin.from("staff_assignments").select("id,position_title,position_code")
+      const resettableRoles = ["school_founder","school_director","school_staff","teacher"];
+      if (targetError || !target || !resettableRoles.includes(target.role)) return reply({ error: "Ce compte n'est pas un compte administrateur ou collaborateur réinitialisable." }, 404);
+      if (!isWebmaster && (!schoolId || target.school_id !== schoolId)) return reply({ error: "Vous ne pouvez gérer que les comptes de votre propre établissement." }, 403);
+      if (target.user_id === auth.user.id) return reply({ error: "Vous ne pouvez pas réinitialiser votre propre compte depuis cette fiche." }, 403);
+      if (target.role === "school_founder" && !isWebmaster) return reply({ error: "Seul le Webmaster peut réinitialiser le compte de la fondatrice." }, 403);
+      if (target.role === "school_director" && !isWebmaster && !isFounder) return reply({ error: "Seule la fondatrice ou le Webmaster peut réinitialiser le compte du directeur." }, 403);
+      if (target.role === "school_staff" || target.role === "teacher") {
+        const { data: activeAssignment } = await admin.from("staff_assignments").select("id")
           .eq("school_id", target.school_id).eq("user_id", target.user_id).eq("is_active", true)
           .is("service_schedule_id", null).limit(1).maybeSingle();
-        if (!activeAssignment) return reply({ error: "Aucune affectation active ne confirme ce membre du personnel." }, 404);
-        if (isWebmaster && target.role === "school_staff" && !/secr[ée]taire|secr[ée]tariat/i.test(String(activeAssignment.position_title || activeAssignment.position_code || ""))) return reply({ error: "Le Webmaster peut réinitialiser ici uniquement les comptes de secrétariat parmi le personnel administratif." }, 403);
+        if (!activeAssignment) return reply({ error: "Aucune affectation active ne confirme ce collaborateur." }, 404);
       }
+
       const { data: account, error: accountError } = await admin.auth.admin.getUserById(target.user_id);
       if (accountError || !account?.user) return reply({ error: "Compte de connexion introuvable." }, 404);
-      const phone = String(target.phone || target.phone_normalized || "").trim();
-      const normalizedPhone = String(target.phone_normalized || phone.replace(/\\D/g, ""));
-      if (normalizedPhone.length < 8) return reply({ error: "Ce membre ne possède pas de numéro de téléphone valide pour utiliser le code temporaire." }, 400);
-      const displayName = target.display_name || [target.first_name,target.last_name].filter(Boolean).join(" ") || "Membre du personnel";
-      const { data: request, error: requestError } = await admin.from("support_requests").insert({
+      const now = new Date().toISOString();
+      const { error: passwordError } = await admin.auth.admin.updateUserById(target.user_id, { password: INITIAL_PASSWORD });
+      if (passwordError) {
+        console.error("[password-reset-requests] reset password", passwordError);
+        return reply({ error: "Le mot de passe n'a pas pu être réinitialisé. Aucun changement de profil effectué." }, 500);
+      }
+      const { error: profileError } = await admin.from("profiles")
+        .update({ must_change_password: true, updated_at: now }).eq("user_id", target.user_id);
+      if (profileError) {
+        console.error("[password-reset-requests] reset profile flag", profileError);
+        return reply({ error: "Le mot de passe a été réinitialisé, mais le verrouillage de première connexion n'a pas pu être activé. Contactez le Webmaster." }, 500);
+      }
+      const { error: revokeError } = await admin.auth.admin.signOut(target.user_id, "global");
+      if (revokeError) {
+        console.error("[password-reset-requests] revoke sessions", revokeError);
+        return reply({ error: "Le mot de passe a été réinitialisé, mais les anciennes sessions n'ont pas pu être révoquées. Contactez le Webmaster." }, 500);
+      }
+      const { error: invalidateError } = await admin.from("password_reset_codes")
+        .update({ invalidated_at: now }).eq("user_id", target.user_id)
+        .is("used_at", null).is("invalidated_at", null);
+      if (invalidateError) {
+        console.error("[password-reset-requests] invalidate legacy codes", invalidateError);
+        return reply({ error: "Le mot de passe a été réinitialisé, mais l'invalidation des anciens codes a échoué." }, 500);
+      }
+      const displayName = target.display_name || [target.first_name,target.last_name].filter(Boolean).join(" ") || "Collaborateur";
+      const { data: request } = await admin.from("support_requests").insert({
         school_id: target.school_id, requester_name: displayName,
         requester_email: account.user.email || "non-renseigne@webschool241.invalid",
-        requester_phone: phone, description: "Réinitialisation du mot de passe demandée par l’administration de l’établissement",
+        requester_phone: target.phone || target.phone_normalized || null,
+        description: "Mot de passe réinitialisé par un administrateur autorisé",
         request_type: "password_reset", requested_by: target.user_id, fee_cfa: 0, tip_cfa: 0,
-        status: "accepted", handled_by: auth.user.id, handled_at: new Date().toISOString(),
-      }).select("id").single();
-      if (requestError || !request) return reply({ error: "La demande de réinitialisation n’a pas pu être créée." }, 500);
-      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      const random = new Uint8Array(10); crypto.getRandomValues(random);
-      const code = [...random].map(byte => alphabet[byte % alphabet.length]).join("");
-      const codeHash = await hashCode(code), now = new Date();
-      const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
-      const { error: invalidateError } = await admin.from("password_reset_codes").update({ invalidated_at: now.toISOString() })
-        .eq("user_id", target.user_id).is("used_at", null).is("invalidated_at", null);
-      if (invalidateError) return reply({ error: "Impossible d’invalider l’ancien code." }, 500);
-      const { error: insertError } = await admin.from("password_reset_codes").insert({
-        request_id: request.id, user_id: target.user_id, school_id: target.school_id,
-        phone_normalized: target.phone_normalized || phone.replace(/\D/g, ""),
-        code_hash: codeHash, created_by: auth.user.id, created_at: now.toISOString(), expires_at: expiresAt,
+        status: "accepted", handled_by: auth.user.id, handled_at: now,
+        default_password_generated_at: now,
+      }).select("id").maybeSingle();
+      await admin.from("password_reset_audit").insert({
+        request_id: request?.id || null, user_id: target.user_id, school_id: target.school_id,
+        handled_by: auth.user.id, action: "default_password_reset",
       });
-      if (insertError) return reply({ error: "Le code temporaire n’a pas pu être enregistré." }, 500);
-      await admin.from("password_reset_audit").insert({ request_id: request.id, user_id: target.user_id, school_id: target.school_id, handled_by: auth.user.id, action: "temporary_code_generated" });
       await admin.from("notifications").insert({
         user_id: target.user_id, school_id: target.school_id, notification_type: "temporary_login_code_ready",
-        title: "Code de réinitialisation disponible",
-        message: "Un responsable de votre établissement a généré un code valable 24 heures. Utilisez-le une seule fois pour définir votre nouveau mot de passe.",
-        reference_id: request.id,
+        title: "Mot de passe réinitialisé",
+        message: "Un administrateur a réinitialisé votre mot de passe. Utilisez le mot de passe initial communiqué par l'administration une seule fois, puis choisissez votre mot de passe personnel.",
+        reference_id: request?.id || null,
       });
-      return reply({ success: true, person_name: displayName, temporary_code: code, expires_at: expiresAt });
+      return reply({ success: true, person_name: displayName, expires_at: null, reset_required: true });
     }
 
     if (!isGlobalWebmaster(actor)) return reply({ error: "Action réservée au Webmaster global." }, 403);
