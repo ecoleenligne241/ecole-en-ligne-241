@@ -16,12 +16,8 @@ Deno.serve(async(req:Request)=>{
   const {data:p,error:pe}=await db.from("profiles").select("user_id,role,school_id,first_name,last_name,display_name").eq("user_id",auth.user.id).maybeSingle();
   if(pe||!p)return reply({error:"Profil introuvable."},403);
   const wm=p.role==="webmaster_admin"&&p.school_id===null;
- let isSecretary=false;
- if(p.role==="school_staff"&&p.school_id){
-  const {data:secretaryAssignments}=await db.from("staff_assignments").select("position_title,position_code").eq("school_id",p.school_id).eq("user_id",p.user_id).eq("is_active",true).is("service_schedule_id",null);
-  isSecretary=(secretaryAssignments||[]).some((row:any)=>/secr[ée]tariat|secr[ée]taire/i.test(String(row.position_title||""))||String(row.position_code||"").toLowerCase()==="secretariat");
- }
- const canCreateAgents=wm||(["school_founder","school_director"].includes(p.role)&&!!p.school_id)||isSecretary;
+ // Les agents font partie de l’équipe du Webmaster : aucun établissement ne peut en créer.
+ const canCreateAgents=wm;
   let school:any=null;
   if(!wm){
    if(!p.school_id && !["parent","student"].includes(p.role))return reply({error:"Aucun établissement associé à ce compte."},403);
@@ -173,7 +169,7 @@ ${contextText}`;
   const fallbackModel="google/gemini-3.8-flash";
   let model=Deno.env.get("OPENROUTER_MODEL")||fallbackModel;
   const tools:any[]=[];
-  if(canCreateAgents)tools.push({type:"function",function:{name:"create_agent",description:"Préparer la création d’un agent commercial Web School 241 pour le Webmaster ou un administrateur d’établissement autorisé. Demander prénom, nom et téléphone ; l’e-mail et la zone sont facultatifs. Ne jamais demander de mot de passe : le serveur génère un mot de passe provisoire sécurisé. Présenter les informations et attendre la confirmation explicite.",parameters:{type:"object",properties:{first_name:{type:"string"},last_name:{type:"string"},phone:{type:"string"},email:{type:"string"},zone:{type:"string"}},required:["first_name","last_name","phone"],additionalProperties:false}}});
+  if(canCreateAgents)tools.push({type:"function",function:{name:"create_agent",description:"Préparer la création d’un agent commercial Web School 241 exclusivement pour le Webmaster. Demander prénom, nom et téléphone ; l’e-mail et la zone sont facultatifs. Ne jamais demander de mot de passe : le serveur génère un mot de passe provisoire sécurisé. Présenter les informations et attendre la confirmation explicite.",parameters:{type:"object",properties:{first_name:{type:"string"},last_name:{type:"string"},phone:{type:"string"},email:{type:"string"},zone:{type:"string"}},required:["first_name","last_name","phone"],additionalProperties:false}}});
   if(wm)tools.push({type:"function",function:{name:"delete_agent",description:"Préparer le retrait d’un agent existant. Rechercher dans context.platform.agents par nom ou matricule, demander une précision en cas de doublon, puis fournir l’identifiant exact de l’agent. Ne jamais choisir au hasard.",parameters:{type:"object",properties:{agent_id:{type:"string"}},required:["agent_id"],additionalProperties:false}}});
   if(wm||["school_founder","school_director"].includes(p.role)||isSecretary)tools.push({type:"function",function:{name:"create_staff",description:"Préparer la création d’un directeur, enseignant ou membre du personnel dans un établissement. Le Webmaster doit toujours identifier l’établissement cible à partir de context.platform.establishments et demander confirmation si plusieurs choix sont possibles. Les responsables d’établissement ne peuvent agir que dans leur propre établissement. Le téléphone est obligatoire ; l’e-mail est facultatif. Pour un enseignant, exiger une classe existante et utiliser exclusivement les classes et identifiants du contexte ; ne jamais inventer d’identifiant. Aucun mot de passe ne doit être demandé : le serveur attribue le mot de passe initial à usage unique.",parameters:{type:"object",properties:{school_id:{type:"string"},role:{type:"string",enum:["school_director","teacher","school_staff"]},first_name:{type:"string"},last_name:{type:"string"},phone:{type:"string"},email:{type:"string"},classroom_id:{type:"string"},classroom_name:{type:"string"},position_title:{type:"string"},effective_date:{type:"string"}},required:["school_id","role","first_name","last_name","phone","effective_date"],additionalProperties:false}}});
 
