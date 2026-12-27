@@ -49,6 +49,8 @@ assert.match(styles, /data-national-tone="yellow"/, "Le menu doit proposer l’a
 assert.match(styles, /data-national-tone="blue"/, "Le menu doit proposer l’accent bleu.");
 
 const agentRequests = readFileSync("supabase/functions/manage-commercial-agent/index.ts", "utf8");
+assert.match(agentRequests, /\|\| isSecretary/, "Seuls les fondateurs, directeurs et secrétaires peuvent créer des agents depuis un établissement.");
+assert.match(agentRequests, /isSecretary = \(secretaryAssignments \|\| \[\]\)\.some/, "Un membre administratif ordinaire ne reçoit pas les droits de secrétaire.");
 const memberCreation = readFileSync("supabase/functions/create-school-member/index.ts", "utf8");
 const schoolCreation = readFileSync("supabase/functions/create-school-head-invite/index.ts", "utf8");
 const passwordActivation = readFileSync("supabase/functions/password-reset-requests/index.ts", "utf8");
