@@ -62,7 +62,7 @@ assert.match(schoolCreation, /password: INITIAL_PASSWORD/, "Les comptes fondateu
 assert.match(agentRequests, /must_change_password:true/, "Un nouvel agent doit changer son mot de passe à la première connexion.");
 assert.match(passwordActivation, /auth\.admin\.updateUserById\(auth\.user\.id, \{ password: newPassword \}\)/, "L'activation enregistre réellement le nouveau mot de passe Auth.");
 assert.match(passwordActivation, /new_password/, "Le serveur valide le nouveau mot de passe avant d'autoriser l'accès.");
-assert.match(agentRequests, /const canCreateAgents = isWebmaster \|\| \(\!\!actor\.school_id && \["school_founder","school_director"\]\.includes\(actor\.role\)\) \|\| isSecretary/, "Les fondateurs, directeurs, secrétaires autorisées et Webmaster peuvent créer un agent.");
+assert.match(agentRequests, /const canCreateAgents = isWebmaster;/, "Seul le Webmaster peut créer un agent.");
 assert.match(agentRequests, /phone_normalized:normalizedPhone/, "La création d’agent enregistre le téléphone normalisé.");
 assert.match(agentRequests, /agentResult\(\{ success:true/, "Les résultats de création d’agent sont renvoyés dans une réponse JSON exploitable.");
 assert.match(agentRequests, /const makeDefaultPassword =/, "Le mot de passe provisoire est généré de manière sécurisée côté serveur.");
