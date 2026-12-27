@@ -10,7 +10,7 @@ const nav=()=> $("webmasterNav")&&!$("webmasterView")?.classList.contains("hidde
 const isWebmaster=()=>{try{return window.__ws241IsWebmaster?.()===true}catch(_){return false}};
 const roleText=()=>($("drawerRole")?.textContent||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const isAgent=()=>/agent/.test(roleText())||!!nav()?.querySelector('[data-page="almada"]');
-const isSchoolAdmin=()=>!!nav()?.querySelector('[data-page="admin"]')&&!isAgent();
+const isSchoolAdmin=()=>!isAgent()&&(!!nav()?.querySelector('[data-page="admin"]')||/(fondateur|fondatrice|directeur|directrice|secretaire|administrateur|administratrice)/.test(roleText()));
 const isDashboard=()=>["webmasterView","memberView"].some(id=>$(id)&&!$(id).classList.contains("hidden"))&&document.body.classList.contains("dashboard-fixed");
 const itemsForRole=()=>{
  if(isWebmaster())return [
@@ -20,6 +20,7 @@ const itemsForRole=()=>{
   ["ai","Assistant IA","✦",()=>{if(typeof window.__ws241OpenAssistant==="function"){window.__ws241OpenAssistant();return}const panel=$("wsAssistantPanel");if(!panel)return;panel.hidden=false;panel.classList.add("ws-ai-open");$("wsAssistantInput")?.focus({preventScroll:true})}]
  ];
  if(isSchoolAdmin())return [
+  ["agent","Créer un agent","♙",()=>openAssistantWithPrompt("Je souhaite créer un nouvel agent commercial Web School 241. Aide-moi à recueillir les informations nécessaires et prépare la création pour confirmation.")],
   ["staff","Personnel / enseignant","♙",()=>go("admin","schoolPersonnelAddButton")],
   ["student","Élève","♧",()=>go("students")],
   ["class","Classe","▦",()=>go("classes")],
@@ -30,6 +31,11 @@ const itemsForRole=()=>{
   ["ai","Assistant IA","✦",()=>{if(typeof window.__ws241OpenAssistant==="function"){window.__ws241OpenAssistant();return}const panel=$("wsAssistantPanel");if(!panel)return;panel.hidden=false;panel.classList.add("ws-ai-open");$("wsAssistantInput")?.focus({preventScroll:true})}]
  ];
 };
+function openAssistantWithPrompt(prompt){
+ if(typeof window.__ws241OpenAssistant==="function")window.__ws241OpenAssistant();
+ else {const panel=$("wsAssistantPanel");if(!panel)return;panel.hidden=false;panel.classList.add("ws-ai-open")}
+ setTimeout(()=>{const input=$("wsAssistantInput");if(!input)return;input.value=prompt;input.dispatchEvent(new Event("input",{bubbles:true}));input.focus({preventScroll:true})},120);
+}
 function go(page,buttonId){const n=nav();const b=n?.querySelector('[data-page="'+page+'"]');if(b)b.click();else if(page==="students"&&n?.querySelector('[data-page="staff-directory"]'))n.querySelector('[data-page="staff-directory"]').click();setTimeout(()=>{if(buttonId)$(buttonId)?.click()},180)}
 
 function openAgentRequest(){
