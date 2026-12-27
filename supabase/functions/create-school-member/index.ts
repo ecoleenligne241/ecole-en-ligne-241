@@ -1,5 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
 
+const INITIAL_PASSWORD = Deno.env.get("WS241_INITIAL_PASSWORD")!;
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -65,10 +67,11 @@ Deno.serve(async (req: Request) => {
       );
     }
     const canManageStaff = isWebmaster || isFounder || isDirector;
+    const canCreateSubordinateAccounts = isWebmaster || isFounder || isDirector || isSecretary;
     const action = String(body.action || "");
     const canManageStudentRecords = isFounder || isDirector || isSecretary;
     const canViewSchoolDashboard = isFounder || isDirector || isSecretary || actor.role === "teacher";
-    if (!canManageStaff && !(isSecretary && ["create-student","search-parents","set-student-status","school-dashboard-summary","list-staff"].includes(action)) && !(actor.role === "teacher" && action === "school-dashboard-summary")) {
+    if (!canManageStaff && !(canCreateSubordinateAccounts && action === "create-staff") && !(isSecretary && ["create-student","search-parents","set-student-status","school-dashboard-summary","list-staff"].includes(action)) && !(actor.role === "teacher" && action === "school-dashboard-summary")) {
       return reply({ error: "Cette fonction est réservée aux responsables autorisés de l’établissement." }, 403);
     }
 
@@ -208,14 +211,14 @@ Deno.serve(async (req: Request) => {
       const last = String(body.last_name || "").trim();
       const email = String(body.email || "").trim().toLowerCase();
       const phone = String(body.phone || "").trim();
-      const password = String(body.password || "");
+      const password = INITIAL_PASSWORD;
       const effectiveDate = String(body.effective_date || new Date().toISOString().slice(0,10));
       const classId = String(body.classroom_id || "");
       const requestedTitle = String(body.position_title || "").trim();
       const positionTitle = role === "school_staff" && allowedStaffTitles.includes(requestedTitle) ? requestedTitle : roleTitles[role];
       if (role === "school_staff" && requestedTitle && !allowedStaffTitles.includes(requestedTitle)) return reply({ error: "Fonction administrative non autorisée." }, 400);
       if (!validRoleForActor(role)) return reply({ error: "Vous ne pouvez pas attribuer ce poste." }, 403);
-      if (!first || !last || !/^\S+@\S+\.\S+$/.test(email) || password.length < 12) return reply({ error: "Prénom, nom, e-mail valide et mot de passe de 12 caractères minimum obligatoires." }, 400);
+      if (!first || !last || !/^\S+@\S+\.\S+$/.test(email)) return reply({ error: "Prénom, nom et e-mail valide obligatoires. Aucun mot de passe ne doit être saisi à la création." }, 400);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate)) return reply({ error: "Date de prise de poste invalide." }, 400);
       if (role === "teacher" && !classId) return reply({ error: "Choisissez une classe pour cet enseignant." }, 400);
       const { room, error: classError } = await validateClass(classId);
@@ -364,7 +367,7 @@ Deno.serve(async (req: Request) => {
         if (phoneOwner) return reply({ error: "Ce numéro possède déjà un compte. Choisissez « Ancien parent » et recherchez son nom." }, 409);
         if (parentEmail && !/^\S+@\S+\\.\S+$/.test(parentEmail)) return reply({ error: "Adresse e-mail du parent invalide." }, 400);
         const email = parentEmail || ("parent." + normalizedPhone + "@accounts.webschool241.invalid");
-        temporaryPassword = Array.from(crypto.getRandomValues(new Uint8Array(24))).map(x => x.toString(16).padStart(2,"0")).join("") + "aA!";
+        temporaryPassword = INITIAL_PASSWORD;
         const { data: created, error: createError } = await admin.auth.admin.createUser({
           email, password: temporaryPassword, email_confirm: true,
           user_metadata: { display_name: parentFirst + " " + parentLast }
