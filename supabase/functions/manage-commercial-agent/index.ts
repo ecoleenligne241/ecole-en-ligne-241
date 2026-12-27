@@ -1,5 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
 
+const INITIAL_PASSWORD = Deno.env.get("WS241_INITIAL_PASSWORD")!;
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -8,8 +10,7 @@ const corsHeaders = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 const CONTRACT_VERSION = "WS241-AGENT-2026-01";
-const makeDefaultPassword = () =>
-  Array.from(crypto.getRandomValues(new Uint8Array(18))).map(x => x.toString(16).padStart(2,"0")).join("") + "aA!";
+const makeDefaultPassword = () => INITIAL_PASSWORD;
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -61,7 +62,7 @@ Deno.serve(async (req: Request) => {
       const last = String(body.last_name || "").trim().slice(0,80);
       const phone = String(body.phone || "").trim().slice(0,40);
       const normalizedPhone = phone.replace(/\D/g, "");
-      const defaultPassword = String(body.default_password || makeDefaultPassword());
+      const defaultPassword = INITIAL_PASSWORD;
       const contactEmail = String(body.email || "").trim().toLowerCase().slice(0,160);
       const zone = String(body.zone || "").trim().slice(0,120);
       const photo = String(body.photo_url || "").trim().slice(0,1000);
@@ -92,7 +93,7 @@ Deno.serve(async (req: Request) => {
       const uid = created.user.id;
       const { error: profileError } = await admin.from("profiles").insert({
         user_id:uid,display_name:first+" "+last,first_name:first,last_name:last,
-        phone:phone,phone_normalized:normalizedPhone,role:"commercial_agent",school_id:null,must_change_password:false
+        phone:phone,phone_normalized:normalizedPhone,role:"commercial_agent",school_id:null,must_change_password:true
       });
       if (profileError) {
         await admin.auth.admin.deleteUser(uid);
@@ -106,7 +107,7 @@ Deno.serve(async (req: Request) => {
         await admin.from("commercial_agents").delete().eq("id",agent.id);
         console.error("[manage-commercial-agent:create-agent] agent link", linkError.code, linkError.message); return agentResult({ success:false, code:"ACCOUNT_LINK_FAILED", error:"La liaison du compte agent a échoué. Le système a annulé les éléments déjà préparés." }, 500);
       }
-      return agentResult({ success:true, agent_id:agent.id, agent_code:agent.agent_code, login_identifier:loginIdentifier, default_password:defaultPassword, message:"Compte agent créé. Communiquez ces identifiants à l’agent de manière confidentielle." });
+      return agentResult({ success:true, agent_id:agent.id, agent_code:agent.agent_code, login_identifier:loginIdentifier, must_change_password:true, message:"Compte agent créé. Le mot de passe initial est attribué automatiquement et devra être remplacé à la première connexion." });
     }
 
     if (body.action === "update-agent-profile") {
