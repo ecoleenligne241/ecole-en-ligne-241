@@ -49,6 +49,17 @@ assert.match(styles, /data-national-tone="yellow"/, "Le menu doit proposer l’a
 assert.match(styles, /data-national-tone="blue"/, "Le menu doit proposer l’accent bleu.");
 
 const agentRequests = readFileSync("supabase/functions/manage-commercial-agent/index.ts", "utf8");
+const memberCreation = readFileSync("supabase/functions/create-school-member/index.ts", "utf8");
+const schoolCreation = readFileSync("supabase/functions/create-school-head-invite/index.ts", "utf8");
+const passwordActivation = readFileSync("supabase/functions/password-reset-requests/index.ts", "utf8");
+assert.match(memberCreation, /const INITIAL_PASSWORD = Deno\.env\.get\("WS241_INITIAL_PASSWORD"\)/, "Le personnel et les parents utilisent le mot de passe initial commun.");
+assert.match(memberCreation, /const password = INITIAL_PASSWORD/, "La création de personnel ne demande plus de mot de passe.");
+assert.match(memberCreation, /temporaryPassword = INITIAL_PASSWORD/, "Les nouveaux parents reçoivent le mot de passe initial commun.");
+assert.match(memberCreation, /canCreateSubordinateAccounts = isWebmaster \|\| isFounder \|\| isDirector \|\| isSecretary/, "Seuls les administrateurs autorisés peuvent créer les comptes subordonnés.");
+assert.match(schoolCreation, /password: INITIAL_PASSWORD/, "Les comptes fondateur/directeur utilisent le mot de passe initial commun.");
+assert.match(agentRequests, /must_change_password:true/, "Un nouvel agent doit changer son mot de passe à la première connexion.");
+assert.match(passwordActivation, /auth\.admin\.updateUserById\(auth\.user\.id, \{ password: newPassword \}\)/, "L'activation enregistre réellement le nouveau mot de passe Auth.");
+assert.match(passwordActivation, /new_password/, "Le serveur valide le nouveau mot de passe avant d'autoriser l'accès.");
 assert.match(agentRequests, /canCreateAgents = isWebmaster \|\| \(\!\!actor\.school_id && \["school_founder","school_director","school_staff"\]/, "Les administrateurs d’établissement autorisés peuvent créer un agent.");
 assert.match(agentRequests, /phone_normalized:normalizedPhone/, "La création d’agent enregistre le téléphone normalisé.");
 assert.match(agentRequests, /agentResult\(\{ success:true/, "Les résultats de création d’agent sont renvoyés dans une réponse JSON exploitable.");
