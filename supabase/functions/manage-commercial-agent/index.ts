@@ -322,6 +322,7 @@ Deno.serve(async (req: Request) => {
 
     return reply({ error:"Action inconnue." },400);
   } catch (err) {
-    return reply({ error: err instanceof Error ? err.message : "Erreur serveur." },500);
+    console.error("[manage-commercial-agent] unexpected failure", err);
+    return reply({ success:false, code:"UNEXPECTED_ERROR", error:"Une erreur technique a interrompu cette opération. Aucun compte ne doit être considéré comme créé. Actualisez puis réessayez." },200);
   }
 });
