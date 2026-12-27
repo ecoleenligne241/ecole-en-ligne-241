@@ -1,5 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
 
+const INITIAL_PASSWORD = Deno.env.get("WS241_INITIAL_PASSWORD")!;
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -80,8 +82,18 @@ Deno.serve(async (req: Request) => {
         .select("user_id,must_change_password").eq("user_id", auth.user.id).maybeSingle();
       if (lookupError || !profile) return reply({ error: "Profil utilisateur introuvable." }, 404);
       if (profile.must_change_password !== true) return reply({ success: true });
+      const newPassword = String(body.new_password || "");
+      if (newPassword.length < 12 || newPassword.length > 72) return reply({ error: "Le nouveau mot de passe doit contenir entre 12 et 72 caractères." }, 400);
+      const { error: authPasswordError } = await admin.auth.admin.updateUserById(auth.user.id, { password: newPassword });
+      if (authPasswordError) {
+        console.error("[password-reset-requests] first-login password update", authPasswordError);
+        return reply({ error: "Le nouveau mot de passe n'a pas pu être enregistré. Réessayez sans quitter cet écran." }, 400);
+      }
       const { error: updateError } = await admin.from("profiles").update({ must_change_password: false }).eq("user_id", auth.user.id);
-      if (updateError) return reply({ error: "Le changement de mot de passe n'a pas pu être validé." }, 500);
+      if (updateError) {
+        console.error("[password-reset-requests] first-login flag update", updateError);
+        return reply({ error: "Mot de passe enregistré, mais l'activation du compte reste à finaliser. Réessayez." }, 500);
+      }
       const { data: resetCode } = await admin.from("password_reset_codes")
         .select("id,request_id,school_id,created_by").eq("user_id", auth.user.id)
         .not("used_at", "is", null).is("completed_at", null)
