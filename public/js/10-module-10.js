@@ -28,7 +28,7 @@ async function loadAdminSchoolOptions(){
  if(error){select.innerHTML='<option value="">Établissements indisponibles</option>';$("adminHierarchyHint").textContent="Chargement impossible : "+error.message;return}
  select.innerHTML='<option value="">Choisir un établissement</option>'+(data||[]).map(s=>'<option value="'+escapeHtml(s.id)+'">'+escapeHtml(s.name)+(s.status==="active"?"":" — "+escapeHtml(s.status||"inactif"))+'</option>').join("");
  select.disabled=false;select.value=adminSelectedSchoolId||"";
- if(!select.dataset.bound){select.addEventListener("change",()=>{adminSelectedSchoolId=select.value;adminStaffClose();if(adminSelectedSchoolId)loadAdminClassOptions();else{$("adminStaffList").innerHTML='<div class="empty">Choisissez un établissement pour afficher son personnel.</div>';$("adminStaffCount").textContent="—";$("adminCreateStaffBox")?.classList.add("hidden")}});select.dataset.bound="1"}
+ if(!select.dataset.bound){select.addEventListener("change",()=>{adminSelectedSchoolId=select.value;adminManagementInitKey="";adminStaffClose();if(adminSelectedSchoolId)void loadAdminClassOptions();else{$("adminStaffList").innerHTML='<div class="empty">Choisissez un établissement pour afficher son personnel.</div>';$("adminStaffCount").textContent="—";$("adminCreateStaffBox")?.classList.add("hidden")}});select.dataset.bound="1"}
  if(adminSelectedSchoolId){await loadAdminClassOptions();if(adminIsWebmaster()&&typeof loadClassroomPlaces==="function")await loadClassroomPlaces()}else{$("adminHierarchyHint").textContent="Choisissez un établissement pour gérer ses membres et leurs fonctions.";$("adminStaffList").innerHTML='<div class="empty">Choisissez un établissement pour afficher son personnel.</div>';$("adminStaffCount").textContent="—";$("adminCreateStaffBox")?.classList.add("hidden")}
 }
 function adminClassSelectOptions(selected=""){return '<option value="">'+(selected?"Aucune classe":"Choisir une classe")+'</option>'+adminClassOptions.map(c=>'<option value="'+escapeHtml(c.id)+'" '+(c.id===selected?"selected":"")+'>'+escapeHtml(c.name)+(c.grade_level?' — '+escapeHtml(c.grade_level):'')+'</option>').join("")}
@@ -119,13 +119,19 @@ async function adminStaffOpen(p){
  });
 }
 async function loadAdminStaff(){
- const host=$("adminStaffList");if(!host)return;host.innerHTML='<div class="empty">Chargement du personnel…</div>';
- const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"list-staff",school_id:adminManagedSchoolId()}});
- if(error||data?.error){host.innerHTML='<div class="empty">Liste indisponible : '+escapeHtml(data?.error||error?.message||"erreur inconnue")+'</div>';return}
- adminStaffCache=data?.staff||[];$("adminStaffCount").textContent=adminStaffCache.length+" membre(s)";
- if(!adminStaffCache.length){host.innerHTML='<div class="empty">Aucun membre du personnel enregistré.</div>';return}
- host.innerHTML=adminStaffCache.map(p=>'<button type="button" class="admin-staff-list-row" data-staff-open="'+escapeHtml(p.user_id)+'">'+(p.avatar_url?'<img src="'+escapeHtml(p.avatar_url)+'" alt="">':'<span class="admin-staff-list-avatar">'+escapeHtml(adminStaffName(p).split(/\s+/).map(x=>x[0]||"").slice(0,2).join("").toUpperCase())+'</span>')+'<span style="flex:1;min-width:0"><strong>'+escapeHtml(adminStaffName(p))+'</strong><small>'+escapeHtml(adminStaffTitle(p))+(p.classrooms?.length?' · '+escapeHtml(p.classrooms.map(c=>c.name).join(", ")):"")+'</small></span><span>›</span></button>').join("");
- host.querySelectorAll("[data-staff-open]").forEach(b=>b.addEventListener("click",()=>{const p=adminStaffCache.find(x=>x.user_id===b.dataset.staffOpen);if(p)adminStaffOpen(p)}));
+ const host=$("adminStaffList");if(!host)return;
+ const schoolId=adminManagedSchoolId();
+ if(!schoolId){host.innerHTML='<div class="empty">Choisissez un établissement pour afficher son personnel.</div>'; $("adminStaffCount").textContent="—";return}
+ host.innerHTML='<div class="empty">Chargement du personnel…</div>';
+ try{
+  const result=await Promise.race([client.functions.invoke("create-school-member",{body:{action:"list-staff",school_id:schoolId}}),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Le serveur met trop de temps à répondre. Appuyez sur Actualiser pour réessayer.")),15000))]);
+  const {data,error}=result;
+  if(error||data?.error)throw new Error(data?.error||error?.message||"erreur inconnue");
+  adminStaffCache=data?.staff||[];$("adminStaffCount").textContent=adminStaffCache.length+" membre(s)";
+  if(!adminStaffCache.length){host.innerHTML='<div class="empty">Aucun membre du personnel enregistré.</div>';return}
+  host.innerHTML=adminStaffCache.map(p=>'<button type="button" class="admin-staff-list-row" data-staff-open="'+escapeHtml(p.user_id)+'">'+(p.avatar_url?'<img src="'+escapeHtml(p.avatar_url)+'" alt="">':'<span class="admin-staff-list-avatar">'+escapeHtml(adminStaffName(p).split(/\s+/).map(x=>x[0]||"").slice(0,2).join("").toUpperCase())+'</span>')+'<span style="flex:1;min-width:0"><strong>'+escapeHtml(adminStaffName(p))+'</strong><small>'+escapeHtml(adminStaffTitle(p))+(p.classrooms?.length?' · '+escapeHtml(p.classrooms.map(c=>c.name).join(", ")):"")+'</small></span><span>›</span></button>').join("");
+  host.querySelectorAll("[data-staff-open]").forEach(b=>b.addEventListener("click",()=>{const p=adminStaffCache.find(x=>x.user_id===b.dataset.staffOpen);if(p)adminStaffOpen(p)}));
+ }catch(err){$("adminStaffCount").textContent="—";host.innerHTML='<div class="empty">Liste indisponible : '+escapeHtml(err.message||String(err))+'</div>'}
 }
 $("refreshAdminClasses")?.addEventListener("click",loadAdminClassOptions);
 $("adminStaffRole")?.addEventListener("change",()=>{adminToggleClassField($("adminStaffRole").value,$("adminStaffClassWrap"),$("adminStaffClass"));adminTogglePositionField($("adminStaffRole").value,$("adminStaffPositionWrap"),$("adminStaffPosition"))});
@@ -141,5 +147,8 @@ $("adminAddStudentForm")?.addEventListener("submit",async e=>{
  try{const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"create-student",school_id:adminManagedSchoolId(),classroom_id:$("adminStudentClass").value,first_name:$("adminStudentFirst").value,last_name:$("adminStudentLast").value,birth_date:$("adminStudentBirth").value||null,gender:$("adminStudentGender").value||null}});if(error||data?.error)throw new Error(data?.error||error?.message);msg.textContent=(data.message||"Élève inscrit.")+(data.student_number?" Numéro : "+data.student_number:"");e.target.reset();await loadAdminClassOptions()}catch(err){msg.textContent="Inscription impossible : "+(err.message||String(err))}finally{btn.disabled=false}
 });
 document.addEventListener("click",e=>{if(e.target.closest('#memberNav [data-page="admin"]')||e.target.closest('#webmasterNav [data-page="admin"]')||e.target.closest('[data-page="administration"]')){adminPopulateRoleOptions();if(adminIsWebmaster())loadAdminSchoolOptions();else loadAdminClassOptions()}});
-function adminInitializeManagement(){if(!$("adminManagementPanel"))return;adminPopulateRoleOptions();if(adminIsWebmaster())loadAdminSchoolOptions();else if(adminManagedSchoolId()&&(adminCanManageStaff()||adminIsSecretary()))loadAdminClassOptions()}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",adminInitializeManagement,{once:true});else adminInitializeManagement();
+let adminManagementInitKey="";
+async function adminInitializeManagement(){if(!$("adminManagementPanel")||!currentProfile)return;adminPopulateRoleOptions();const key=[currentProfile.user_id,currentProfile.role,currentProfile.school_id||"",adminSelectedSchoolId].join("|");if(key===adminManagementInitKey)return;adminManagementInitKey=key;if(adminIsWebmaster())await loadAdminSchoolOptions();else if(adminManagedSchoolId()&&(adminCanManageStaff()||adminIsSecretary()))await loadAdminClassOptions()}
+window.addEventListener("ws241:profile-ready",()=>{adminManagementInitKey="";void adminInitializeManagement()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&currentProfile&&$("adminManagementPanel")&&!$("adminManagementPanel").classList.contains("hidden"))void adminInitializeManagement()});
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",adminInitializeManagement,{once:true});else void adminInitializeManagement();
