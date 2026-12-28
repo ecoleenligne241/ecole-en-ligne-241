@@ -2445,6 +2445,7 @@ async function renderSession(user){
   return;
  }
  currentProfile=profile;currentSchoolData=null;
+ window.dispatchEvent(new Event("ws241:profile-ready"));
  // Charger les préférences personnelles immédiatement après le profil, avant toute autre étape de connexion.
  loadWebmasterPreferences();
  let pendingAgentContract=false;
