@@ -172,9 +172,10 @@ function shatter(el){
     add({k:"shard",x:px,y:py,vx:dx*260+rnd(-50,50),vy:dy*120-rnd(30,170),gy:1150,drag:.985,life:rnd(.9,1.7),max:1.7,r:rnd(2.5,6.5),rot:rnd(0,PI2),vr:rnd(-12,12),col:pick(["255,255,255","214,240,255","170,220,248","235,248,255"])})}
   for(let i=0;i<10;i++)add({k:Math.random()<.4?"crys":"dot",x:r.left+Math.random()*r.width,y:r.top+r.height*rnd(.3,1),vx:rnd(-40,40),vy:rnd(10,60),gy:70,drag:.97,life:rnd(1.6,2.6),max:2.6,r:Math.random()<.4?rnd(6,9):rnd(2,4),rot:rnd(0,PI2),vr:rnd(-2,2)})}
 function firework(x,y,pal,count){
-  count=count||44;const col=pick(pal);
-  add({k:"ring",x,y,life:.35,max:.35,r:3,col:"255,190,60",grow:46});
-  for(let i=0;i<count;i++){const a=(i/count)*PI2+rnd(-.08,.08),s=rnd(90,250);add({k:"spark",x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,gy:150,drag:.975,life:rnd(.9,1.6),max:1.6,r:rnd(2,3.4),col:Math.random()<.25?pick(pal):col})}
+  count=count||44;const col=pick(pal),shape=pick(["sphere","star","willow","double-ring"]);
+  add({k:"ring",x,y,life:.35,max:.35,r:3,col:"255,190,60",grow:shape==="double-ring"?62:46});
+  if(shape==="double-ring")add({k:"ring",x,y,life:.48,max:.48,r:8,col:col,grow:88});
+  for(let i=0;i<count;i++){const a=(i/count)*PI2+rnd(-.08,.08),base=rnd(90,250),lobe=shape==="star"?(Math.cos(a*5)>0?.52:1.2):1,s=base*lobe;add({k:"spark",x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,gy:shape==="willow"?260:150,drag:shape==="willow"?.986:.975,life:shape==="willow"?rnd(1.4,2.2):rnd(.9,1.6),max:shape==="willow"?2.2:1.6,r:rnd(2,3.4),col:Math.random()<.25?pick(pal):col})}
   for(let i=0;i<12;i++){const a=rnd(0,PI2),s=rnd(20,110);add({k:"spark",x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,gy:190,drag:.96,life:rnd(1.2,1.9),max:1.9,r:rnd(1.4,2.2),col:pick(pal)})}}
 function petalBurst(x,y){
   for(let i=0;i<14;i++){const a=rnd(-Math.PI*.95,-Math.PI*.05),s=rnd(80,230);add({k:"petal",x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,gy:120,drag:.93,life:rnd(1.8,3),max:3,r:rnd(7,12),rot:rnd(0,PI2),vr:rnd(-5,5),col:pick(ROSE),fl:rnd(0,PI2)})}
