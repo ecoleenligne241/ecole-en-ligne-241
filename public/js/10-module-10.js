@@ -7,6 +7,7 @@ function adminManagedSchoolId(){return adminIsWebmaster()?adminSelectedSchoolId:
 function adminIsSecretary(){return currentProfile?.role==="school_staff"&&/secr[ée]tariat|secr[ée]taire/i.test(String(currentProfile?.position_title||""))}
 function adminCanManageStaff(){return adminIsWebmaster()||["school_founder","school_director"].includes(currentProfile?.role)||adminIsSecretary()}
 function adminAllowedRoles(){return adminIsWebmaster()||currentProfile?.role==="school_founder"?["school_director","school_staff","teacher"]:["school_staff","teacher"]}
+function adminPopulateRoleOptions(){const select=$("adminStaffRole");if(!select)return;const roles=adminAllowedRoles();select.innerHTML=roles.map(r=>'<option value="'+r+'">'+adminRoleLabels[r]+'</option>').join("");if(!roles.includes(select.value))select.value=roles[0]||"";adminToggleClassField(select.value,$("adminStaffClassWrap"),$("adminStaffClass"));adminTogglePositionField(select.value,$("adminStaffPositionWrap"),$("adminStaffPosition"))}
 async function adminInvokeMember(body){
  const {data,error}=await client.functions.invoke("create-school-member",{body});
  if(error){
@@ -43,8 +44,7 @@ async function loadAdminClassOptions(){
  $("adminStaffList")?.closest(".rolebox")?.classList.toggle("hidden",!staffAllowed&&!secretary);
  $("adminJumpAddStaff")?.classList.toggle("hidden",!staffAllowed);
  $("adminAddStudentBox")?.classList.toggle("hidden",!(webmaster||founder||director||secretary));
- const roles=adminAllowedRoles();
- if($("adminStaffRole"))$("adminStaffRole").innerHTML=roles.map(r=>'<option value="'+r+'">'+adminRoleLabels[r]+'</option>').join("");
+ adminPopulateRoleOptions();
  const {data:classes,error}=await client.from("classrooms").select("id,name,grade_level").eq("school_id",schoolId).order("name");
  if(error){$("adminStaffMessage").textContent="Classes indisponibles : "+error.message;return}
  adminClassOptions=classes||[];
@@ -140,4 +140,6 @@ $("adminAddStudentForm")?.addEventListener("submit",async e=>{
  e.preventDefault();if(!["school_founder","school_director"].includes(currentProfile?.role)&&!adminIsSecretary())return;const btn=$("adminCreateStudentBtn"),msg=$("adminStudentMessage");btn.disabled=true;msg.textContent="Inscription de l’élève…";
  try{const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"create-student",school_id:adminManagedSchoolId(),classroom_id:$("adminStudentClass").value,first_name:$("adminStudentFirst").value,last_name:$("adminStudentLast").value,birth_date:$("adminStudentBirth").value||null,gender:$("adminStudentGender").value||null}});if(error||data?.error)throw new Error(data?.error||error?.message);msg.textContent=(data.message||"Élève inscrit.")+(data.student_number?" Numéro : "+data.student_number:"");e.target.reset();await loadAdminClassOptions()}catch(err){msg.textContent="Inscription impossible : "+(err.message||String(err))}finally{btn.disabled=false}
 });
-document.addEventListener("click",e=>{if(e.target.closest('#memberNav [data-page="admin"]')||e.target.closest('#webmasterNav [data-page="admin"]')){if(adminIsWebmaster())loadAdminSchoolOptions();else loadAdminClassOptions()}});
+document.addEventListener("click",e=>{if(e.target.closest('#memberNav [data-page="admin"]')||e.target.closest('#webmasterNav [data-page="admin"]')||e.target.closest('[data-page="administration"]')){adminPopulateRoleOptions();if(adminIsWebmaster())loadAdminSchoolOptions();else loadAdminClassOptions()}});
+function adminInitializeManagement(){if(!$("adminManagementPanel"))return;adminPopulateRoleOptions();if(adminIsWebmaster())loadAdminSchoolOptions();else if(adminManagedSchoolId()&&(adminCanManageStaff()||adminIsSecretary()))loadAdminClassOptions()}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",adminInitializeManagement,{once:true});else adminInitializeManagement();
