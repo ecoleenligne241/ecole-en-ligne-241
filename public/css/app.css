@@ -5180,3 +5180,12 @@ body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active
 @keyframes ws-welcome-firework{0%,100%{opacity:.32;filter:brightness(.9)}45%{opacity:.8;filter:brightness(1.22)}}
 @media(max-width:600px){#ws-festive-stage{height:110px!important}#ws-snow-ground{height:12px!important}#ws-festive-stage .ws-celebrant{font-size:19px!important}}
 @media(prefers-reduced-motion:reduce){.welcome-screen.ws-newyear-welcome:before,.welcome-screen.ws-newyear-welcome:after,#ws-festive-stage .ws-celebrant{animation:none!important}}
+
+
+/* Menu latéral : une seule colonne, largeur confortable et défilement vertical. */
+#appDrawer{width:min(330px,84vw)!important;min-width:min(270px,84vw)!important;max-width:84vw!important;overflow:hidden!important}
+#appDrawer #drawerMenu{width:100%!important;min-width:0!important;max-width:none!important;overflow-x:hidden!important;overflow-y:auto!important}
+#appDrawer .quicknav{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important;gap:3px!important;width:100%!important;min-width:0!important;max-width:none!important;overflow-x:hidden!important}
+#appDrawer .quicknav button{display:flex!important;flex:0 0 auto!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;overflow-wrap:normal!important;text-align:left!important;justify-content:flex-start!important;padding:10px 12px!important}
+#appDrawer .drawer-identity{max-width:calc(84vw - 92px)!important}
+@media(min-width:700px){#appDrawer{width:300px!important;max-width:300px!important}}
