@@ -24,12 +24,20 @@ async function adminInvokeMember(body){
 async function loadAdminSchoolOptions(){
  const wrap=$("adminSchoolScope"),select=$("adminSchoolSelect");if(!adminIsWebmaster()||!wrap||!select)return;
  wrap.classList.remove("hidden");select.disabled=true;select.innerHTML='<option value="">Chargement des établissements…</option>';
- const {data,error}=await client.from("schools").select("id,name,status").order("name");
- if(error){select.innerHTML='<option value="">Établissements indisponibles</option>';$("adminHierarchyHint").textContent="Chargement impossible : "+error.message;return}
- select.innerHTML='<option value="">Choisir un établissement</option>'+(data||[]).map(s=>'<option value="'+escapeHtml(s.id)+'">'+escapeHtml(s.name)+(s.status==="active"?"":" — "+escapeHtml(s.status||"inactif"))+'</option>').join("");
- select.disabled=false;select.value=adminSelectedSchoolId||"";
- if(!select.dataset.bound){select.addEventListener("change",()=>{adminSelectedSchoolId=select.value;adminManagementInitKey="";adminStaffClose();if(adminSelectedSchoolId)void loadAdminClassOptions();else{$("adminStaffList").innerHTML='<div class="empty">Choisissez un établissement pour afficher son personnel.</div>';$("adminStaffCount").textContent="—";$("adminCreateStaffBox")?.classList.add("hidden")}});select.dataset.bound="1"}
- if(adminSelectedSchoolId){await loadAdminClassOptions();if(adminIsWebmaster()&&typeof loadClassroomPlaces==="function")await loadClassroomPlaces()}else{$("adminHierarchyHint").textContent="Choisissez un établissement pour gérer ses membres et leurs fonctions.";$("adminStaffList").innerHTML='<div class="empty">Choisissez un établissement pour afficher son personnel.</div>';$("adminStaffCount").textContent="—";$("adminCreateStaffBox")?.classList.add("hidden")}
+ try{
+  const result=await Promise.race([client.from("schools").select("id,name,status").order("name"),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Le chargement des établissements dépasse le délai prévu.")),12000))]);
+  const {data,error}=result;if(error)throw error;
+  select.innerHTML='<option value="">Choisir un établissement</option>'+(data||[]).map(s=>'<option value="'+escapeHtml(s.id)+'">'+escapeHtml(s.name)+(s.status==="active"?"":" — "+escapeHtml(s.status||"inactif"))+'</option>').join("");
+  select.disabled=false;select.value=adminSelectedSchoolId||"";
+  if(!select.dataset.bound){select.addEventListener("change",()=>{adminSelectedSchoolId=select.value;adminManagementInitKey="";adminStaffClose();if(adminSelectedSchoolId)void loadAdminClassOptions();else{$("adminStaffList").innerHTML='<div class="empty">Choisissez un établissement pour afficher son personnel.</div>';$("adminStaffCount").textContent="—";$("adminCreateStaffBox")?.classList.add("hidden")}});select.dataset.bound="1"}
+  if(adminSelectedSchoolId)await loadAdminClassOptions();
+  else{$("adminHierarchyHint").textContent="Choisissez un établissement pour gérer ses membres et leurs fonctions.";$("adminStaffList").innerHTML='<div class="empty">Choisissez un établissement pour afficher son personnel.</div>';$("adminStaffCount").textContent="—";$("adminCreateStaffBox")?.classList.add("hidden")}
+ }catch(err){
+  select.disabled=false;select.innerHTML='<option value="">Établissements indisponibles — Réessayer</option>';
+  $("adminHierarchyHint").textContent="Impossible de charger les établissements : "+(err.message||String(err));
+  $("adminStaffList").innerHTML='<div class="empty">La liste du personnel attend la sélection d’un établissement.</div>';
+  $("adminStaffCount").textContent="—";
+ }
 }
 function adminClassSelectOptions(selected=""){return '<option value="">'+(selected?"Aucune classe":"Choisir une classe")+'</option>'+adminClassOptions.map(c=>'<option value="'+escapeHtml(c.id)+'" '+(c.id===selected?"selected":"")+'>'+escapeHtml(c.name)+(c.grade_level?' — '+escapeHtml(c.grade_level):'')+'</option>').join("")}
 function adminToggleClassField(role,wrap,select){if(wrap)wrap.classList.toggle("hidden",role!=="teacher");if(select)select.required=role==="teacher"}
@@ -37,21 +45,31 @@ function adminTogglePositionField(role,wrap,select){if(wrap)wrap.classList.toggl
 function adminPositionSelect(selected="Personnel administratif"){const options=[["Personnel administratif","Personnel administratif"],["Secrétariat","Responsable du secrétariat"],["Coordination pédagogique","Coordinateur / Coordinatrice pédagogique"],["Vie scolaire","Responsable de vie scolaire"],["Cantine","Responsable de cantine"],["Comptabilité","Responsable de la comptabilité"],["Trésorerie","Responsable de la trésorerie"]];return options.map(([value,label])=>'<option value="'+value+'" '+(selected===value?"selected":"")+'>'+label+'</option>').join("")}
 async function loadAdminClassOptions(){
  const secretary=adminIsSecretary(),staffAllowed=adminCanManageStaff(),schoolId=adminManagedSchoolId();
+ adminPopulateRoleOptions();
  if((!staffAllowed&&!secretary)||!schoolId){$("adminCreateStaffBox")?.classList.add("hidden");$("adminAddStudentBox")?.classList.add("hidden");return;}
  const founder=currentProfile.role==="school_founder",director=currentProfile.role==="school_director",webmaster=adminIsWebmaster();
- $("adminHierarchyHint").textContent=secretary?"Le secrétariat peut inscrire des élèves dans les classes existantes et suspendre leur accès. Il ne peut ni retirer des personnes, ni modifier le personnel ou les classes.":webmaster?"Le Webmaster peut administrer les classes, les élèves et le personnel de l’établissement sélectionné.":founder?"La fondatrice peut gérer les élèves, les classes et tous les membres de son établissement, y compris le directeur.":"Le directeur peut gérer les élèves, les classes et les membres placés sous son autorité. La fondatrice reste seule habilitée à gérer le poste de directeur.";
  $("adminCreateStaffBox")?.classList.toggle("hidden",!staffAllowed);
  $("adminStaffList")?.closest(".rolebox")?.classList.toggle("hidden",!staffAllowed&&!secretary);
  $("adminJumpAddStaff")?.classList.toggle("hidden",!staffAllowed);
  $("adminAddStudentBox")?.classList.toggle("hidden",!(webmaster||founder||director||secretary));
- adminPopulateRoleOptions();
- const {data:classes,error}=await client.from("classrooms").select("id,name,grade_level").eq("school_id",schoolId).order("name");
- if(error){$("adminStaffMessage").textContent="Classes indisponibles : "+error.message;return}
- adminClassOptions=classes||[];
- if($("adminStaffClass"))$("adminStaffClass").innerHTML=adminClassSelectOptions();
- if($("adminStudentClass"))$("adminStudentClass").innerHTML=adminClassSelectOptions();
- if($("adminStaffRole"))adminToggleClassField($("adminStaffRole").value,$("adminStaffClassWrap"),$("adminStaffClass"));
- if($("adminStaffRole"))adminTogglePositionField($("adminStaffRole").value,$("adminStaffPositionWrap"),$("adminStaffPosition"));
+ $("adminHierarchyHint").textContent=secretary?"Le secrétariat peut inscrire des élèves dans les classes existantes et consulter le personnel.":webmaster?"Le Webmaster peut administrer les classes, les élèves et le personnel de l’établissement sélectionné.":founder?"La fondatrice peut gérer les élèves, les classes et tous les membres de son établissement.":"Le directeur peut gérer les élèves, les classes et les membres placés sous son autorité.";
+ const classSelect=$("adminStaffClass"),studentSelect=$("adminStudentClass");
+ if(classSelect)classSelect.innerHTML='<option value="">Chargement des classes…</option>';
+ if(studentSelect)studentSelect.innerHTML='<option value="">Chargement des classes…</option>';
+ try{
+  const result=await Promise.race([client.from("classrooms").select("id,name,grade_level").eq("school_id",schoolId).order("name"),new Promise((_,reject)=>setTimeout(()=>reject(new Error("Le chargement des classes dépasse le délai prévu.")),12000))]);
+  const {data:classes,error}=result;if(error)throw error;
+  adminClassOptions=classes||[];
+  if(classSelect)classSelect.innerHTML=adminClassSelectOptions();
+  if(studentSelect)studentSelect.innerHTML=adminClassSelectOptions();
+  adminToggleClassField($("adminStaffRole")?.value,$("adminStaffClassWrap"),classSelect);
+  adminTogglePositionField($("adminStaffRole")?.value,$("adminStaffPositionWrap"),$("adminStaffPosition"));
+ }catch(err){
+  adminClassOptions=[];
+  if(classSelect)classSelect.innerHTML='<option value="">Classes indisponibles — Réessayer</option>';
+  if(studentSelect)studentSelect.innerHTML='<option value="">Classes indisponibles — Réessayer</option>';
+  $("adminStaffMessage").textContent="Chargement des classes impossible : "+(err.message||String(err));
+ }
  if(staffAllowed||secretary)await loadAdminStaff();
  else{$("adminStaffCount").textContent="";$("adminStaffList").replaceChildren()}
 }
@@ -135,6 +153,7 @@ async function loadAdminStaff(){
 }
 $("refreshAdminClasses")?.addEventListener("click",loadAdminClassOptions);
 $("adminStaffRole")?.addEventListener("change",()=>{adminToggleClassField($("adminStaffRole").value,$("adminStaffClassWrap"),$("adminStaffClass"));adminTogglePositionField($("adminStaffRole").value,$("adminStaffPositionWrap"),$("adminStaffPosition"))});
+document.addEventListener("change",e=>{if(e.target?.id==="adminStaffRole"){adminPopulateRoleOptions();adminToggleClassField(e.target.value,$("adminStaffClassWrap"),$("adminStaffClass"));adminTogglePositionField(e.target.value,$("adminStaffPositionWrap"),$("adminStaffPosition"))}});
 $("adminJumpAddStaff")?.addEventListener("click",()=>{$("adminCreateStaffBox")?.scrollIntoView({behavior:"smooth",block:"start"});$("adminStaffFirst")?.focus({preventScroll:true})});
 $("adminAddStaffForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("adminCreateStaffBtn"),msg=$("adminStaffCreateMessage"),role=$("adminStaffRole").value;
