@@ -16,12 +16,12 @@ const itemsForRole=()=>{
  if(isWebmaster())return [
   ["school","Établissement","＋",()=>{window.__webschoolNavigate?.("create");setTimeout(()=>{$("schoolForm")?.scrollIntoView({behavior:"smooth",block:"start"});$("schoolName")?.focus({preventScroll:true})},120)}],
   ["agent","Agent","♙",()=>{window.__webschoolNavigate?.("personnel");setTimeout(()=>$("personnelAddButton")?.click(),180)}],
-  ["student","Élève","♧",()=>{window.__webschoolNavigate?.("staff-directory")}],
+  ["student","Élève","♧",()=>openSchoolAdminAction("student")],
+  ["staff","Personnel / enseignant","♙",()=>openSchoolAdminAction("staff")],
+  ["class","Salle de classe","▦",()=>openSchoolAdminAction("class")],
   ["ai","Assistant IA","✦",()=>{if(typeof window.__ws241OpenAssistant==="function"){window.__ws241OpenAssistant();return}const panel=$("wsAssistantPanel");if(!panel)return;panel.hidden=false;panel.classList.add("ws-ai-open");$("wsAssistantInput")?.focus({preventScroll:true})}]
  ];
  if(isSchoolAdmin())return [
-  ["agent","Créer un agent","♙",()=>openAssistantWithPrompt("Je souhaite créer un nouvel agent commercial Web School 241. Aide-moi à recueillir les informations nécessaires et prépare la création pour confirmation.")],
-  ["staff","Personnel / enseignant","♙",()=>go("admin","schoolPersonnelAddButton")],
   ["student","Élève","♧",()=>go("students")],
   ["class","Classe","▦",()=>go("classes")],
   ["service","Service","◇",()=>go("services")],
@@ -31,6 +31,18 @@ const itemsForRole=()=>{
   ["ai","Assistant IA","✦",()=>{if(typeof window.__ws241OpenAssistant==="function"){window.__ws241OpenAssistant();return}const panel=$("wsAssistantPanel");if(!panel)return;panel.hidden=false;panel.classList.add("ws-ai-open");$("wsAssistantInput")?.focus({preventScroll:true})}]
  ];
 };
+
+function openSchoolAdminAction(kind){
+ window.__webschoolNavigate?.("admin");
+ setTimeout(()=>{
+  const target=kind==="student"?$("adminAddStudentBox"):kind==="staff"?$("adminCreateStaffBox"):($("classroomCreateBox")||$("adminClassroomCreateBox"));
+  if(!target||target.classList.contains("hidden")){alert("Cette opération n’est pas disponible dans le menu actuel. Ouvrez la rubrique correspondante.");return}
+  target.scrollIntoView({behavior:"smooth",block:"start"});
+  const field=kind==="student"?$("adminStudentFirst"):kind==="staff"?$("adminStaffFirst"): $("placeClassName");
+  field?.focus({preventScroll:true});
+ },240);
+}
+
 function openAssistantWithPrompt(prompt){
  if(typeof window.__ws241OpenAssistant==="function")window.__ws241OpenAssistant();
  else {const panel=$("wsAssistantPanel");if(!panel)return;panel.hidden=false;panel.classList.add("ws-ai-open")}
