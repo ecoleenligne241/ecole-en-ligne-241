@@ -855,7 +855,7 @@ function setupQuickNav(view){
   return a.textContent.replace(/^\\s*[⚙️🔧🛠️📚🏫👥📨📊🧾]+\\s*/u,"").trim().localeCompare(b.textContent.replace(/^\\s*[⚙️🔧🛠️📚🏫👥📨📊🧾]+\\s*/u,"").trim(),"fr",{sensitivity:"base",ignorePunctuation:true});
  }).forEach(button=>nav.appendChild(button));
  if(adminHubEligible){
-  const targets=[["Établissement","school-profile","🏫"],["Élèves","students","🎓"],["Classes","classes","▦"],["Personnel","admin","👥"],["Services","services","◇"],["Locaux","places","⌂"],["Postes","post","🧩"]];
+  const targets=[["Établissement","home","🏫"],["Élèves","students","🎓"],["Classes","classes","▦"],["Personnel","admin","👥"],["Services","services","◇"],["Locaux","places","⌂"],["Postes","post","🧩"]];
   const available=targets.filter(([,page])=>!!nav.querySelector('button[data-page="'+page+'"]'));
   const hub=document.createElement("section");hub.id="memberAdministrationHub";hub.className="panel hidden";hub.dataset.navPage="administration";
   hub.innerHTML='<div class="dashhead"><div><div class="eyebrow">Gestion de l’établissement</div><h2>Administration</h2><p class="sub">Choisissez une rubrique pour gérer votre établissement.</p></div></div><div class="ws-admin-hub-grid"></div>';
