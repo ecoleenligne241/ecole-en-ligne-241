@@ -813,6 +813,9 @@ function setupQuickNav(view){
  if(!wm&&!nav.querySelector('button[data-page="friends"]')){const b=document.createElement("button");b.type="button";b.dataset.page="friends";b.textContent="Amis";nav.appendChild(b);}
  // Le Webmaster dispose également d’une entrée Messagerie dans son menu latéral.
  if(wm&&!nav.querySelector('button[data-page="messaging-hub"]')){const messageButton=document.createElement("button");messageButton.type="button";messageButton.dataset.page="messaging-hub";messageButton.textContent="Messagerie";nav.appendChild(messageButton);}
+ // Une seule entrée Administration regroupe les rubriques de gestion de l’établissement.
+ const adminHubEligible=!wm&&["school_founder","school_director","school_staff"].includes(role);
+ if(adminHubEligible&&!nav.querySelector('button[data-page="administration"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="administration">Administration</button>');
  // Nettoyage des doublons et ordre stable du menu latéral.
  const seenPages=new Set();
  [...nav.querySelectorAll("button[data-page]")].forEach(button=>{
@@ -831,7 +834,7 @@ function setupQuickNav(view){
  }).forEach(button=>nav.appendChild(button));
  // Menu plat : chaque rubrique est un bouton unique, sans accordéon ni sous-menu.
  const pageButtons=[...nav.querySelectorAll("button[data-page]")];
- const shortLabels={live:"Live",classes:"Classes",schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",almada:"Almada",settings:"Paramètres",home:"Accueil",friends:"Amis",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat","agent-contract":"Mon contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","blog-general":"Blog général","service-promo":"Service et promo","parent-password":"Accès parent"};
+ const shortLabels={administration:"Administration",live:"Live",classes:"Classes",schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",almada:"Almada",settings:"Paramètres",home:"Accueil",friends:"Amis",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat","agent-contract":"Mon contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","blog-general":"Blog général","service-promo":"Service et promo","parent-password":"Accès parent"};
  pageButtons.forEach(button=>{const key=button.dataset.page;if(shortLabels[key])button.textContent=shortLabels[key]});
  nav.replaceChildren();
  pageButtons.forEach(button=>nav.appendChild(button));
@@ -851,6 +854,16 @@ function setupQuickNav(view){
   if(aSettings!==bSettings)return aSettings?1:-1;
   return a.textContent.replace(/^\\s*[⚙️🔧🛠️📚🏫👥📨📊🧾]+\\s*/u,"").trim().localeCompare(b.textContent.replace(/^\\s*[⚙️🔧🛠️📚🏫👥📨📊🧾]+\\s*/u,"").trim(),"fr",{sensitivity:"base",ignorePunctuation:true});
  }).forEach(button=>nav.appendChild(button));
+ if(adminHubEligible){
+  const targets=[["Établissement","school-profile","🏫"],["Élèves","students","🎓"],["Classes","classes","▦"],["Personnel","admin","👥"],["Services","services","◇"],["Locaux","places","⌂"],["Postes","post","🧩"]];
+  const available=targets.filter(([,page])=>!!nav.querySelector('button[data-page="'+page+'"]'));
+  const hub=document.createElement("section");hub.id="memberAdministrationHub";hub.className="panel hidden";hub.dataset.navPage="administration";
+  hub.innerHTML='<div class="dashhead"><div><div class="eyebrow">Gestion de l’établissement</div><h2>Administration</h2><p class="sub">Choisissez une rubrique pour gérer votre établissement.</p></div></div><div class="ws-admin-hub-grid"></div>';
+  const grid=hub.querySelector(".ws-admin-hub-grid");
+  available.forEach(([label,page,icon])=>{const b=document.createElement("button");b.type="button";b.className="ws-admin-hub-item";b.innerHTML='<span aria-hidden="true">'+icon+'</span><strong>'+label+'</strong><span aria-hidden="true">›</span>';b.addEventListener("click",()=>nav.querySelector('button[data-page="'+page+'"]')?.click());grid.appendChild(b)});
+  $("memberView").appendChild(hub);
+  ["students","classes","admin","services","places","post","school-profile"].forEach(page=>nav.querySelector('button[data-page="'+page+'"]')?.classList.add("ws-admin-subnav-hidden"));
+ }
  /* Les anciens panneaux de conversation restent conservés hors de la nouvelle page vide pendant la refonte. */
  const mainRoot=document.querySelector("main");
  const peoplePanel=$("schoolPeoplePanel");if(peoplePanel&&mainRoot&&peoplePanel.parentElement!==mainRoot)mainRoot.insertBefore(peoplePanel,$("studentWorkspace")||null);
@@ -875,7 +888,7 @@ function setupQuickNav(view){
   const sectionRibbon=$("activeSectionRibbon");
   if(sectionRibbon){
    const sectionButton=nav.querySelector('button[data-page="'+String(page).replace(/["\\]/g,"")+'"]');
-   const sectionTitle=sectionButton?.textContent?.trim()||({live:"Live",friends:"Amis",schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",settings:"Paramètres",home:"Accueil",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","parent-password":"Accès parent","messaging-hub":"Messagerie","messaging-platform-thread":"Messagerie","messaging-school-thread":"Messagerie","blog-general":"Blog général","service-promo":"Service et promo"})[page]||"";
+   const sectionTitle=sectionButton?.textContent?.trim()||({administration:"Administration",live:"Live",friends:"Amis",schools:"Écoles",create:"Créer école",students:"Élèves",accounting:"Comptabilité",support:"Dépannage","platform-opening":"Écran d’ouverture",jsp:"Je suis parent",settings:"Paramètres",home:"Accueil",admin:"Personnel",establishments:"Établissements","parent-school":"Mon école",contract:"Contrat",services:"Services",lessons:"Cours",homework:"Devoirs",grades:"Notes",evaluations:"Évaluations",games:"Jeux",timetable:"Emploi du temps",bulletins:"Bulletins","student-grades":"Résultats",attendance:"Présences",canteen:"Cantine",places:"Locaux","accounting-school":"Comptabilité & trésorerie",blog:"Blog","parent-password":"Accès parent","messaging-hub":"Messagerie","messaging-platform-thread":"Messagerie","messaging-school-thread":"Messagerie","blog-general":"Blog général","service-promo":"Service et promo"})[page]||"";
    sectionRibbon.textContent=sectionTitle.toLocaleUpperCase("fr");
    const ribbonEnabled=!!currentProfile; // Gabarit B 241 commun à tous les rôles authentifiés.
    sectionRibbon.classList.toggle("hidden",!ribbonEnabled||!sectionTitle);
