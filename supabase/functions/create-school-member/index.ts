@@ -200,7 +200,7 @@ Deno.serve(async (req: Request) => {
           admin.from("classroom_teachers").select("classroom_id,classrooms(name)").eq("teacher_user_id", p.user_id).eq("school_id", schoolId),
           admin.from("staff_assignments").select("assigned_at,position_title").eq("school_id", schoolId).eq("user_id", p.user_id).is("service_schedule_id", null).in("position_code", managedPositionCodes).eq("is_active", true).order("assigned_at", {ascending:false}).limit(1)
         ]);
-        return { ...p, email: authUser?.user?.email || "", effective_date: roleRows?.[0]?.assigned_at || null, position_title: roleRows?.[0]?.position_title || roleTitles[p.role] || "", classrooms: (assignments || []).map((a: any) => ({ id: a.classroom_id, name: a.classrooms?.name || "" })) };
+        return { ...p, email: String(authUser?.user?.user_metadata?.contact_email || (authUser?.user?.email?.endsWith("@accounts.webschool241.invalid") ? "" : authUser?.user?.email) || ""), effective_date: roleRows?.[0]?.assigned_at || null, position_title: roleRows?.[0]?.position_title || roleTitles[p.role] || "", classrooms: (assignments || []).map((a: any) => ({ id: a.classroom_id, name: a.classrooms?.name || "" })) };
       }));
       return reply({ success: true, staff, can_manage_director: isFounder, manager_role: actor.role, manager_is_secretary: isSecretary });
     }
@@ -211,38 +211,104 @@ Deno.serve(async (req: Request) => {
       const last = String(body.last_name || "").trim();
       const email = String(body.email || "").trim().toLowerCase();
       const phone = String(body.phone || "").trim();
-      const password = INITIAL_PASSWORD;
+      const normalizedPhone = phone.replace(/\D/g, "");
       const effectiveDate = String(body.effective_date || new Date().toISOString().slice(0,10));
       const classId = String(body.classroom_id || "");
       const requestedTitle = String(body.position_title || "").trim();
       const positionTitle = role === "school_staff" && allowedStaffTitles.includes(requestedTitle) ? requestedTitle : roleTitles[role];
       if (role === "school_staff" && requestedTitle && !allowedStaffTitles.includes(requestedTitle)) return reply({ error: "Fonction administrative non autorisée." }, 400);
       if (!validRoleForActor(role)) return reply({ error: "Vous ne pouvez pas attribuer ce poste." }, 403);
-      if (!first || !last || !/^\S+@\S+\.\S+$/.test(email)) return reply({ error: "Prénom, nom et e-mail valide obligatoires. Aucun mot de passe ne doit être saisi à la création." }, 400);
+      if (!first || !last) return reply({ error: "Prénom et nom obligatoires." }, 400);
+      if (normalizedPhone.length < 8) return reply({ error: "Le numéro de téléphone avec indicatif est obligatoire pour créer l’identifiant de connexion." }, 400);
+      if (email && !/^\S+@\S+\.\S+$/.test(email)) return reply({ error: "Adresse e-mail de contact invalide." }, 400);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate)) return reply({ error: "Date de prise de poste invalide." }, 400);
       if (role === "teacher" && !classId) return reply({ error: "Choisissez une classe pour cet enseignant." }, 400);
       const { room, error: classError } = await validateClass(classId);
       if (classError) return reply({ error: classError }, 404);
-      const { data: created, error: createError } = await admin.auth.admin.createUser({
-        email, password, email_confirm: true, user_metadata: { display_name: first + " " + last }
-      });
-      if (createError || !created.user) return reply({ error: createError?.message || "Création du compte impossible." }, 400);
-      const uid = created.user.id;
-      const { error: profileError } = await admin.from("profiles").insert({
-        user_id: uid, school_id: schoolId, role, first_name: first, last_name: last,
-        display_name: first + " " + last, phone: phone || null, must_change_password: true
-      });
-      if (profileError) { await admin.auth.admin.deleteUser(uid); return reply({ error: "Profil non enregistré : " + profileError.message }, 500); }
+
+      // Le téléphone est l'identifiant de connexion de tous les utilisateurs hors Webmaster.
+      // L'e-mail reste une coordonnée facultative et ne sert jamais de clé Auth.
+      const { data: phoneOwner, error: phoneLookupError } = await admin.from("profiles")
+        .select("user_id,role,school_id,first_name,last_name,display_name,phone,must_change_password")
+        .eq("phone_normalized", normalizedPhone).maybeSingle();
+      if (phoneLookupError) return reply({ error: "Vérification du téléphone impossible : " + phoneLookupError.message }, 500);
+
+      let uid = "";
+      let reusedExistingAccount = false;
+      let previousProfile: any = null;
+      let createdNewAuthUser = false;
+
+      if (phoneOwner) {
+        // Rattacher un compte Webmaster déjà préparé mais resté sans établissement,
+        // au lieu d'essayer de recréer son e-mail (déjà unique dans Auth).
+        if (!isWebmaster || phoneOwner.school_id !== null || !managedRoles.includes(phoneOwner.role)) {
+          return reply({ error: "Ce numéro possède déjà un compte Web School 241. Ouvre sa fiche pour gérer ce compte au lieu d'en créer un second." }, 409);
+        }
+        const { data: existingAuth, error: existingAuthError } = await admin.auth.admin.getUserById(phoneOwner.user_id);
+        if (existingAuthError || !existingAuth?.user) return reply({ error: "Le compte existant associé à ce téléphone doit être vérifié avant son rattachement." }, 409);
+        const existingEmail = String(existingAuth.user.email || "").toLowerCase();
+        const existingContactEmail = String(existingAuth.user.user_metadata?.contact_email || "").toLowerCase();
+        if (email && email !== existingEmail && email !== existingContactEmail) {
+          return reply({ error: "Le téléphone correspond déjà à un compte dont l'adresse e-mail est différente. Vérifie la fiche existante avant de continuer." }, 409);
+        }
+        uid = phoneOwner.user_id;
+        previousProfile = phoneOwner;
+        reusedExistingAccount = true;
+        const { error: profileUpdateError } = await admin.from("profiles").update({
+          school_id: schoolId, role, first_name: first, last_name: last,
+          display_name: first + " " + last, phone, must_change_password: true,
+          updated_at: new Date().toISOString()
+        }).eq("user_id", uid).is("school_id", null);
+        if (profileUpdateError) return reply({ error: "Rattachement du compte existant impossible : " + profileUpdateError.message }, 500);
+        if (email && email !== existingEmail) {
+          const { error: metadataError } = await admin.auth.admin.updateUserById(uid, {
+            user_metadata: { ...existingAuth.user.user_metadata, display_name: first + " " + last, contact_email: email }
+          });
+          if (metadataError) {
+            await admin.from("profiles").update({ school_id: null, role: previousProfile.role, first_name: previousProfile.first_name, last_name: previousProfile.last_name, display_name: previousProfile.display_name, phone: previousProfile.phone, must_change_password: previousProfile.must_change_password }).eq("user_id", uid);
+            return reply({ error: "Coordonnée e-mail non enregistrée : " + metadataError.message }, 500);
+          }
+        }
+      } else {
+        // Adresse technique privée et unique : l'utilisateur se connecte avec son téléphone.
+        const loginEmail = "staff-" + crypto.randomUUID() + "@accounts.webschool241.invalid";
+        const { data: created, error: createError } = await admin.auth.admin.createUser({
+          email: loginEmail, password: INITIAL_PASSWORD, email_confirm: true,
+          user_metadata: { display_name: first + " " + last, ...(email ? { contact_email: email } : {}) }
+        });
+        if (createError || !created.user) return reply({ error: createError?.message || "Création du compte impossible." }, 400);
+        uid = created.user.id;
+        createdNewAuthUser = true;
+        const { error: profileError } = await admin.from("profiles").insert({
+          user_id: uid, school_id: schoolId, role, first_name: first, last_name: last,
+          display_name: first + " " + last, phone, must_change_password: true
+        });
+        if (profileError) { await admin.auth.admin.deleteUser(uid); return reply({ error: "Profil non enregistré : " + profileError.message }, 500); }
+      }
+
       try {
         await recordRole(uid, role, effectiveDate, positionTitle);
         if (role === "teacher") await syncClass(uid, role, classId);
       } catch (err) {
-        await admin.from("profiles").delete().eq("user_id", uid);
-        await admin.auth.admin.deleteUser(uid);
+        if (createdNewAuthUser) {
+          await admin.from("profiles").delete().eq("user_id", uid);
+          await admin.auth.admin.deleteUser(uid);
+        } else if (reusedExistingAccount && previousProfile) {
+          await admin.from("profiles").update({
+            school_id: previousProfile.school_id, role: previousProfile.role,
+            first_name: previousProfile.first_name, last_name: previousProfile.last_name,
+            display_name: previousProfile.display_name, phone: previousProfile.phone,
+            must_change_password: previousProfile.must_change_password
+          }).eq("user_id", uid);
+        }
         return reply({ error: err instanceof Error ? err.message : "Affectation impossible." }, 500);
       }
       await notify(uid, "Votre poste dans l’établissement", "Vous avez été nommé(e) au poste de " + positionTitle + (room ? " et affecté(e) à la classe " + room.name : "") + ". Votre mot de passe devra être changé à la première connexion.");
-      return reply({ success: true, message: "Compte créé : " + first + " " + last + " — " + positionTitle + ".", email });
+      return reply({
+        success: true,
+        message: (reusedExistingAccount ? "Compte existant rattaché : " : "Compte créé : ") + first + " " + last + " — " + positionTitle + ".",
+        login_identifier: phone, contact_email: email || null, reused_existing_account: reusedExistingAccount
+      });
     }
 
     if (action === "update-staff" || action === "remove-staff" || action === "delete-staff") {
