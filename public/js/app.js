@@ -421,6 +421,11 @@ function setupQuickNav(view){
   }).forEach(button=>nav.appendChild(button));
   const drawer=$("drawerMenu"),installButton=$("installAppBtn");
   if(drawer){drawer.replaceChildren();if(installButton)drawer.appendChild(installButton);drawer.appendChild(nav);}
+  const webmasterAdminHub=document.createElement("section");webmasterAdminHub.id="webmasterAdministrationHub";webmasterAdminHub.className="panel hidden";webmasterAdminHub.innerHTML='<div class="dashhead"><div><div class="eyebrow">Gestion de la plateforme</div><h2>Administration</h2><p class="sub">Choisissez l’espace de gestion à ouvrir.</p></div></div><div class="ws-admin-hub-grid"></div>';
+  const webmasterHubGrid=webmasterAdminHub.querySelector(".ws-admin-hub-grid");
+  const webmasterAdminTargets=[["Établissements","schools","🏫"],["Élèves","staff-directory","🎓"],["Classes","classes","▦"],["Agents","personnel","👥"],["Postes","post","🧩"],["Créer un établissement","create","＋"]];
+  webmasterAdminTargets.forEach(([label,page,icon])=>{const b=document.createElement("button");b.type="button";b.className="ws-admin-hub-item";b.innerHTML='<span aria-hidden="true">'+icon+'</span><strong>'+label+'</strong><span aria-hidden="true">›</span>';b.addEventListener("click",()=>showWebmasterPage(page));webmasterHubGrid.appendChild(b)});
+  $("webmasterView").appendChild(webmasterAdminHub);
   const hideWebmasterSections=()=>{
    $("webmasterView").querySelectorAll("[data-nav-page]").forEach(node=>{
     node.classList.add("hidden");node.style.setProperty("display","none","important");
@@ -429,13 +434,15 @@ function setupQuickNav(view){
    if(home){home.classList.add("hidden");home.style.setProperty("display","none","important");}
    const personnel=$("webmasterPersonnelPanel");
    if(personnel){personnel.classList.add("hidden");personnel.style.setProperty("display","none","important");}
-   ["messagingHubPanel","platformMessagingPanel","schoolMessagingPanel","accountSettingsPanel","webmasterMapPanel","webmasterPostPanel","webmasterFriendsPanel","webmasterGlobalBlogPanel","parentJspPanel"].forEach(id=>{
+   ["messagingHubPanel","platformMessagingPanel","schoolMessagingPanel","accountSettingsPanel","webmasterMapPanel","webmasterPostPanel","webmasterFriendsPanel","webmasterGlobalBlogPanel","parentJspPanel","webmasterAdministrationHub"].forEach(id=>{
     const panel=$(id);if(panel){panel.classList.add("hidden");panel.style.setProperty("display","none","important");}
    });
   };
   const showWebmasterPage=page=>{
    closeWebmasterDirectory();
    hideWebmasterSections();
+   webmasterAdminHub.classList.toggle("hidden",page!=="administration");
+   if(page==="administration"){webmasterAdminHub.style.setProperty("display","block","important");}else webmasterAdminHub.style.setProperty("display","none","important");
    homeButton.classList.toggle("active",page==="home");
    liveButton.classList.toggle("active",page==="live");
    mapButton.classList.toggle("active",page==="map");
@@ -444,7 +451,7 @@ function setupQuickNav(view){
    postButton.classList.toggle("active",page==="post");
    settingsButton.classList.toggle("active",page==="settings");schoolsButton.classList.toggle("active",page==="schools");friendsButton.classList.toggle("active",page==="friends-global");blogsButton.classList.toggle("active",page==="blogs-global");jspButton.classList.toggle("active",page==="jsp");supabaseButton.classList.toggle("active",page==="supabase");
    const ribbon=$("activeSectionRibbon");
-   const titles={home:"ACCUEIL",live:"LIVE",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"AGENTS","staff-directory":"ÉLÈVES",post:"POSTES",schools:"ÉTABLISSEMENTS",create:"CRÉER UN ÉTABLISSEMENT","friends-global":"AMIS","blogs-global":"BLOGS",jsp:"JSP",supabase:"SUPABASE",settings:"PARAMÈTRES"};
+   const titles={home:"ACCUEIL",administration:"ADMINISTRATION",live:"LIVE",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"AGENTS","staff-directory":"ÉLÈVES",post:"POSTES",schools:"ÉTABLISSEMENTS",create:"CRÉER UN ÉTABLISSEMENT","friends-global":"AMIS","blogs-global":"BLOGS",jsp:"JSP",supabase:"SUPABASE",settings:"PARAMÈTRES"};
    if(ribbon){ribbon.textContent=titles[page]||"";ribbon.classList.toggle("hidden",!titles[page]);}
    if(page==="personnel"){
     const personnel=$("webmasterPersonnelPanel");
