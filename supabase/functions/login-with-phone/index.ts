@@ -23,11 +23,17 @@ Deno.serve(async (req: Request) => {
     const rawIdentifier = String(body.phone || "").trim().toUpperCase();
     const agentIdentifier = /^(?:EEL-AG[0-9]+|AGT-[0-9]{4}-[0-9]{4})$/.test(rawIdentifier) ? rawIdentifier : matricule;
     const schoolLoginCode = /^G[1-9]-[0-9]{3}[A-Z]$/.test(rawIdentifier) ? rawIdentifier : "";
-    const normalized = String(body.phone || "").replace(/\D/g, "");
+    const normalizeGabonPhone = (value: unknown) => {
+      let digits = String(value || "").replace(/\D/g, "");
+      if (digits.startsWith("00241")) digits = digits.slice(2);
+      if (digits.length === 8) digits = "241" + digits;
+      return /^241[0-9]{8}$/.test(digits) ? digits : "";
+    };
+    const normalized = normalizeGabonPhone(body.phone);
     const secret = String(body.password || "");
     const temporaryCode = String(body.temporary_code || "").trim().toUpperCase();
     const isAgentLogin = /^(?:EEL-AG[0-9]+|AGT-[0-9]{4}-[0-9]{4})$/.test(agentIdentifier);
-    if ((!isAgentLogin && !schoolLoginCode && normalized.length < 8) || (schoolLoginCode && temporaryCode) || (!secret && !temporaryCode) || secret.length > 256 || temporaryCode.length > 32) {
+    if ((!isAgentLogin && !schoolLoginCode && !normalized) || (schoolLoginCode && temporaryCode) || (!secret && !temporaryCode) || secret.length > 256 || temporaryCode.length > 32) {
       return badLogin();
     }
     const url = Deno.env.get("SUPABASE_URL");
@@ -39,8 +45,18 @@ Deno.serve(async (req: Request) => {
 
     if (temporaryCode) {
       if (isAgentLogin) return badLogin();
-      const { data: profile, error: lookupError } = await admin.from("profiles")
+      let { data: profile, error: lookupError } = await admin.from("profiles")
         .select("user_id,phone_normalized,must_change_password,school_id").eq("phone_normalized", normalized).maybeSingle();
+      if (!profile && !lookupError) {
+        const localNumber = normalized.slice(3);
+        for (const candidate of ["+" + normalized, normalized, localNumber]) {
+          const fallback = await admin.from("profiles")
+            .select("user_id,phone_normalized,must_change_password,school_id")
+            .eq("phone", candidate).maybeSingle();
+          if (fallback.error) { lookupError = fallback.error; break; }
+          if (fallback.data) { profile = fallback.data; break; }
+        }
+      }
       if (lookupError || !profile?.user_id) return badLogin();
       const { data: rows, error: codeLookupError } = await admin.from("password_reset_codes")
         .select("id,user_id,request_id,school_id,created_by,code_hash,expires_at,claimed_at,used_at,invalidated_at,attempts")
@@ -130,17 +146,62 @@ Deno.serve(async (req: Request) => {
       if (responsibleError || !responsible?.user_id) return badLogin();
       userId = responsible.user_id;
     } else {
-      const { data: profile, error: lookupError } = await admin.from("profiles")
-        .select("user_id").eq("phone_normalized", normalized).maybeSingle();
-      if (lookupError || !profile?.user_id) return badLogin();
+      let { data: profile, error: lookupError } = await admin.from("profiles")
+        .select("user_id,must_change_password").eq("phone_normalized", normalized).maybeSingle();
+      if (!profile && !lookupError) {
+        const localNumber = normalized.slice(3);
+        for (const candidate of ["+" + normalized, normalized, localNumber]) {
+          const fallback = await admin.from("profiles").select("user_id,must_change_password")
+            .eq("phone", candidate).maybeSingle();
+          if (fallback.error) { lookupError = fallback.error; break; }
+          if (fallback.data) { profile = fallback.data; break; }
+        }
+      }
+      if (lookupError || !profile?.user_id) {
+        console.warn("[login-with-phone] phone_lookup_failed", { lookup_error: !!lookupError, normalized_length: normalized.length });
+        return badLogin();
+      }
       userId = profile.user_id;
     }
     const { data: account, error: accountError } = await admin.auth.admin.getUserById(userId!);
     const email = account?.user?.email;
     if (accountError || !email) return badLogin();
+
+    // Uniform first-login recovery: a newly provisioned account must accept the
+    // published initial password even if an older function version used a stale secret.
+    const { data: firstLoginProfile, error: firstLoginProfileError } = await admin.from("profiles")
+      .select("must_change_password").eq("user_id", userId!).maybeSingle();
+    const INITIAL_PASSWORD = "123456789012345";
+    if (firstLoginProfileError) return reply({ error: "Vérification du compte impossible. Réessaie." }, 503);
+    if (firstLoginProfile?.must_change_password === true && secret === INITIAL_PASSWORD) {
+      const { error: passwordSyncError } = await admin.auth.admin.updateUserById(userId!, { password: INITIAL_PASSWORD });
+      if (passwordSyncError) {
+        console.error("[login-with-phone] initial_password_sync_failed", { code: passwordSyncError.code || "unknown" });
+        return reply({ error: "Activation du mot de passe initial impossible. Contacte le Webmaster." }, 503);
+      }
+    }
+
     const publicClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data, error } = await publicClient.auth.signInWithPassword({ email, password: secret });
-    if (error || !data.session) return badLogin();
+    let { data, error } = await publicClient.auth.signInWithPassword({ email, password: secret });
+
+    // For every provisioned first-login account, repair Auth's password and retry once.
+    // This handles accounts created by older deployments whose Auth password drifted
+    // from the platform's single official initial password.
+    if ((error || !data.session) && firstLoginProfile?.must_change_password === true && secret === INITIAL_PASSWORD) {
+      const { error: retrySyncError } = await admin.auth.admin.updateUserById(userId!, { password: INITIAL_PASSWORD });
+      if (!retrySyncError) {
+        ({ data, error } = await publicClient.auth.signInWithPassword({ email, password: INITIAL_PASSWORD }));
+      } else {
+        console.error("[login-with-phone] retry_initial_password_sync_failed", { code: retrySyncError.code || "unknown" });
+      }
+    }
+    if (error || !data.session) {
+      console.warn("[login-with-phone] password_rejected", {
+        auth_error: error?.code || error?.name || "unknown",
+        first_login: firstLoginProfile?.must_change_password === true,
+      });
+      return badLogin();
+    }
     return reply({
       access_token: data.session.access_token, refresh_token: data.session.refresh_token,
       token_type: data.session.token_type, expires_in: data.session.expires_in, user: data.user,
