@@ -72,7 +72,10 @@ Deno.serve(async (req: Request) => {
       if (normalizedPhone.length < 8 || normalizedPhone.length > 15) return agentResult({ success:false, code:"INVALID_PHONE", error:"Saisissez un numéro de téléphone valide avec son indicatif si nécessaire." }, 400);
       if (defaultPassword.length < 8 || defaultPassword.length > 72) return agentResult({ success:false, code:"INVALID_PASSWORD", error:"Le mot de passe provisoire doit contenir entre 8 et 72 caractères." }, 400);
       const { data: existingPhone, error: phoneLookupError } = await admin.from("profiles").select("user_id").eq("phone_normalized", normalizedPhone).limit(1);
-      if (phoneLookupError) console.error("[manage-commercial-agent:create-agent] phone lookup", phoneLookupError.code, phoneLookupError.message); return agentResult({ success:false, code:"PHONE_LOOKUP_FAILED", error:"Vérification du téléphone impossible. Réessayez ; si le problème persiste, contactez le Webmaster." }, 500);
+      if (phoneLookupError) {
+        console.error("[manage-commercial-agent:create-agent] phone lookup", phoneLookupError.code, phoneLookupError.message);
+        return agentResult({ success:false, code:"PHONE_LOOKUP_FAILED", error:"Vérification du téléphone impossible. Réessayez ; si le problème persiste, contactez le Webmaster." }, 500);
+      }
       if (existingPhone?.length) return agentResult({ success:false, code:"PHONE_ALREADY_USED", error:"Ce numéro de téléphone est déjà associé à un compte de la plateforme." }, 409);
       if (contactEmail && !/^\S+@\S+\.\S+$/.test(contactEmail)) return agentResult({ success:false, code:"INVALID_EMAIL", error:"Adresse e-mail de contact invalide." }, 400);
       const { data: agent, error: insertError } = await admin.from("commercial_agents").insert({
