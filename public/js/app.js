@@ -39,18 +39,26 @@ $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();clearError("loginError");
  const identifier=$("identifier").value.trim(),password=$("password").value,temporaryMode=!!$("useTemporaryCode")?.checked,button=$("loginButton");
  if(!identifier||!password){error("loginError","Renseigne ton identifiant et ton mot de passe ou ton code temporaire.");return}
- if(temporaryMode&&identifier.includes("@")){error("loginError","Le code temporaire s'utilise avec ton numéro de téléphone.");return}
+ if(temporaryMode&&identifier.includes("@")){error("loginError","Le code temporaire s'utilise avec ton numéro de téléphone au format +241.");return}
+ const isEmailLogin=identifier.includes("@");
+ if(isEmailLogin&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identifier)){error("loginError","Saisis une adresse e-mail valide pour le Webmaster.");return}
+ if(!isEmailLogin&&!/^\\+241[0-9]{6,12}$/.test(identifier.replace(/[\\s().-]/g,""))){error("loginError","Utilise ton numéro de téléphone au format international +241XXXXXXXX.");return}
  button.disabled=true;button.textContent="Connexion…";
  let authenticated=false;
  try{
   let authData;
-  const agentEmailLogin=identifier.toLowerCase().endsWith("@agents.webschool241.com");
-  if(identifier.includes("@")&&!agentEmailLogin){
+  if(isEmailLogin){
    const result=await client.auth.signInWithPassword({email:identifier.toLowerCase(),password});
    if(result.error)throw result.error;
    authData=result.data;
+   const {data:loginProfile,error:loginProfileError}=await client.from("profiles").select("role").eq("user_id",authData?.user?.id||"").maybeSingle();
+   if(loginProfileError||loginProfile?.role!=="webmaster_admin"){
+    await client.auth.signOut();
+    authData=null;
+    throw new Error("La connexion par adresse e-mail est réservée au Webmaster. Utilise ton numéro +241.");
+   }
   }else{
-   const loginIdentifier=agentEmailLogin?identifier.split("@")[0]:identifier;
+   const loginIdentifier=identifier.replace(/[\\s().-]/g,"");
    const {data:phoneData,error:phoneError}=await client.functions.invoke("login-with-phone",{body:{phone:loginIdentifier,password:temporaryMode?"":password,temporary_code:temporaryMode?password:""}});
    if(phoneError)throw phoneError;
    if(phoneData?.error)throw new Error(phoneData.error);
