@@ -75,6 +75,8 @@ $("loginForm").addEventListener("submit",async e=>{
   const msg=String(err?.message||"");
   if(authenticated){
    error("loginError","Identifiants validés. La session est conservée, mais l’ouverture de l’espace a rencontré un problème : "+(msg||"actualise la page pour reprendre."));
+  }else if(isEmailLogin){
+   error("loginError","La connexion par e-mail est réservée au Webmaster. Tous les autres comptes doivent utiliser leur numéro de téléphone au format +241 et leur mot de passe initial ou personnel.");
   }else{
    error("loginError",msg.includes("Identifiants")||msg.includes("Invalid login credentials")?"Téléphone ou mot de passe incorrect.":"Connexion impossible : "+(msg||"réessaie dans quelques instants."));
   }
