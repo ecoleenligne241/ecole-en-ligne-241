@@ -5157,3 +5157,26 @@ body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active
 .ws-ai-mic:disabled{opacity:.45;cursor:not-allowed}
 .ws-ai-mic[aria-label="Arrêter la dictée"]{background:#fff1f0!important;color:#b42318!important;border:1px solid #f0c3bf!important;border-radius:9px!important;font-size:14px!important}
 .ws-ai-form .ws-ai-compose-row{flex:0 0 auto}
+
+
+/* CODE 01 — transition universelle vers Bonne année 2027. Navbar et B241 restent intacts. */
+.welcome-screen.ws-newyear-welcome{
+ background:radial-gradient(circle at 14% 20%,rgba(255,205,70,.20),transparent 27%),radial-gradient(circle at 86% 23%,rgba(53,145,226,.18),transparent 30%),radial-gradient(circle at 50% 90%,rgba(21,157,98,.13),transparent 36%),#fff!important;
+}
+.welcome-screen.ws-newyear-welcome:before,.welcome-screen.ws-newyear-welcome:after{
+ content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.62;
+ background:
+ radial-gradient(circle at 18% 24%,#f6c54d 0 2px,transparent 3px),
+ radial-gradient(circle at 18% 24%,transparent 0 28px,#e8b63d 29px 30px,transparent 31px),
+ radial-gradient(circle at 82% 19%,#2689d6 0 2px,transparent 3px),
+ radial-gradient(circle at 82% 19%,transparent 0 36px,#2689d6 37px 38px,transparent 39px),
+ radial-gradient(circle at 75% 72%,#159b61 0 2px,transparent 3px),
+ radial-gradient(circle at 75% 72%,transparent 0 25px,#159b61 26px 27px,transparent 28px);
+ animation:ws-welcome-firework 2.8s ease-in-out infinite;
+}
+.welcome-screen.ws-newyear-welcome:after{transform:scale(.72);animation-delay:-1.4s;opacity:.42}
+.welcome-screen.ws-newyear-welcome .welcome-card{border-color:#e8d28d;box-shadow:0 24px 80px rgba(70,65,35,.14),0 0 32px rgba(236,190,69,.12)}
+.welcome-newyear-title{display:inline-block;margin:5px auto 10px;padding:8px 13px;border:1px solid #e8c75e;border-radius:999px;background:linear-gradient(110deg,#fff8dc,#fff,#eff8ff);color:#8a6500;font-size:clamp(13px,3.2vw,19px);font-weight:950;letter-spacing:.045em;text-shadow:0 1px #fff;box-shadow:0 5px 18px rgba(194,150,35,.15)}
+@keyframes ws-welcome-firework{0%,100%{opacity:.32;filter:brightness(.9)}45%{opacity:.8;filter:brightness(1.22)}}
+@media(max-width:600px){#ws-festive-stage{height:110px!important}#ws-snow-ground{height:12px!important}#ws-festive-stage .ws-celebrant{font-size:19px!important}}
+@media(prefers-reduced-motion:reduce){.welcome-screen.ws-newyear-welcome:before,.welcome-screen.ws-newyear-welcome:after,#ws-festive-stage .ws-celebrant{animation:none!important}}
