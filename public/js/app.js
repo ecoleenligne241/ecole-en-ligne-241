@@ -60,7 +60,11 @@ $("loginForm").addEventListener("submit",async e=>{
   }else{
    const loginIdentifier=identifier.replace(/[\\s().-]/g,"");
    const {data:phoneData,error:phoneError}=await client.functions.invoke("login-with-phone",{body:{phone:loginIdentifier,password:temporaryMode?"":password,temporary_code:temporaryMode?password:""}});
-   if(phoneError)throw phoneError;
+   if(phoneError){
+    let detail="";
+    try{const payload=await phoneError.context?.clone?.().json();detail=String(payload?.error||"")}catch{}
+    throw new Error(detail||"Téléphone ou mot de passe incorrect. Vérifie le format +241 et le mot de passe attribué.");
+   }
    if(phoneData?.error)throw new Error(phoneData.error);
    if(!phoneData?.access_token||!phoneData?.refresh_token)throw new Error("Identifiants incorrects.");
    const {data:sessionData,error:sessionError}=await client.auth.setSession({access_token:phoneData.access_token,refresh_token:phoneData.refresh_token});
