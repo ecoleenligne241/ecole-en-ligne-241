@@ -453,7 +453,9 @@ function setupQuickNav(view){
    const ribbon=$("activeSectionRibbon");
    const titles={home:"ACCUEIL",administration:"ADMINISTRATION",live:"LIVE",map:"CARTE","messaging-hub":"MESSAGERIE",personnel:"AGENTS","staff-directory":"ÉLÈVES",post:"POSTES",schools:"ÉTABLISSEMENTS",create:"CRÉER UN ÉTABLISSEMENT","friends-global":"AMIS","blogs-global":"BLOGS",jsp:"JSP",supabase:"SUPABASE",settings:"PARAMÈTRES"};
    if(ribbon){ribbon.textContent=titles[page]||"";ribbon.classList.toggle("hidden",!titles[page]);}
-   if(page==="personnel"){
+   if(page==="administration"){
+    // La page hub reste seule visible ; les rubriques s’ouvrent depuis ses raccourcis.
+   }else if(page==="personnel"){
     const personnel=$("webmasterPersonnelPanel");
     if(personnel){personnel.classList.remove("hidden");personnel.style.setProperty("display","block","important");}
     loadPersonnelAgents();
