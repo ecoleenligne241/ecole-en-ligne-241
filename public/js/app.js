@@ -522,7 +522,7 @@ function setupQuickNav(view){
   mapButton.onclick=()=>showWebmasterPage("map");
   messagingButton.onclick=()=>showWebmasterPage("messaging-hub");
   personnelButton.onclick=()=>showWebmasterPage("personnel");
-  adminButton.onclick=()=>showWebmasterPage("admin");
+  adminButton.onclick=()=>showWebmasterPage("administration");
   classroomButton.onclick=()=>showWebmasterPage("classes");
   staffDirectoryButton.onclick=()=>showWebmasterPage("staff-directory");
   postButton.onclick=()=>showWebmasterPage("post");
