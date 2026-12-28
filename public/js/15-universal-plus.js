@@ -33,14 +33,16 @@ const itemsForRole=()=>{
 };
 
 function openSchoolAdminAction(kind){
- window.__webschoolNavigate?.("admin");
+ const page=kind==="class"?"classes":"admin";
+ window.__webschoolNavigate?.(page);
  setTimeout(()=>{
-  const target=kind==="student"?$("adminAddStudentBox"):kind==="staff"?$("adminCreateStaffBox"):($("classroomCreateBox")||$("adminClassroomCreateBox"));
-  if(!target||target.classList.contains("hidden")){alert("Cette opération n’est pas disponible dans le menu actuel. Ouvrez la rubrique correspondante.");return}
+  const target=kind==="student"?$("adminAddStudentBox"):kind==="staff"?$("adminCreateStaffBox"):$("classroomCreateBox");
+  if(isWebmaster()&&kind!=="class"&&!$("adminSchoolSelect")?.value){$("adminSchoolSelect")?.focus();$("adminSchoolSelect")?.scrollIntoView({behavior:"smooth",block:"center"});return}
+  if(!target||target.classList.contains("hidden")){alert("Cette opération n’est pas disponible pour ce profil. Vérifiez l’établissement sélectionné et vos autorisations.");return}
   target.scrollIntoView({behavior:"smooth",block:"start"});
-  const field=kind==="student"?$("adminStudentFirst"):kind==="staff"?$("adminStaffFirst"): $("placeClassName");
+  const field=kind==="student"?$("adminStudentFirst"):kind==="staff"?$("adminStaffFirst"):$("placeClassName");
   field?.focus({preventScroll:true});
- },240);
+ },320);
 }
 
 function openAssistantWithPrompt(prompt){
