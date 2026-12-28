@@ -5199,3 +5199,37 @@ body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active
 .ws-admin-hub-item>span:last-child{font-size:19px;color:#718477;text-align:right}
 .ws-admin-hub-item:active{transform:scale(.985);background:#f4faf6}
 @media(max-width:420px){.ws-admin-hub-grid{grid-template-columns:1fr}.ws-admin-hub-item{min-height:52px}}
+
+
+/* WS241 — tiroir latéral : une seule colonne sur tous les écrans et tous les profils. */
+.app-drawer{
+ width:min(340px,88vw)!important;
+ min-width:0!important;
+ max-width:88vw!important;
+ box-sizing:border-box!important;
+}
+.app-drawer #drawerMenu{
+ width:100%!important;
+ min-width:0!important;
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+}
+.app-drawer #drawerMenu .quicknav{
+ display:flex!important;
+ flex-direction:column!important;
+ flex-wrap:nowrap!important;
+ align-items:stretch!important;
+ width:100%!important;
+ min-width:0!important;
+}
+.app-drawer #drawerMenu .quicknav button{
+ display:flex!important;
+ flex:0 0 auto!important;
+ width:100%!important;
+ min-width:0!important;
+ max-width:100%!important;
+ box-sizing:border-box!important;
+ white-space:normal!important;
+ overflow-wrap:anywhere!important;
+ text-align:left!important;
+}
