@@ -212,6 +212,7 @@ Deno.serve(async (req: Request) => {
       const email = String(body.email || "").trim().toLowerCase();
       const phone = String(body.phone || "").trim();
       const normalizedPhone = phone.replace(/\D/g, "");
+      const password = INITIAL_PASSWORD;
       const effectiveDate = String(body.effective_date || new Date().toISOString().slice(0,10));
       const classId = String(body.classroom_id || "");
       const requestedTitle = String(body.position_title || "").trim();
@@ -273,7 +274,7 @@ Deno.serve(async (req: Request) => {
         // Adresse technique privée et unique : l'utilisateur se connecte avec son téléphone.
         const loginEmail = "staff-" + crypto.randomUUID() + "@accounts.webschool241.invalid";
         const { data: created, error: createError } = await admin.auth.admin.createUser({
-          email: loginEmail, password: INITIAL_PASSWORD, email_confirm: true,
+          email: loginEmail, password, email_confirm: true,
           user_metadata: { display_name: first + " " + last, ...(email ? { contact_email: email } : {}) }
         });
         if (createError || !created.user) return reply({ error: createError?.message || "Création du compte impossible." }, 400);
