@@ -392,6 +392,7 @@ function setupQuickNav(view){
   personnelButton.dataset.page="personnel";
   personnelButton.textContent="Agents";
   const adminButton=document.createElement("button");adminButton.type="button";adminButton.dataset.page="admin";adminButton.textContent="Administration";
+  const classroomButton=document.createElement("button");classroomButton.type="button";classroomButton.dataset.page="classes";classroomButton.textContent="Classes";
   const staffDirectoryButton=document.createElement("button");staffDirectoryButton.type="button";staffDirectoryButton.dataset.page="staff-directory";staffDirectoryButton.textContent="Élèves";
   const postButton=document.createElement("button");
   postButton.type="button";
@@ -403,7 +404,7 @@ function setupQuickNav(view){
   settingsButton.type="button";
   settingsButton.dataset.page="settings";
   settingsButton.textContent="⚙ Paramètres";
-  const schoolsButton=document.createElement("button");schoolsButton.type="button";schoolsButton.dataset.page="schools";schoolsButton.textContent="Établissements";const friendsButton=document.createElement("button");friendsButton.type="button";friendsButton.dataset.page="friends-global";friendsButton.textContent="Amis";const blogsButton=document.createElement("button");blogsButton.type="button";blogsButton.dataset.page="blogs-global";blogsButton.textContent="Blogs";nav.append(homeButton,liveButton,mapButton,messagingButton,personnelButton,adminButton,staffDirectoryButton,postButton,schoolsButton,friendsButton,blogsButton,jspButton,supabaseButton,settingsButton);
+  const schoolsButton=document.createElement("button");schoolsButton.type="button";schoolsButton.dataset.page="schools";schoolsButton.textContent="Établissements";const friendsButton=document.createElement("button");friendsButton.type="button";friendsButton.dataset.page="friends-global";friendsButton.textContent="Amis";const blogsButton=document.createElement("button");blogsButton.type="button";blogsButton.dataset.page="blogs-global";blogsButton.textContent="Blogs";nav.append(homeButton,liveButton,mapButton,messagingButton,personnelButton,adminButton,classroomButton,staffDirectoryButton,postButton,schoolsButton,friendsButton,blogsButton,jspButton,supabaseButton,settingsButton);
   // Ordre alphabétique commun, avec Paramètres toujours en dernier.
   [...nav.querySelectorAll("button[data-page]")].sort((a,b)=>{
    const aSettings=a.dataset.page==="settings",bSettings=b.dataset.page==="settings";
@@ -465,6 +466,10 @@ function setupQuickNav(view){
     const panel=$("webmasterFriendsPanel");if(panel){panel.classList.remove("hidden");panel.style.removeProperty("display");panel.style.setProperty("display","block","important");}loadFriendsWorkspace("webmasterFriends");
    }else if(page==="blogs-global"){
     const panel=$("webmasterGlobalBlogPanel");if(panel){panel.classList.remove("hidden");panel.style.removeProperty("display");panel.style.setProperty("display","block","important");}loadWebmasterGlobalBlog();
+   }else if(page==="classes"){
+    const panel=$("classroomPlacesPanel");
+    if(panel){panel.classList.remove("hidden");panel.style.removeProperty("display");panel.style.setProperty("display","block","important");}
+    if(typeof loadClassroomPlaces==="function")loadClassroomPlaces();
    }else if(page==="admin"){
     const panel=$("adminManagementPanel");
     if(panel){panel.classList.remove("hidden");panel.style.removeProperty("display");panel.style.setProperty("display","block","important");}
@@ -499,6 +504,7 @@ function setupQuickNav(view){
   messagingButton.onclick=()=>showWebmasterPage("messaging-hub");
   personnelButton.onclick=()=>showWebmasterPage("personnel");
   adminButton.onclick=()=>showWebmasterPage("admin");
+  classroomButton.onclick=()=>showWebmasterPage("classes");
   staffDirectoryButton.onclick=()=>showWebmasterPage("staff-directory");
   postButton.onclick=()=>showWebmasterPage("post");
   settingsButton.onclick=()=>showWebmasterPage("settings");schoolsButton.onclick=()=>showWebmasterPage("schools");friendsButton.onclick=()=>showWebmasterPage("friends-global");blogsButton.onclick=()=>showWebmasterPage("blogs-global");jspButton.onclick=()=>showWebmasterPage("jsp");supabaseButton.onclick=()=>showWebmasterPage("supabase");
@@ -837,7 +843,7 @@ function setupQuickNav(view){
  /* Sécuriser la position du panneau : il doit être enfant direct de main, jamais enfermé dans une vue masquée. */
  if(jspPanel&&mainRoot&&jspPanel.parentElement!==mainRoot)mainRoot.insertBefore(jspPanel,$("studentWorkspace")||null);
  /* Les panneaux administratifs doivent être des enfants directs de main : certaines anciennes sections les enfermaient dans studentWorkspace/webmasterGlobalStats, ce qui les rendait invisibles malgré le clic du menu. */
- ["canteenWorkspace","schoolContractPanel","accountSettingsPanel","schoolBrandingPanel","adminManagementPanel","platformMessagingPanel","schoolMessagingPanel","messagingHubPanel"].forEach(id=>{const node=$(id);if(node&&mainRoot&&node.parentElement!==mainRoot)mainRoot.appendChild(node)});
+ ["canteenWorkspace","schoolContractPanel","accountSettingsPanel","schoolBrandingPanel","adminManagementPanel","classroomPlacesPanel","platformMessagingPanel","schoolMessagingPanel","messagingHubPanel"].forEach(id=>{const node=$(id);if(node&&mainRoot&&node.parentElement!==mainRoot)mainRoot.appendChild(node)});
  if(role==="commercial_agent"){const schoolStorageHome=$("memberNewBase");schoolStorageHome?.classList.add("hidden");if(schoolStorageHome)schoolStorageHome.style.setProperty("display","none","important");}
  const items=role==="commercial_agent"?[...$("memberView").querySelectorAll("[data-nav-page]")].filter(node=>node.id!=="memberNewBase").concat([$("commercialAgentPortal"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("schoolMessagingPanel"),$("messagingHubPanel")].filter(Boolean)):
  wm?[...$("webmasterView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("schoolMessagingPanel"),$("messagingHubPanel")]:[...$("memberView").querySelectorAll("[data-nav-page]"),$("studentWorkspace"),jspPanel,$("canteenWorkspace"),$("schoolContractPanel"),$("accountSettingsPanel"),$("schoolBrandingPanel"),$("adminManagementPanel"),$("schoolPeoplePanel"),$("platformMessagingPanel"),$("messagingHubPanel")];
