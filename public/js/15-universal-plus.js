@@ -33,11 +33,14 @@ const itemsForRole=()=>{
 };
 
 function openSchoolAdminAction(kind){
- const page=kind==="class"?"classes":"admin";
- window.__webschoolNavigate?.(page);
+ if(isWebmaster()&&!$("adminSchoolSelect")?.value){
+  window.__webschoolNavigate?.("admin");
+  setTimeout(()=>{$("adminSchoolSelect")?.focus();$("adminSchoolSelect")?.scrollIntoView({behavior:"smooth",block:"center"});},320);
+  return;
+ }
+ window.__webschoolNavigate?.(kind==="class"?"classes":"admin");
  setTimeout(()=>{
   const target=kind==="student"?$("adminAddStudentBox"):kind==="staff"?$("adminCreateStaffBox"):$("classroomCreateBox");
-  if(isWebmaster()&&kind!=="class"&&!$("adminSchoolSelect")?.value){$("adminSchoolSelect")?.focus();$("adminSchoolSelect")?.scrollIntoView({behavior:"smooth",block:"center"});return}
   if(!target||target.classList.contains("hidden")){alert("Cette opération n’est pas disponible pour ce profil. Vérifiez l’établissement sélectionné et vos autorisations.");return}
   target.scrollIntoView({behavior:"smooth",block:"start"});
   const field=kind==="student"?$("adminStudentFirst"):kind==="staff"?$("adminStaffFirst"):$("placeClassName");
