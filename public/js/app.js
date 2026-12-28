@@ -818,7 +818,7 @@ function setupQuickNav(view){
  // Le Webmaster dispose également d’une entrée Messagerie dans son menu latéral.
  if(wm&&!nav.querySelector('button[data-page="messaging-hub"]')){const messageButton=document.createElement("button");messageButton.type="button";messageButton.dataset.page="messaging-hub";messageButton.textContent="Messagerie";nav.appendChild(messageButton);}
  // Une seule entrée Administration regroupe les rubriques de gestion de l’établissement.
- const adminHubEligible=!wm&&["school_founder","school_director","school_staff"].includes(role);
+ const adminHubEligible=!wm&&(["school_founder","school_director"].includes(role)||(role==="school_staff"&&typeof adminIsSecretary==="function"&&adminIsSecretary()));
  if(adminHubEligible&&!nav.querySelector('button[data-page="administration"]'))nav.insertAdjacentHTML("beforeend",'<button type="button" data-page="administration">Administration</button>');
  // Nettoyage des doublons et ordre stable du menu latéral.
  const seenPages=new Set();
