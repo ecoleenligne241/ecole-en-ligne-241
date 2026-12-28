@@ -2445,7 +2445,6 @@ async function renderSession(user){
   return;
  }
  currentProfile=profile;currentSchoolData=null;
- window.dispatchEvent(new Event("ws241:profile-ready"));
  // Charger les préférences personnelles immédiatement après le profil, avant toute autre étape de connexion.
  loadWebmasterPreferences();
  let pendingAgentContract=false;
@@ -2458,6 +2457,7 @@ async function renderSession(user){
   const {data:activePositions}=await client.from("staff_assignments").select("position_title,position_code").eq("school_id",profile.school_id).eq("user_id",user.id).eq("is_active",true).is("service_schedule_id",null).order("assigned_at",{ascending:false}).limit(5);
   currentProfile.position_title=(activePositions||[]).map(x=>x.position_title||"").find(Boolean)||"";
  }
+ window.dispatchEvent(new Event("ws241:profile-ready"));
  void wsSessionTask("Présence globale",()=>startWebSchoolGlobalPresence(user));
  if(profile.must_change_password===true){
   $("activationView")?.querySelector(".eyebrow")&&( $("activationView").querySelector(".eyebrow").textContent="Sécurité du compte");
