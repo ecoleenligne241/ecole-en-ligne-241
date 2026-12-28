@@ -391,6 +391,7 @@ function setupQuickNav(view){
   personnelButton.type="button";
   personnelButton.dataset.page="personnel";
   personnelButton.textContent="Agents";
+  const adminButton=document.createElement("button");adminButton.type="button";adminButton.dataset.page="admin";adminButton.textContent="Administration";
   const staffDirectoryButton=document.createElement("button");staffDirectoryButton.type="button";staffDirectoryButton.dataset.page="staff-directory";staffDirectoryButton.textContent="Élèves";
   const postButton=document.createElement("button");
   postButton.type="button";
@@ -402,7 +403,7 @@ function setupQuickNav(view){
   settingsButton.type="button";
   settingsButton.dataset.page="settings";
   settingsButton.textContent="⚙ Paramètres";
-  const schoolsButton=document.createElement("button");schoolsButton.type="button";schoolsButton.dataset.page="schools";schoolsButton.textContent="Établissements";const friendsButton=document.createElement("button");friendsButton.type="button";friendsButton.dataset.page="friends-global";friendsButton.textContent="Amis";const blogsButton=document.createElement("button");blogsButton.type="button";blogsButton.dataset.page="blogs-global";blogsButton.textContent="Blogs";nav.append(homeButton,liveButton,mapButton,messagingButton,personnelButton,staffDirectoryButton,postButton,schoolsButton,friendsButton,blogsButton,jspButton,supabaseButton,settingsButton);
+  const schoolsButton=document.createElement("button");schoolsButton.type="button";schoolsButton.dataset.page="schools";schoolsButton.textContent="Établissements";const friendsButton=document.createElement("button");friendsButton.type="button";friendsButton.dataset.page="friends-global";friendsButton.textContent="Amis";const blogsButton=document.createElement("button");blogsButton.type="button";blogsButton.dataset.page="blogs-global";blogsButton.textContent="Blogs";nav.append(homeButton,liveButton,mapButton,messagingButton,personnelButton,adminButton,staffDirectoryButton,postButton,schoolsButton,friendsButton,blogsButton,jspButton,supabaseButton,settingsButton);
   // Ordre alphabétique commun, avec Paramètres toujours en dernier.
   [...nav.querySelectorAll("button[data-page]")].sort((a,b)=>{
    const aSettings=a.dataset.page==="settings",bSettings=b.dataset.page==="settings";
@@ -464,6 +465,10 @@ function setupQuickNav(view){
     const panel=$("webmasterFriendsPanel");if(panel){panel.classList.remove("hidden");panel.style.removeProperty("display");panel.style.setProperty("display","block","important");}loadFriendsWorkspace("webmasterFriends");
    }else if(page==="blogs-global"){
     const panel=$("webmasterGlobalBlogPanel");if(panel){panel.classList.remove("hidden");panel.style.removeProperty("display");panel.style.setProperty("display","block","important");}loadWebmasterGlobalBlog();
+   }else if(page==="admin"){
+    const panel=$("adminManagementPanel");
+    if(panel){panel.classList.remove("hidden");panel.style.removeProperty("display");panel.style.setProperty("display","block","important");}
+    if(typeof loadAdminSchoolOptions==="function")loadAdminSchoolOptions();
    }else if(page==="create"){
     const createPanel=$("webmasterCreateSchoolPanel");
     if(createPanel){createPanel.classList.remove("hidden");createPanel.style.removeProperty("display");createPanel.style.setProperty("display","block","important");}
@@ -493,6 +498,7 @@ function setupQuickNav(view){
   mapButton.onclick=()=>showWebmasterPage("map");
   messagingButton.onclick=()=>showWebmasterPage("messaging-hub");
   personnelButton.onclick=()=>showWebmasterPage("personnel");
+  adminButton.onclick=()=>showWebmasterPage("admin");
   staffDirectoryButton.onclick=()=>showWebmasterPage("staff-directory");
   postButton.onclick=()=>showWebmasterPage("post");
   settingsButton.onclick=()=>showWebmasterPage("settings");schoolsButton.onclick=()=>showWebmasterPage("schools");friendsButton.onclick=()=>showWebmasterPage("friends-global");blogsButton.onclick=()=>showWebmasterPage("blogs-global");jspButton.onclick=()=>showWebmasterPage("jsp");supabaseButton.onclick=()=>showWebmasterPage("supabase");
