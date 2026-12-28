@@ -41,8 +41,15 @@ $("loginForm").addEventListener("submit",async e=>{
  if(!identifier||!password){error("loginError","Renseigne ton identifiant et ton mot de passe ou ton code temporaire.");return}
  if(temporaryMode&&identifier.includes("@")){error("loginError","Le code temporaire s'utilise avec ton numéro de téléphone au format +241.");return}
  const isEmailLogin=identifier.includes("@");
+ const normalizePhoneInput=value=>{
+  let digits=String(value||"").replace(/\D/g,"");
+  if(digits.startsWith("00241"))digits=digits.slice(2);
+  if(digits.length===8)digits="241"+digits;
+  return /^241[0-9]{8}$/.test(digits)?"+"+digits:"";
+ };
+ const normalizedPhoneLogin=isEmailLogin?"":normalizePhoneInput(identifier);
  if(isEmailLogin&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)){error("loginError","Identifiant incorrect.");return}
- if(!isEmailLogin&&!/^\+241[0-9]{6,12}$/.test(identifier.replace(/[\s().-]/g,""))){error("loginError","Identifiant incorrect.");return}
+ if(!isEmailLogin&&!normalizedPhoneLogin){error("loginError","Saisis un numéro gabonais valide : +241 66 23 36 80 (avec ou sans espaces).");return}
  button.disabled=true;button.textContent="Connexion…";
  let authenticated=false;
  try{
@@ -58,7 +65,7 @@ $("loginForm").addEventListener("submit",async e=>{
     throw new Error("La connexion par adresse e-mail est réservée au Webmaster. Utilise ton numéro +241.");
    }
   }else{
-   const loginIdentifier=identifier.replace(/[\\s().-]/g,"");
+   const loginIdentifier=normalizedPhoneLogin;
    const {data:phoneData,error:phoneError}=await client.functions.invoke("login-with-phone",{body:{phone:loginIdentifier,password:temporaryMode?"":password,temporary_code:temporaryMode?password:""}});
    if(phoneError){
     let detail="";
