@@ -422,6 +422,7 @@ function setupQuickNav(view){
   const drawer=$("drawerMenu"),installButton=$("installAppBtn");
   if(drawer){drawer.replaceChildren();if(installButton)drawer.appendChild(installButton);drawer.appendChild(nav);}
   const webmasterAdminHub=document.createElement("section");webmasterAdminHub.id="webmasterAdministrationHub";webmasterAdminHub.className="panel hidden";webmasterAdminHub.innerHTML='<div class="dashhead"><div><div class="eyebrow">Gestion de la plateforme</div><h2>Administration</h2><p class="sub">Choisissez l’espace de gestion à ouvrir.</p></div></div><div class="ws-admin-hub-grid"></div>';
+  [personnelButton,classroomButton,staffDirectoryButton,postButton,schoolsButton].forEach(button=>button.classList.add("ws-admin-subnav-hidden"));
   const webmasterHubGrid=webmasterAdminHub.querySelector(".ws-admin-hub-grid");
   const webmasterAdminTargets=[["Établissements","schools","🏫"],["Élèves","staff-directory","🎓"],["Classes","classes","▦"],["Agents","personnel","👥"],["Postes","post","🧩"],["Créer un établissement","create","＋"]];
   webmasterAdminTargets.forEach(([label,page,icon])=>{const b=document.createElement("button");b.type="button";b.className="ws-admin-hub-item";b.innerHTML='<span aria-hidden="true">'+icon+'</span><strong>'+label+'</strong><span aria-hidden="true">›</span>';b.addEventListener("click",()=>showWebmasterPage(page));webmasterHubGrid.appendChild(b)});
@@ -447,6 +448,7 @@ function setupQuickNav(view){
    liveButton.classList.toggle("active",page==="live");
    mapButton.classList.toggle("active",page==="map");
    messagingButton.classList.toggle("active",page==="messaging-hub");
+   adminButton.classList.toggle("active",page==="administration");
    personnelButton.classList.toggle("active",page==="personnel");staffDirectoryButton.classList.toggle("active",page==="staff-directory");
    postButton.classList.toggle("active",page==="post");
    settingsButton.classList.toggle("active",page==="settings");schoolsButton.classList.toggle("active",page==="schools");friendsButton.classList.toggle("active",page==="friends-global");blogsButton.classList.toggle("active",page==="blogs-global");jspButton.classList.toggle("active",page==="jsp");supabaseButton.classList.toggle("active",page==="supabase");
