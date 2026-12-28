@@ -182,7 +182,8 @@ function petalBurst(x,y){
   for(let i=0;i<2;i++){const a=rnd(-Math.PI*.8,-Math.PI*.2),s=rnd(70,150);add({k:"emoji",ch:"🌹",x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,gy:140,drag:.94,life:2.2,max:2.2,r:rnd(18,24),rot:rnd(-.4,.4),vr:rnd(-1,1)})}}
 function confettiBurst(x,y,pal){
   for(let i=0;i<30;i++){const a=rnd(-Math.PI*.98,-Math.PI*.02),s=rnd(120,340);add({k:"conf",x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,gy:380,drag:.96,life:rnd(1.7,2.8),max:2.8,r:rnd(4,7),rot:rnd(0,PI2),vr:rnd(-9,9),col:pick(pal),fl:rnd(0,PI2)})}}
-function launchRocket(x,targetY,pal){const startY=H-62,endY=clamp(targetY,70,H-150);add({k:"rocket",x,y:startY,targetY:endY,vx:rnd(-18,18),vy:-rnd(520,760),gy:0,life:Math.max(.45,(startY-endY)/620),max:Math.max(.45,(startY-endY)/620),r:rnd(2,3.2),col:pick(pal),pal,count:pick([34,42,50,58]),trail:[]})}\nfunction tapEffect(x,y,btn){
+function launchRocket(x,targetY,pal){const startY=H-62,endY=clamp(targetY,70,H-150);add({k:"rocket",x,y:startY,targetY:endY,vx:rnd(-18,18),vy:-rnd(520,760),gy:0,life:Math.max(.45,(startY-endY)/620),max:Math.max(.45,(startY-endY)/620),r:rnd(2,3.2),col:pick(pal),pal,count:pick([34,42,50,58]),trail:[]})}
+function tapEffect(x,y,btn){
   if(RM||mode==="none")return;
   if(snowy()){if(btn&&btn.classList.contains("ws-fxbtn")){shatter(btn);crack(btn);if(mode==="newyear")launchRocket(x,y,NY)}else if(mode==="newyear"){launchRocket(x,y,NY);snowPuff(x,y)}else snowPuff(x,y)}
   else if(mode==="valentine"){petalBurst(x,y)}
@@ -274,7 +275,8 @@ function drawItem(p,alpha,ctx=g){
   else if(k==="heart"){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot||0);ctx.fillStyle=p.col;heart(0,-p.r*.5,p.r);ctx.fill();ctx.restore()}
   else if(k==="conf"){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(1,Math.max(.15,Math.abs(Math.cos(p.fl||0))));ctx.fillStyle=p.col;ctx.fillRect(-p.r,-p.r*.45,p.r*2,p.r*.9);ctx.restore()}
   else if(k==="emoji"){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.font=p.r+"px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(p.ch,0,0);ctx.restore()}
-  else if(k==="rocket"){ctx.save();ctx.strokeStyle=p.col;ctx.lineWidth=p.r;ctx.lineCap="round";ctx.shadowColor=p.col;ctx.shadowBlur=10;ctx.beginPath();ctx.moveTo(p.x,p.y+17);ctx.lineTo(p.x,p.y-3);ctx.stroke();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x,p.y-4,p.r*.8,0,PI2);ctx.fill();ctx.restore()}\n  else if(k==="drop"){ctx.fillStyle="rgba(150,205,240,.9)";ctx.beginPath();ctx.ellipse(p.x,p.y,p.r*.8,p.r*1.8,0,0,PI2);ctx.fill()}
+  else if(k==="rocket"){ctx.save();ctx.strokeStyle=p.col;ctx.lineWidth=p.r;ctx.lineCap="round";ctx.shadowColor=p.col;ctx.shadowBlur=10;ctx.beginPath();ctx.moveTo(p.x,p.y+17);ctx.lineTo(p.x,p.y-3);ctx.stroke();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x,p.y-4,p.r*.8,0,PI2);ctx.fill();ctx.restore()}
+  else if(k==="drop"){ctx.fillStyle="rgba(150,205,240,.9)";ctx.beginPath();ctx.ellipse(p.x,p.y,p.r*.8,p.r*1.8,0,0,PI2);ctx.fill()}
   ctx.globalAlpha=1}
 function drawSurfaceSnow(){
  if(!snowy()||mode!=="christmas")return;
