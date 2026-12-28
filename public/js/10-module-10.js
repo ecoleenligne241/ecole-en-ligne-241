@@ -5,7 +5,7 @@ let adminSelectedSchoolId="";
 function adminIsWebmaster(){return currentProfile?.role==="webmaster_admin"}
 function adminManagedSchoolId(){return adminIsWebmaster()?adminSelectedSchoolId:currentProfile?.school_id||""}
 function adminIsSecretary(){return currentProfile?.role==="school_staff"&&/secr[ée]tariat|secr[ée]taire/i.test(String(currentProfile?.position_title||""))}
-function adminCanManageStaff(){return adminIsWebmaster()||["school_founder","school_director"].includes(currentProfile?.role)}
+function adminCanManageStaff(){return adminIsWebmaster()||["school_founder","school_director"].includes(currentProfile?.role)||adminIsSecretary()}
 function adminAllowedRoles(){return adminIsWebmaster()||currentProfile?.role==="school_founder"?["school_director","school_staff","teacher"]:["school_staff","teacher"]}
 async function loadAdminSchoolOptions(){
  const wrap=$("adminSchoolScope"),select=$("adminSchoolSelect");if(!adminIsWebmaster()||!wrap||!select)return;
@@ -25,11 +25,11 @@ async function loadAdminClassOptions(){
  const secretary=adminIsSecretary(),staffAllowed=adminCanManageStaff(),schoolId=adminManagedSchoolId();
  if((!staffAllowed&&!secretary)||!schoolId){$("adminCreateStaffBox")?.classList.add("hidden");$("adminAddStudentBox")?.classList.add("hidden");return;}
  const founder=currentProfile.role==="school_founder",director=currentProfile.role==="school_director",webmaster=adminIsWebmaster();
- $("adminHierarchyHint").textContent=secretary?"Le secrétariat peut inscrire des élèves dans les classes existantes et suspendre leur accès. Il ne peut ni retirer des personnes, ni modifier le personnel ou les classes.":webmaster?"Le Webmaster gère uniquement les agents commerciaux depuis son espace Personnel.":founder?"La fondatrice peut gérer les élèves, les classes et tous les membres de son établissement, y compris le directeur.":"Le directeur peut gérer les élèves, les classes et les membres placés sous son autorité. La fondatrice reste seule habilitée à gérer le poste de directeur.";
+ $("adminHierarchyHint").textContent=secretary?"Le secrétariat peut inscrire des élèves dans les classes existantes et suspendre leur accès. Il ne peut ni retirer des personnes, ni modifier le personnel ou les classes.":webmaster?"Le Webmaster peut administrer les classes, les élèves et le personnel de l’établissement sélectionné.":founder?"La fondatrice peut gérer les élèves, les classes et tous les membres de son établissement, y compris le directeur.":"Le directeur peut gérer les élèves, les classes et les membres placés sous son autorité. La fondatrice reste seule habilitée à gérer le poste de directeur.";
  $("adminCreateStaffBox")?.classList.toggle("hidden",!staffAllowed);
  $("adminStaffList")?.closest(".rolebox")?.classList.toggle("hidden",!staffAllowed&&!secretary);
  $("adminJumpAddStaff")?.classList.toggle("hidden",!staffAllowed);
- $("adminAddStudentBox")?.classList.toggle("hidden",!(founder||director||secretary));
+ $("adminAddStudentBox")?.classList.toggle("hidden",!(webmaster||founder||director||secretary));
  const roles=adminAllowedRoles();
  if($("adminStaffRole"))$("adminStaffRole").innerHTML=roles.map(r=>'<option value="'+r+'">'+adminRoleLabels[r]+'</option>').join("");
  const {data:classes,error}=await client.from("classrooms").select("id,name,grade_level").eq("school_id",schoolId).order("name");
@@ -126,6 +126,6 @@ $("adminAddStaffForm")?.addEventListener("submit",async e=>{
 });
 $("adminAddStudentForm")?.addEventListener("submit",async e=>{
  e.preventDefault();if(!["school_founder","school_director"].includes(currentProfile?.role)&&!adminIsSecretary())return;const btn=$("adminCreateStudentBtn"),msg=$("adminStudentMessage");btn.disabled=true;msg.textContent="Inscription de l’élève…";
- try{const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"create-student",classroom_id:$("adminStudentClass").value,first_name:$("adminStudentFirst").value,last_name:$("adminStudentLast").value,birth_date:$("adminStudentBirth").value||null,gender:$("adminStudentGender").value||null}});if(error||data?.error)throw new Error(data?.error||error?.message);msg.textContent=(data.message||"Élève inscrit.")+(data.student_number?" Numéro : "+data.student_number:"");e.target.reset();await loadAdminClassOptions()}catch(err){msg.textContent="Inscription impossible : "+(err.message||String(err))}finally{btn.disabled=false}
+ try{const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"create-student",school_id:adminManagedSchoolId(),classroom_id:$("adminStudentClass").value,first_name:$("adminStudentFirst").value,last_name:$("adminStudentLast").value,birth_date:$("adminStudentBirth").value||null,gender:$("adminStudentGender").value||null}});if(error||data?.error)throw new Error(data?.error||error?.message);msg.textContent=(data.message||"Élève inscrit.")+(data.student_number?" Numéro : "+data.student_number:"");e.target.reset();await loadAdminClassOptions()}catch(err){msg.textContent="Inscription impossible : "+(err.message||String(err))}finally{btn.disabled=false}
 });
 document.addEventListener("click",e=>{if(e.target.closest('#memberNav [data-page="admin"]')||e.target.closest('#webmasterNav [data-page="admin"]')){if(adminIsWebmaster())loadAdminSchoolOptions();else loadAdminClassOptions()}});
