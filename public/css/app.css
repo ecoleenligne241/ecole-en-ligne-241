@@ -5189,3 +5189,13 @@ body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active
 #appDrawer .quicknav button{display:flex!important;flex:0 0 auto!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:none!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;overflow-wrap:normal!important;text-align:left!important;justify-content:flex-start!important;padding:10px 12px!important}
 #appDrawer .drawer-identity{max-width:calc(84vw - 92px)!important}
 @media(min-width:700px){#appDrawer{width:300px!important;max-width:300px!important}}
+
+
+/* Pages Administration : raccourcis simples, sans accordéon ni menu déroulant. */
+.ws-admin-subnav-hidden{display:none!important}
+.ws-admin-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.ws-admin-hub-item{display:grid;grid-template-columns:30px minmax(0,1fr) 14px;align-items:center;gap:8px;min-height:58px;padding:10px 11px;border:1px solid #dce8e0;border-radius:13px;background:#fff;color:#183b2c;text-align:left;font:600 14px inherit;box-shadow:0 3px 12px rgba(22,70,45,.05);cursor:pointer}
+.ws-admin-hub-item>span:first-child{font-size:20px;text-align:center}
+.ws-admin-hub-item>span:last-child{font-size:19px;color:#718477;text-align:right}
+.ws-admin-hub-item:active{transform:scale(.985);background:#f4faf6}
+@media(max-width:420px){.ws-admin-hub-grid{grid-template-columns:1fr}.ws-admin-hub-item{min-height:52px}}
