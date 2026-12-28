@@ -7,6 +7,19 @@ function adminManagedSchoolId(){return adminIsWebmaster()?adminSelectedSchoolId:
 function adminIsSecretary(){return currentProfile?.role==="school_staff"&&/secr[ée]tariat|secr[ée]taire/i.test(String(currentProfile?.position_title||""))}
 function adminCanManageStaff(){return adminIsWebmaster()||["school_founder","school_director"].includes(currentProfile?.role)||adminIsSecretary()}
 function adminAllowedRoles(){return adminIsWebmaster()||currentProfile?.role==="school_founder"?["school_director","school_staff","teacher"]:["school_staff","teacher"]}
+async function adminInvokeMember(body){
+ const {data,error}=await client.functions.invoke("create-school-member",{body});
+ if(error){
+  let detail="";
+  try{const response=error.context;const payload=response?.clone?await response.clone().json():response?.json?await response.json():null;detail=payload?.error||payload?.message||""}catch(_){}
+  if(detail)throw new Error(detail);
+  if(error.name==="FunctionsHttpError")throw new Error("L’enregistrement n’a pas été accepté. Vérifie les informations obligatoires puis réessaie.");
+  throw new Error("Le service d’enregistrement est momentanément indisponible. Réessaie dans un instant.");
+ }
+ if(data?.error)throw new Error(data.error);
+ if(!data?.success)throw new Error(data?.message||"Le serveur n’a pas confirmé l’enregistrement.");
+ return data;
+}
 async function loadAdminSchoolOptions(){
  const wrap=$("adminSchoolScope"),select=$("adminSchoolSelect");if(!adminIsWebmaster()||!wrap||!select)return;
  wrap.classList.remove("hidden");select.disabled=true;select.innerHTML='<option value="">Chargement des établissements…</option>';
@@ -97,11 +110,10 @@ async function adminStaffOpen(p){
   const role=$("newStaffRole"),toggle=()=>{adminToggleClassField(role.value,$("newStaffClassWrap"),$("newStaffClass"));adminTogglePositionField(role.value,$("newStaffPosWrap"),$("newStaffPos"))};role.addEventListener("change",toggle);toggle();
   $("staffReplaceForm").addEventListener("submit",async e=>{e.preventDefault();if(role.value==="teacher"&&!$("newStaffClass").value){alert("Choisissez une classe pour le nouvel enseignant.");return}const b=e.submitter;b.disabled=true;b.textContent="Création du compte…";
    try{
-    const {data:created,error:createError}=await client.functions.invoke("create-school-member",{body:{action:"create-staff",school_id:adminManagedSchoolId(),first_name:$("newStaffFirst").value,last_name:$("newStaffLast").value,email:$("newStaffEmail").value,phone:$("newStaffPhone").value,role:role.value,position_title:$("newStaffPos").value,classroom_id:$("newStaffClass").value,effective_date:$("newStaffDate").value}});
-    if(createError||created?.error)throw new Error(created?.error||createError?.message);
-    const {data:removed,error:removeError}=await client.functions.invoke("create-school-member",{body:{action:"remove-staff",user_id:p.user_id,school_id:adminManagedSchoolId()}});
-    if(removeError||removed?.error)throw new Error("Le nouveau compte est créé ("+$("newStaffEmail").value+"), mais le retrait de l’ancien titulaire a échoué. Contactez le webmaster. "+(removed?.error||removeError?.message));
-    adminStaffClose();await loadAdminStaff();$("adminStaffMessage").textContent="Remplacement effectué. Nouvel identifiant : "+$("newStaffEmail").value+" · Mot de passe initial : "+(created.initial_password||"123456789012345")+" · Changement obligatoire à la première connexion.";
+    const created=await adminInvokeMember({action:"create-staff",school_id:adminManagedSchoolId(),first_name:$("newStaffFirst").value,last_name:$("newStaffLast").value,email:$("newStaffEmail").value,phone:$("newStaffPhone").value,role:role.value,position_title:$("newStaffPos").value,classroom_id:$("newStaffClass").value,effective_date:$("newStaffDate").value});
+    const removed=await adminInvokeMember({action:"remove-staff",user_id:p.user_id,school_id:adminManagedSchoolId()});
+    if(!removed?.success)throw new Error("Le nouveau compte est créé, mais le retrait de l’ancien titulaire n’a pas été confirmé. Contactez le Webmaster.");
+    adminStaffClose();await loadAdminStaff();$("adminStaffMessage").textContent="Remplacement effectué. Identifiant de connexion : "+$("newStaffPhone").value+" · Mot de passe initial : 123456789012345+" · Changement obligatoire à la première connexion.";
    }catch(err){area.insertAdjacentHTML("beforeend",'<p class="sub">Remplacement incomplet : '+escapeHtml(err.message||String(err))+'</p>');b.disabled=false;b.textContent="Créer le nouveau compte et remplacer"}
   });
  });
@@ -122,7 +134,7 @@ $("adminAddStaffForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const btn=$("adminCreateStaffBtn"),msg=$("adminStaffCreateMessage"),role=$("adminStaffRole").value;
  if(role==="teacher"&&!$("adminStaffClass").value){msg.textContent="Choisissez une classe pour cet enseignant.";return}
  btn.disabled=true;msg.textContent="Création du compte et attribution du poste…";
- try{const {data,error}=await client.functions.invoke("create-school-member",{body:{action:"create-staff",school_id:adminManagedSchoolId(),first_name:$("adminStaffFirst").value,last_name:$("adminStaffLast").value,email:$("adminStaffEmail").value,phone:$("adminStaffPhone").value,role,position_title:$("adminStaffPosition").value,classroom_id:$("adminStaffClass").value,effective_date:$("adminStaffStartDate").value}});if(error||data?.error)throw new Error(data?.error||error?.message);msg.textContent=(data.message||"Membre créé.")+" Identifiant de connexion : "+$("adminStaffPhone").value+" · Mot de passe initial : 123456789012345 · Changement obligatoire à la première connexion.";e.target.reset();$("adminStaffStartDate").value=new Date().toISOString().slice(0,10);$("adminStaffRole").value=adminAllowedRoles().includes("teacher")?"teacher":adminAllowedRoles()[0];adminToggleClassField($("adminStaffRole").value,$("adminStaffClassWrap"),$("adminStaffClass"));adminTogglePositionField($("adminStaffRole").value,$("adminStaffPositionWrap"),$("adminStaffPosition"));await loadAdminStaff()}catch(err){msg.textContent="Création impossible : "+(err.message||String(err))}finally{btn.disabled=false}
+ try{const data=await adminInvokeMember({action:"create-staff",school_id:adminManagedSchoolId(),first_name:$("adminStaffFirst").value,last_name:$("adminStaffLast").value,email:$("adminStaffEmail").value,phone:$("adminStaffPhone").value,role,position_title:$("adminStaffPosition").value,classroom_id:$("adminStaffClass").value,effective_date:$("adminStaffStartDate").value});msg.textContent=(data.message||"Membre créé.")+" Identifiant de connexion : "+$("adminStaffPhone").value+" · Mot de passe initial : 123456789012345 · Changement obligatoire à la première connexion.";e.target.reset();$("adminStaffStartDate").value=new Date().toISOString().slice(0,10);$("adminStaffRole").value=adminAllowedRoles().includes("teacher")?"teacher":adminAllowedRoles()[0];adminToggleClassField($("adminStaffRole").value,$("adminStaffClassWrap"),$("adminStaffClass"));adminTogglePositionField($("adminStaffRole").value,$("adminStaffPositionWrap"),$("adminStaffPosition"));await loadAdminStaff()}catch(err){msg.textContent="Création impossible : "+(err.message||String(err))}finally{btn.disabled=false}
 });
 $("adminAddStudentForm")?.addEventListener("submit",async e=>{
  e.preventDefault();if(!["school_founder","school_director"].includes(currentProfile?.role)&&!adminIsSecretary())return;const btn=$("adminCreateStudentBtn"),msg=$("adminStudentMessage");btn.disabled=true;msg.textContent="Inscription de l’élève…";
