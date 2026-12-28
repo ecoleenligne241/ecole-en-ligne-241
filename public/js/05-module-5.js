@@ -44,7 +44,7 @@ body.ws-drawer-open #ws-fx-under-drawer{z-index:79!important}
 body.ws-drawer-open #ws-fx-canvas{z-index:100007!important}
 #ws-snow-ground{position:fixed;z-index:100006;left:0;right:0;bottom:0;height:18px;pointer-events:none;background:linear-gradient(to top,rgba(255,255,255,.82),rgba(255,255,255,0));filter:drop-shadow(0 -2px 5px rgba(100,155,190,.18))}
 #ws-festive-garland{position:fixed;z-index:100006;top:0;left:0;right:0;height:17px;pointer-events:none;background:radial-gradient(ellipse at 8px 8px,#ffdc72 0 3px,transparent 4px),radial-gradient(ellipse at 28px 8px,#ff6b6b 0 3px,transparent 4px),radial-gradient(ellipse at 48px 8px,#75d6a2 0 3px,transparent 4px);background-size:60px 17px;filter:drop-shadow(0 1px 3px #80602a66)}
-#ws-festive-stage{position:fixed;left:0;right:0;bottom:0;height:146px;z-index:100006;display:block;pointer-events:none;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,transparent 0%,rgba(239,248,253,.12) 38%,rgba(248,252,255,.94) 78%,#fff 100%)}
+#ws-festive-stage{position:fixed;left:0;right:0;bottom:0;height:118px;z-index:100006;display:block;pointer-events:none;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,transparent 0%,rgba(239,248,253,.10) 42%,rgba(248,252,255,.88) 82%,#fff 100%)}
 #ws-festive-stage:before{content:"";position:absolute;z-index:0;left:-3%;right:-3%;bottom:0;height:43px;border-radius:48% 52% 0 0/38% 35% 0 0;background:linear-gradient(180deg,#fff 0%,#e8f5fc 38%,#c9e1f1 100%);box-shadow:0 -5px 14px rgba(119,163,190,.22),inset 0 5px 8px rgba(255,255,255,.95)}
 #ws-festive-tree{position:absolute;right:3%;bottom:28px;z-index:4;font-size:76px;line-height:1;filter:drop-shadow(0 4px 8px #173d2833);pointer-events:none;opacity:.98}
 #ws-festive-stage .ws-reindeer{position:absolute;left:8%;bottom:27px;z-index:3;font-size:36px;line-height:1;letter-spacing:-9px;white-space:nowrap;filter:drop-shadow(0 2px 2px #52616a55)}
@@ -59,7 +59,7 @@ body.ws-drawer-open #ws-fx-canvas{z-index:100007!important}
 #ws-festive-stage .ws-earth{display:none}
 #ws-festive-stage .ws-copyright{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);z-index:6;color:#536875;font:700 9px/1.2 system-ui,sans-serif;white-space:nowrap;text-shadow:0 1px 2px #fff,0 0 4px #fff}
 #ws-festive-stage .ws-scene{position:absolute;left:50%;bottom:18px;font-size:38px;white-space:nowrap;animation:ws-scene-float 3s ease-in-out infinite}
-#ws-festive-stage .ws-scene-caption{position:absolute;left:50%;bottom:7px;font-size:11px;font-weight:800;color:#6b5360;white-space:nowrap}
+#ws-festive-stage .ws-scene-caption{position:absolute;left:50%;bottom:7px;font-size:11px;font-weight:800;color:#6b5360;white-space:nowrap}\n#ws-festive-stage .ws-celebrants{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:flex-end;gap:7px;z-index:5;white-space:nowrap}\n#ws-festive-stage .ws-celebrant{display:inline-block;font-size:23px;line-height:1;filter:drop-shadow(0 2px 2px #52616a44);transform-origin:50% 100%;animation:ws-celebrate .9s ease-in-out infinite alternate}\n#ws-festive-stage .ws-celebrant:nth-child(2n){animation-delay:-.45s}\n#ws-festive-stage .ws-celebrant:nth-child(3n){animation-delay:-.2s}\n@keyframes ws-celebrate{from{transform:rotate(-8deg) translateY(0)}to{transform:rotate(8deg) translateY(-4px)}}
 @keyframes ws-santa-delivery{0%,8%{transform:translateX(0) scaleX(1)}42%,54%{transform:translateX(38vw) scaleX(1)}60%{transform:translateX(34vw) scaleX(1)}90%,100%{transform:translateX(0) scaleX(1)}}
 @keyframes ws-carry-gift{0%,10%{opacity:0;transform:translateY(5px)}18%,48%{opacity:1;transform:translateY(0)}56%,100%{opacity:0;transform:translateY(7px)}}
 @keyframes ws-sleigh-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
@@ -123,9 +123,10 @@ function renderFestiveStage(){
     const scene=document.createElement("div");scene.className="ws-scene";scene.textContent="🕊️ ☁️ ✨";
     const caption=document.createElement("div");caption.className="ws-scene-caption";caption.textContent="Ascension";
     stage.append(scene,caption);
-  }else if(mode==="newyear"||mode==="gabon"){
-    const scene=document.createElement("div");scene.className="ws-scene";scene.textContent=mode==="newyear"?"🎆 ✨ 🎉":"🇬🇦 🎊 ✨";
-    stage.append(scene);
+  }else if(mode==="newyear"){
+    const people=document.createElement("div");people.className="ws-celebrants";people.setAttribute("aria-hidden","true");people.innerHTML="<span class=\"ws-celebrant\">🧍🏽‍♀️</span><span class=\"ws-celebrant\">🕺🏽</span><span class=\"ws-celebrant\">🧍🏾‍♂️</span><span class=\"ws-celebrant\">💃🏽</span><span class=\"ws-celebrant\">🧍🏻</span>";stage.append(people);
+  }else if(mode==="gabon"){
+    const scene=document.createElement("div");scene.className="ws-scene";scene.textContent="🇬🇦 🎊 ✨";stage.append(scene);
   }else{stage.style.display="none";return}
   stage.style.display="flex";
 }
@@ -147,7 +148,7 @@ function newAmb(top){
   if(mode==="valentine"){const h=Math.random()<.3;return {t:h?"heart":"petal",x:rnd(0,W),y:top?rnd(-H,0):rnd(0,H),r:rnd(7,13),vy:rnd(38,80),sw:rnd(14,34),f:rnd(.5,1.2),ph:rnd(0,PI2),a:1,rot:rnd(0,PI2),vr:rnd(-1.4,1.4),col:pick(ROSE),fl:rnd(0,PI2)}}
   if(mode==="gabon"){return {t:"conf",x:rnd(0,W),y:top?rnd(-H,0):rnd(0,H),r:rnd(4,7),vy:rnd(45,95),sw:rnd(12,30),f:rnd(.6,1.4),ph:rnd(0,PI2),a:1,rot:rnd(0,PI2),vr:rnd(-3,3),col:pick(GAB),fl:rnd(0,PI2)}}
   return null}
-function fillAmbient(){amb=[];if(RM||mode==="none")return;let n=snowy()?clamp(Math.round(W*H/11000),24,55):mode==="valentine"?24:mode==="gabon"?34:0;if(mode==="newyear")n=Math.round(n*.7);for(let i=0;i<n;i++)amb.push(newAmb(false))}
+function fillAmbient(){amb=[];if(RM||mode==="none")return;let n=snowy()?clamp(Math.round(W*H/26000),10,24):mode==="valentine"?24:mode==="gabon"?34:0;if(mode==="newyear")n=Math.max(7,Math.round(n*.72));for(let i=0;i<n;i++)amb.push(newAmb(false))}
 
 /* ---------- Vent (inclinaison du téléphone) ---------- */
 let wind=0,windAsked=false;
@@ -181,15 +182,15 @@ function petalBurst(x,y){
   for(let i=0;i<2;i++){const a=rnd(-Math.PI*.8,-Math.PI*.2),s=rnd(70,150);add({k:"emoji",ch:"🌹",x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,gy:140,drag:.94,life:2.2,max:2.2,r:rnd(18,24),rot:rnd(-.4,.4),vr:rnd(-1,1)})}}
 function confettiBurst(x,y,pal){
   for(let i=0;i<30;i++){const a=rnd(-Math.PI*.98,-Math.PI*.02),s=rnd(120,340);add({k:"conf",x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,gy:380,drag:.96,life:rnd(1.7,2.8),max:2.8,r:rnd(4,7),rot:rnd(0,PI2),vr:rnd(-9,9),col:pick(pal),fl:rnd(0,PI2)})}}
-function tapEffect(x,y,btn){
+function launchRocket(x,targetY,pal){const startY=H-62,endY=clamp(targetY,70,H-150);add({k:"rocket",x,y:startY,targetY:endY,vx:rnd(-18,18),vy:-rnd(520,760),gy:0,life:Math.max(.45,(startY-endY)/620),max:Math.max(.45,(startY-endY)/620),r:rnd(2,3.2),col:pick(pal),pal,count:pick([34,42,50,58]),trail:[]})}\nfunction tapEffect(x,y,btn){
   if(RM||mode==="none")return;
-  if(snowy()){if(btn&&btn.classList.contains("ws-fxbtn")){shatter(btn);crack(btn);if(mode==="newyear")firework(x,y,NY,34)}else if(mode==="newyear"){firework(x,y,NY,48);snowPuff(x,y)}else snowPuff(x,y)}
+  if(snowy()){if(btn&&btn.classList.contains("ws-fxbtn")){shatter(btn);crack(btn);if(mode==="newyear")launchRocket(x,y,NY)}else if(mode==="newyear"){launchRocket(x,y,NY);snowPuff(x,y)}else snowPuff(x,y)}
   else if(mode==="valentine"){petalBurst(x,y)}
   else if(mode==="gabon"){firework(x,y,GAB,44);confettiBurst(x,y,GAB)}}
 function crack(btn){btn.classList.add("ws-cracked");clearTimeout(btn.__wsT);btn.__wsT=setTimeout(()=>btn.classList.remove("ws-cracked"),2800)}
 
 /* ---------- Neige accumulée sous la navbar et les éléments fixes ---------- */
-let acc=0,depth=0,maxD=22,ledge=0,ledgeL=0,ledgeR=0,ledgeOK=false,snowHoldUntil=0;
+let acc=0,depth=0,maxD=9,ledge=0,ledgeL=0,ledgeR=0,ledgeOK=false,snowHoldUntil=0;
 function visible(el){if(!el||el.classList.contains("hidden"))return false;const r=el.getBoundingClientRect();return r.width>40&&r.height>8&&r.bottom>0&&r.top<H&&getComputedStyle(el).visibility!=="hidden"}
 function findLedge(){
   const top=document.querySelector(".top");let bottom=0,hmain=0;
@@ -197,14 +198,14 @@ function findLedge(){
   if(!bottom){ledgeOK=false;return}
   const extra=[...document.querySelectorAll("#activeSectionRibbon:not(.hidden),#parentPublicView:not(.hidden)>.dashhead,#parentPublicChildren,#schoolProfilePanel.is-open>.dashhead,.ws-ledge")].filter(visible).map(e=>({e,r:e.getBoundingClientRect(),p:getComputedStyle(e).position})).filter(o=>o.p==="sticky"||o.p==="fixed").sort((a,b)=>a.r.top-b.r.top);
   for(const o of extra){if(o.r.top<=bottom+24&&o.r.bottom>bottom){bottom=o.r.bottom;L=o.r.left;Rr=o.r.right}}
-  ledgeL=L;ledgeR=Rr;ledge=bottom;maxD=Math.max(10,hmain*.4);ledgeOK=true}
+  ledgeL=L;ledgeR=Rr;ledge=bottom;maxD=Math.max(5,hmain*.16);ledgeOK=true}
 const lastTop=new WeakMap();
 const SCROLLERS="main,#parentPublicContent,#schoolProfilePanel,#notificationPage,#schoolBlogPanel,#drawerMenu,#parentChildResults,#parentChildDetail";
 function onScroll(e){
   if(RM||!snowy())return;let el=e.target;if(el===document)el=document.scrollingElement;if(!(el instanceof Element))return;
   if(el.clientHeight<120)return;const now=el.scrollTop||0,prev=lastTop.has(el)?lastTop.get(el):now,d=now-prev;lastTop.set(el,now);
   if(Math.abs(d)<.3)return;
-  if(d>0){acc=Math.min(maxD,acc+d*.35);snowHoldUntil=performance.now()+20000;if(ledgeOK&&Math.random()<.5)add({k:"dot",x:rnd(ledgeL+10,Math.max(ledgeL+11,ledgeR-10)),y:ledge+rnd(2,8),vx:rnd(-14,14),vy:rnd(25,60),gy:60,drag:.98,life:rnd(.7,1.2),max:1.2,r:rnd(1.8,3.2),rot:0,vr:0,behindDrawer:true})}
+  if(d>0){acc=Math.min(maxD,acc+d*.13);snowHoldUntil=performance.now()+26000;if(ledgeOK&&Math.random()<.5)add({k:"dot",x:rnd(ledgeL+10,Math.max(ledgeL+11,ledgeR-10)),y:ledge+rnd(2,8),vx:rnd(-14,14),vy:rnd(25,60),gy:60,drag:.98,life:rnd(.7,1.2),max:1.2,r:rnd(1.8,3.2),rot:0,vr:0,behindDrawer:true})}
   else releaseSnow()}
 function releaseSnow(){
   if(acc<.5&&depth<.5){snowHoldUntil=0;return}
@@ -254,13 +255,14 @@ function update(dt,t){
   }
   for(let i=P.length-1;i>=0;i--){const p=P[i];p.life-=dt;if(p.life<=0){P.splice(i,1);continue}
     if(p.k==="ring"){p.r+=((p.grow||60)/p.max)*dt;continue}
+    if(p.k==="rocket"){p.x+=(p.vx||0)*dt;p.y+=p.vy*dt;if(p.y<=p.targetY||p.life<=dt){const rx=p.x,ry=p.targetY;firework(rx,ry,p.pal||NY,p.count||44);P.splice(i,1);continue}continue}
     const dr=Math.pow(p.drag||1,dt*60);p.vx=(p.vx||0)*dr;p.vy=((p.vy||0)+(p.gy||0)*dt)*dr;p.x+=(p.vx+wd*.25)*dt;p.y+=p.vy*dt;p.rot=(p.rot||0)+(p.vr||0)*dt;if(p.fl!==undefined)p.fl+=dt*7}
   /* Le manteau de neige tient 20 secondes, puis tombe en bloc s'il n'est pas libéré avant. */
   if(snowHoldUntil&&performance.now()>=snowHoldUntil)releaseSnow();
   /* Fonte : gouttes sous la neige quand elle diminue */
   const prev=depth;depth+=(acc-depth)*Math.min(1,dt*7);if(Math.abs(acc-depth)<.05)depth=acc;
   if(ledgeOK&&prev-depth>.04&&Math.random()<.5)add({k:"drop",x:rnd(ledgeL,Math.max(ledgeL+1,ledgeR)),y:ledge+depth*.7,vx:0,vy:20,gy:700,drag:1,life:.9,max:.9,r:rnd(1.2,2.2)});
-  if(mode==="newyear"||mode==="gabon"){autoT-=dt;if(autoT<=0){autoT=rnd(2.6,5);firework(rnd(W*.15,W*.85),rnd(H*.12,H*.4),mode==="gabon"?GAB:NY,38)}}}
+  if(mode==="newyear"||mode==="gabon"){autoT-=dt;if(autoT<=0){autoT=mode==="newyear"?rnd(4.5,8):rnd(2.6,5);if(mode==="newyear")launchRocket(rnd(W*.15,W*.85),rnd(H*.12,H*.42),NY);else firework(rnd(W*.15,W*.85),rnd(H*.12,H*.4),GAB,38)}}}
 let autoT=2.5;
 function heart(x,y,s){g.beginPath();g.moveTo(x,y+s*.3);g.bezierCurveTo(x,y-s*.1,x-s*.6,y-s*.1,x-s*.6,y+s*.3);g.bezierCurveTo(x-s*.6,y+s*.7,x,y+s*.9,x,y+s*1.1);g.bezierCurveTo(x,y+s*.9,x+s*.6,y+s*.7,x+s*.6,y+s*.3);g.bezierCurveTo(x+s*.6,y-s*.1,x,y-s*.1,x,y+s*.3);g.closePath()}
 function drawItem(p,alpha,ctx=g){
@@ -272,7 +274,7 @@ function drawItem(p,alpha,ctx=g){
   else if(k==="heart"){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot||0);ctx.fillStyle=p.col;heart(0,-p.r*.5,p.r);ctx.fill();ctx.restore()}
   else if(k==="conf"){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(1,Math.max(.15,Math.abs(Math.cos(p.fl||0))));ctx.fillStyle=p.col;ctx.fillRect(-p.r,-p.r*.45,p.r*2,p.r*.9);ctx.restore()}
   else if(k==="emoji"){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.font=p.r+"px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(p.ch,0,0);ctx.restore()}
-  else if(k==="drop"){ctx.fillStyle="rgba(150,205,240,.9)";ctx.beginPath();ctx.ellipse(p.x,p.y,p.r*.8,p.r*1.8,0,0,PI2);ctx.fill()}
+  else if(k==="rocket"){ctx.save();ctx.strokeStyle=p.col;ctx.lineWidth=p.r;ctx.lineCap="round";ctx.shadowColor=p.col;ctx.shadowBlur=10;ctx.beginPath();ctx.moveTo(p.x,p.y+17);ctx.lineTo(p.x,p.y-3);ctx.stroke();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x,p.y-4,p.r*.8,0,PI2);ctx.fill();ctx.restore()}\n  else if(k==="drop"){ctx.fillStyle="rgba(150,205,240,.9)";ctx.beginPath();ctx.ellipse(p.x,p.y,p.r*.8,p.r*1.8,0,0,PI2);ctx.fill()}
   ctx.globalAlpha=1}
 function drawSurfaceSnow(){
  if(!snowy()||mode!=="christmas")return;
@@ -358,7 +360,7 @@ function applyMode(){
   garland.style.display=mode!=="none"&&(snowy())?"block":"none";tree.style.display="block";ground.style.display=snowy()?"block":"none";renderFestiveStage();tree.__wsSnow={amount:0,melting:false,deadline:0,startAmount:0};[stage.querySelector(".ws-santa"),stage.querySelector(".ws-sleigh")].filter(Boolean).forEach(el=>el.__wsSnow={amount:0,melting:false,deadline:0,startAmount:0});
   document.querySelectorAll(".ws-fxbtn").forEach(b=>{b.classList.remove("ws-fxbtn","ws-fxtex","ws-cracked");b.__wsFx=0});
   acc=0;depth=0;snowHoldUntil=0;P.length=0;fillAmbient();dress(document.body)}
-function banner(){if(document.querySelector(".ws-newyear-banner"))return;const b=document.createElement("div");b.className="ws-newyear-banner";b.textContent="🎉 Bonne année ! 🎆";document.body.appendChild(b);setTimeout(()=>b.remove(),6500);for(let i=0;i<5;i++)setTimeout(()=>firework(W*(.15+Math.random()*.7),H*(.2+Math.random()*.3),NY,44),i*450)}
+function banner(){if(document.querySelector(".ws-newyear-banner"))return;const b=document.createElement("div");b.className="ws-newyear-banner";b.textContent="🎆 BONNE ANNÉE 2027 🎉";document.body.appendChild(b);setTimeout(()=>b.remove(),6500);for(let i=0;i<5;i++)setTimeout(()=>firework(W*(.15+Math.random()*.7),H*(.2+Math.random()*.3),NY,44),i*450)}
 setInterval(()=>{if(document.hidden)return;const d=localParts();if(!forcedMode()&&!window.__wsFxManual){const m=dateMode();if(m!==mode){mode=m;applyMode()}}
   if(mode==="newyear"&&d.month===12&&d.day===28&&d.hour===0){let seen=false;try{seen=localStorage.getItem("webschool-newyear-"+d.year)==="shown"}catch(_){}if(!seen){banner();try{localStorage.setItem("webschool-newyear-"+d.year,"shown")}catch(_){}}}},60000);
 
