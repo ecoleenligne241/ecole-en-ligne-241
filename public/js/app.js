@@ -41,8 +41,8 @@ $("loginForm").addEventListener("submit",async e=>{
  if(!identifier||!password){error("loginError","Renseigne ton identifiant et ton mot de passe ou ton code temporaire.");return}
  if(temporaryMode&&identifier.includes("@")){error("loginError","Le code temporaire s'utilise avec ton numéro de téléphone au format +241.");return}
  const isEmailLogin=identifier.includes("@");
- if(isEmailLogin&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identifier)){error("loginError","Saisis une adresse e-mail valide pour le Webmaster.");return}
- if(!isEmailLogin&&!/^\\+241[0-9]{6,12}$/.test(identifier.replace(/[\\s().-]/g,""))){error("loginError","Utilise ton numéro de téléphone au format international +241XXXXXXXX.");return}
+ if(isEmailLogin&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)){error("loginError","Identifiant incorrect.");return}
+ if(!isEmailLogin&&!/^\+241[0-9]{6,12}$/.test(identifier.replace(/[\s().-]/g,""))){error("loginError","Identifiant incorrect.");return}
  button.disabled=true;button.textContent="Connexion…";
  let authenticated=false;
  try{
