@@ -5233,3 +5233,7 @@ body.member-dashboard .app-drawer #drawerMenu .quicknav>button[data-page].active
  overflow-wrap:anywhere!important;
  text-align:left!important;
 }
+
+/* WS241 — Le sélecteur de fonction reste natif et utilisable sur mobile. */
+#adminStaffRole{display:block;position:relative;z-index:2;min-height:48px;appearance:auto;-webkit-appearance:menulist;touch-action:manipulation;color:#17231d;background-color:#fff;opacity:1;pointer-events:auto}
+#adminStaffRole option{color:#17231d;background:#fff}

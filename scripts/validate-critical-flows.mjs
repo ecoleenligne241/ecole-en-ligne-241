@@ -35,8 +35,15 @@ assert.match(html, /id="settingsSchoolCoverFile"/, "La couverture de l’établi
 console.log("Critical login/session and shared-settings regression checks passed.");
 
 
+const adminModule = readFileSync("public/js/10-module-10.js", "utf8");
+assert.ok(html.includes('<select id="adminStaffRole" required><option value="school_staff">'), "Le sélecteur de fonction doit contenir des options de secours dès le chargement HTML.");
+assert.ok(adminModule.includes("function adminEnsureRoleOptions()"), "Les options de fonction doivent être restaurées avant l’ouverture du menu.");
+assert.ok(adminModule.includes('addEventListener("pointerdown",adminEnsureRoleOptions)'), "Le menu doit être alimenté avant le clic natif sur mobile.");
+assert.ok(adminModule.includes('if(role==="school_director"||adminIsSecretary())'), "Le directeur et la secrétaire doivent pouvoir créer les rôles subordonnés autorisés.");
+
 const plus = readFileSync("public/js/15-universal-plus.js", "utf8");
 const styles = readFileSync("public/css/app.css", "utf8");
+assert.ok(styles.includes("#adminStaffRole{") && styles.includes("appearance:auto"), "Le sélecteur doit conserver son affichage natif sur mobile.");
 assert.match(html, /webschool-universal-plus/, "Le raccourci universel doit être chargé.");
 assert.match(plus, /window\.__ws241IsWebmaster/, "Le raccourci doit reconnaître le Webmaster.");
 assert.match(plus, /adminCreateStaffBox/, "Le raccourci administrateur doit ouvrir le formulaire de création de personnel existant.");

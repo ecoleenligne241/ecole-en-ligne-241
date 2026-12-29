@@ -6,8 +6,34 @@ function adminIsWebmaster(){return currentProfile?.role==="webmaster_admin"}
 function adminManagedSchoolId(){return adminIsWebmaster()?adminSelectedSchoolId:currentProfile?.school_id||""}
 function adminIsSecretary(){return currentProfile?.role==="school_staff"&&/secr[ée]tariat|secr[ée]taire/i.test(String(currentProfile?.position_title||""))}
 function adminCanManageStaff(){return adminIsWebmaster()||["school_founder","school_director"].includes(currentProfile?.role)||adminIsSecretary()}
-function adminAllowedRoles(){return adminIsWebmaster()||currentProfile?.role==="school_founder"?["school_director","school_staff","teacher"]:["school_staff","teacher"]}
-function adminPopulateRoleOptions(){const select=$("adminStaffRole");if(!select)return;const roles=adminAllowedRoles();select.innerHTML=roles.map(r=>'<option value="'+r+'">'+adminRoleLabels[r]+'</option>').join("");if(!roles.includes(select.value))select.value=roles[0]||"";adminToggleClassField(select.value,$("adminStaffClassWrap"),$("adminStaffClass"));adminTogglePositionField(select.value,$("adminStaffPositionWrap"),$("adminStaffPosition"))}
+function adminAllowedRoles(){
+ const role=currentProfile?.role;
+ if(adminIsWebmaster()||role==="school_founder")return ["school_director","school_staff","teacher"];
+ if(role==="school_director"||adminIsSecretary())return ["school_staff","teacher"];
+ return [];
+}
+function adminPopulateRoleOptions(){
+ const select=$("adminStaffRole");if(!select)return;
+ const roles=adminAllowedRoles(),previous=select.value;
+ const fragment=document.createDocumentFragment();
+ roles.forEach(role=>{
+  const option=document.createElement("option");
+  option.value=role;option.textContent=adminRoleLabels[role]||role;
+  fragment.append(option);
+ });
+ select.replaceChildren(fragment);
+ select.disabled=roles.length===0;
+ select.setAttribute("aria-disabled",String(roles.length===0));
+ if(roles.includes(previous))select.value=previous;
+ else select.value=roles[0]||"";
+ adminToggleClassField(select.value,$("adminStaffClassWrap"),$("adminStaffClass"));
+ adminTogglePositionField(select.value,$("adminStaffPositionWrap"),$("adminStaffPosition"));
+}
+function adminEnsureRoleOptions(){
+ const select=$("adminStaffRole");if(!select)return;
+ if(!select.options.length||select.disabled)adminPopulateRoleOptions();
+}
+window.__ws241RefreshStaffRoleOptions=adminPopulateRoleOptions;
 async function adminInvokeMember(body){
  const {data,error}=await client.functions.invoke("create-school-member",{body});
  if(error){
@@ -153,6 +179,8 @@ async function loadAdminStaff(){
 }
 $("refreshAdminClasses")?.addEventListener("click",loadAdminClassOptions);
 $("adminStaffRole")?.addEventListener("change",()=>{adminToggleClassField($("adminStaffRole").value,$("adminStaffClassWrap"),$("adminStaffClass"));adminTogglePositionField($("adminStaffRole").value,$("adminStaffPositionWrap"),$("adminStaffPosition"))});
+$("adminStaffRole")?.addEventListener("pointerdown",adminEnsureRoleOptions);
+$("adminStaffRole")?.addEventListener("focus",adminEnsureRoleOptions);
 document.addEventListener("change",e=>{if(e.target?.id==="adminStaffRole"){adminPopulateRoleOptions();adminToggleClassField(e.target.value,$("adminStaffClassWrap"),$("adminStaffClass"));adminTogglePositionField(e.target.value,$("adminStaffPositionWrap"),$("adminStaffPosition"))}});
 $("adminJumpAddStaff")?.addEventListener("click",()=>{$("adminCreateStaffBox")?.scrollIntoView({behavior:"smooth",block:"start"});$("adminStaffFirst")?.focus({preventScroll:true})});
 $("adminAddStaffForm")?.addEventListener("submit",async e=>{
